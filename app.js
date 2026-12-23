@@ -114,7 +114,9 @@
     b = b.filter(i => i >= 0);
     return { target: I.ans, blanks: b.length ? b : null, typed: '' };
   }
-  const hisOf = N => (N.blanks ? [...N.target].map((ch, i) => { const j = N.blanks.indexOf(i); return j < 0 ? ch : (N.typed[j] || '_'); }).join('') : L.norm(N.typed));
+  // he may also write the whole word: more letters than gaps are read as that
+  const whole = N => N.blanks && N.typed.length > N.blanks.length;
+  const hisOf = N => (whole(N) ? (N.typed.toLowerCase() === N.target.replace(/ /g, '').toLowerCase() ? N.target : N.typed) : N.blanks ? [...N.target].map((ch, i) => { const j = N.blanks.indexOf(i); return j < 0 ? ch : (N.typed[j] || '_'); }).join('') : L.norm(N.typed));
 
   // the iPad was left open and a new day began: back to the ship, everything saved so far stays
   function stale() { if (day().sitting != null || !['card', 'teach', 'choose', 'hide', 'log'].includes(ses.view)) return false; ses = { view: 'home' }; render(); return true; }
@@ -124,16 +126,18 @@
     if (N) { if (!N.typed.trim()) return; his = hisOf(N); ok = L.same(his, I.ans, I.kind === 'there'); N.done = true; const low = s => (I.kind === 'there' ? s : s.toLowerCase()); N.lit = ok ? [...I.ans].map(() => true) : L.litMask(low(his), low(I.ans)); N.his = his; }
     else { if (ses.sel == null) return; ok = ses.sel === I.ans; }
     ses.done = true; ses.ok = ok;
+    if (!ok && L.isPrep(ses.cid)) { const h = N ? his.toLowerCase() : ses.sel; ses.mix = L.PREPS.includes(h) ? h : N && N.lit.filter(x => x).length >= N.lit.length / 2 ? 'spell' : null; day().mix = { cid: ses.cid, as: ses.mix }; }
     const D = day(), stack = L.stackOf(ses.cid), label = labelOf(ses.cid, I);
     if (ses.mode === 'first') L.firstLook(S, D, ses.cid, ok, today());
-    else if (ses.mode === 'due') { const m = L.settle(S, D, ses.cid, ok, today()); if (ok && m.to > m.from) ses.sub = fill(m.to === L.READY ? T.ready : m.to === L.TOP ? T.top : T.up, { word: en(label), to: C.boxNames[m.to - 1] }); }
+    else if (ses.mode === 'due') { const m = L.settle(S, D, ses.cid, ok, today()); if (ok && m.to > m.from) ses.sub = fill(m.to === L.READY ? T.ready : m.to === L.TOP ? T.top : T.up, { word: I.kind === 'there' ? fill(T.opening, { word: en(label) }) : en(label), to: C.boxNames[m.to - 1] }); }
     else if (ses.mode === 'retry') D.retried.push(ses.cid);
     else { D.pending = null; if (!ok && !D.misses.includes(ses.cid)) D.misses.push(ses.cid); }   // the "do" that ends a lesson moves nothing; missed, it comes round once more
+    if (D.opening && stack === D.chosen) D.opening--;
     const c = S.cards[ses.cid]; if (c) c.seen = (c.seen || []).concat(I.key).slice(-12);
     if (ok) ses.say = one(T.right[stack]);
     else if (N && I.kind === 'there' && L.same(his, I.ans)) ses.say = T.capital;
     else if (I.slotNear && (N ? his.toLowerCase() : ses.sel) === 'near') ses.say = enIn(T.nearToo);
-    else if (N && !(I.kind === 'type' && L.PREPS.includes(his.toLowerCase())) && !(I.kind === 'there' && /^there (is|are)$/i.test(his))) { const k = N.lit.filter(x => !x).length; ses.say = k === 0 ? T.missExtra : k === 1 ? T.miss1 : T.missN; N.extra = k === 0; }
+    else if (N && !(I.kind === 'type' && L.PREPS.includes(his.toLowerCase())) && !(I.kind === 'there' && /^there (is|are)$/i.test(his))) { const k = N.lit.filter(x => !x).length; ses.say = k === N.lit.length ? T.missPick : k === 0 ? T.missExtra : k === 1 ? T.miss1 : T.missN; N.extra = k === 0; }
     else ses.say = I.kind === 'noun' ? T.missNoun : T.missPick;
     if (!ok && ses.say !== T.capital) ses.sub = tipOf(ses.cid);       // and why
     tick(); save(); render();
@@ -158,11 +162,12 @@
 
   // ---------- teaching: see, spot, do ----------
   function startTeach(cid) {
-    const kind = L.kindOf(cid), name = L.nameOf(cid), key = L.isPrep(cid) ? 'pair:' + [name, C.pairs[name]].sort().join('/') : kind === 'there' ? cid : kind === 'noun' ? null : 'shape:' + SHAPE_OF(cid);
+    const mix = (day().mix || {}).cid === cid ? day().mix.as : null;            // what he took it for: another place, or only a slip of a letter
+    const kind = L.kindOf(cid), name = L.nameOf(cid), other = mix && mix !== 'spell' && mix !== name ? mix : C.pairs[name], key = L.isPrep(cid) ? 'pair:' + [name, other].sort().join('/') : kind === 'there' ? cid : kind === 'noun' ? null : 'shape:' + SHAPE_OF(cid);
     const known = key && S.taught[key] === day().sitting;      // taught a moment ago: only a short look
-    ses = { view: 'teach', cid, kind, name, stage: 'see', short: !key || known || ['own', 'same'].includes(name) || (kind === 'word' && ['own', 'same'].includes(K.words[name].shape)), key };
+    ses = { view: 'teach', cid, kind, name, stage: 'see', other, short: !key || mix === 'spell' || known || ['own', 'same'].includes(name) || (kind === 'word' && ['own', 'same'].includes(K.words[name].shape)), key };
     if (kind === 'noun') ses.I = makeItem(cid, 'first');
-    else if (L.isPrep(cid)) { ses.k = 0; ses.spot = { ans: name, k: 1 + Math.floor(Math.random() * 2), opts: shuffle([name, C.pairs[name]]) }; }
+    else if (L.isPrep(cid)) { ses.k = 0; ses.spot = { ans: name, k: 1 + Math.floor(Math.random() * 2), opts: shuffle([name, other]) }; }
     else if (kind === 'there') { const p = shuffle(K.there[name]); ses.three = p.slice(0, 3); ses.spot = { x: p[3], ans: p[3].be, opts: ['is', 'are'] }; }
     else {
       const sh = SHAPE_OF(cid); ses.shape = sh;
@@ -200,7 +205,7 @@
     if (x.kind === 'teach') return startTeach(x.cid);
     if (x.kind === 'choose') { ses = { view: 'choose' }; return render(); }
     if (x.kind === 'log') return startLog();
-    if (!D.done) { D.done = true; save(); }
+    if (!D.done) { D.done = true; save(); ses = { view: 'seek' }; return render(); }
     ses = { view: 'crate', k: Math.min(9, doneCount()) - 1, open: false }; render();
   }
 
@@ -238,7 +243,9 @@
   }
   const logFull = () => (ses.tiles ? ses.placed.length > 2 : ses.holes ? ses.holes.every(h => h.trim()) : ses.text.trim().length > 5);
   function commitLog() {
-    if (ses.done || !logFull() || stale()) return;
+    if (ses.done || stale()) return;
+    if (ses.holes && !logFull() && ses.holes[ses.at].trim()) { ses.at = 1 - ses.at; return paint(); }   // one gap written: on to the other
+    if (!logFull()) return;
     const D = day(), G = D.log, text = logText();
     const f = ses.f, swap = f.prep === 'near' && [`The ${f.refs[0]} is near the ${f.word}.`, `There is a ${f.refs[0]} near the ${f.word}.`].includes(text);
     let r = text === ses.target || swap ? { v: 'right' } : L.check(text, ctxOf(G.room, G.placement));
@@ -302,8 +309,8 @@
     if (k === 'shift') { shift = !shift; return paint(); }
     const ch = shift && k.length === 1 ? k.toUpperCase() : k; if (k !== 'del') shift = false;
     const put = (s, max) => (k === 'del' ? s.slice(0, -1) : s.length < max ? s + ch : s);
-    if (ses.view === 'card' && ses.input) { const N = ses.input; if (k === '.') return; if (N.blanks && k === ' ') return; N.typed = put(N.typed, N.blanks ? N.blanks.length : N.target.length + 4); }
-    else if (ses.view === 'log' && ses.holes) { if (k === '.') return; ses.holes[ses.at] = put(ses.holes[ses.at], 16); }
+    if (ses.view === 'card' && ses.input) { const N = ses.input; if (k === '.') return; if (N.blanks && k === ' ') return; N.typed = put(N.typed, N.target.length + 4); }
+    else if (ses.view === 'log' && ses.holes) { if (k === '.') return; if (k === ' ' && ses.at === 0) { if (ses.holes[0].trim()) ses.at = 1; return paint(); } if (k === 'del' && ses.at === 1 && !ses.holes[1]) { ses.at = 0; return paint(); } ses.holes[ses.at] = put(ses.holes[ses.at], 16); }
     else if (ses.view === 'log' && ses.text != null) ses.text = put(ses.text, 70);
     else return;
     if (ses.view === 'log' && day().log) { day().log.draft = { i: ses.i, text: ses.text, holes: ses.holes }; save(); }
@@ -316,7 +323,7 @@
     const s = document.querySelector('[data-key="shift"]'); if (s) s.classList.toggle('on', shift);
     document.querySelectorAll('.key.let').forEach(x => { x.textContent = shift ? x.dataset.key.toUpperCase() : x.dataset.key; });
   }
-  const canCommit = () => (ses.view === 'log' ? logFull() : ses.input ? !!ses.input.typed.trim() : ses.sel != null);
+  const canCommit = () => (ses.view === 'log' ? logFull() || !!(ses.holes && ses.holes[ses.at].trim()) : ses.input ? !!ses.input.typed.trim() : ses.sel != null);
 
   // ---------- pieces ----------
   const btn = (act, label, cls = '', attr = '') => `<button class="btn ${cls}" data-act="${act}" ${attr}>${label}</button>`;
@@ -324,12 +331,12 @@
   function beam() {
     const N = ses.input; if (!N) return '';
     if (N.done) return [...N.target].map((ch, i) => slot(ch, N.lit[i] ? 'lit' : 'dark', `animation-delay:${i * 70}ms`)).join('');
-    if (!N.blanks) return [...N.typed].map(ch => slot(ch)).join('') + slot('', 'cur');
+    if (!N.blanks || whole(N)) return [...N.typed].map(ch => slot(ch)).join('') + slot('', 'cur');
     let first = true;
     return [...N.target].map((ch, i) => { const j = N.blanks.indexOf(i); if (j < 0) return slot(ch, 'given'); const t = N.typed[j]; if (t === undefined && first) { first = false; return slot('', 'cur'); } return slot(t || ''); }).join('');
   }
   // in a sentence he types straight into the gap; the letters light up below only once he commits
-  const inHole = () => (ses.input.blanks ? [...ses.input.target].map((ch, i) => { const j = ses.input.blanks.indexOf(i); return j < 0 ? ch : (ses.input.typed[j] || '·'); }).join('') : `${esc(ses.input.typed).replace(/ $/, '&nbsp;')}<span class="caret"></span>`);
+  const inHole = () => (ses.input.blanks && !whole(ses.input) ? [...ses.input.target].map((ch, i) => { const j = ses.input.blanks.indexOf(i); return j < 0 ? ch : (ses.input.typed[j] || '·'); }).join('') : `${esc(ses.input.typed).replace(/ $/, '&nbsp;')}<span class="caret"></span>`);
   const lineType = t => `<div class="line" dir="ltr">${esc(t).replace('___', `<span class="hole" id="beam">${inHole()}</span>`)}</div>`;
   const keyboard = (caps, stop) => `<div class="kb" dir="ltr">${['qwertyuiop', 'asdfghjkl', 'zxcvbnm'].map((row, r) => `<div class="r">${r === 2 && caps ? '<button class="key side" data-key="shift">⇧</button>' : ''}${[...row].map(k => `<button class="key let" data-key="${k}">${k}</button>`).join('')}${r === 2 ? `<button class="key del" data-key="del" aria-label="${T.del}">⌫</button>` : ''}</div>`).join('')}<div class="r"><button class="key wide" data-key=" ">${T.space}</button>${stop ? '<button class="key side" data-key=".">.</button>' : ''}</div></div>`;
   function top() {
@@ -348,7 +355,7 @@
     if (ses.holes) return `${esc(ses.parts[0])}${hole(0)}${esc(ses.parts[1])}${hole(1)}${esc(ses.parts[2])}`;
     return `${esc(ses.text).replace(/ $/, '&nbsp;')}<span class="caret"></span>`;
   }
-  const hole = i => `<span class="hole ${ses.at === i ? 'cur' : ''}" data-act="hole" data-id="${i}">${esc(ses.holes[i]) || '&nbsp;'}</span>`;
+  const hole = i => `<span class="hole ${ses.at === i ? 'cur' : 'idle'}" data-act="hole" data-id="${i}">${esc(ses.holes[i]).replace(/ $/, '&nbsp;')}${ses.at === i ? '<span class="caret"></span>' : ses.holes[i] ? '' : '&nbsp;'}</span>`;
   const CARD_SAY = I => (I.you ? T.you : I.kind === 'mean' ? (ses.mode === 'first' ? T.firstMean : T.mean) : I.kind === 'there' ? (I.typed ? T.thereType : T.there) : T[I.kind]);
 
   const strike = (his, target) => { const l = L.litMask(target.toLowerCase(), his.toLowerCase()); return [...his].map((ch, i) => (l[i] ? esc(ch) : `<s>${esc(ch)}</s>`)).join(''); };
@@ -366,7 +373,7 @@
     },
     card() {
       const I = ses.I, D = ses.done, mood = D ? (ses.ok ? 'surprised' : 'proud') : 'sneaky';
-      const line = say(ses.say || (ses.mode === 'retry' ? T.retry : ses.mode === 'do' && !['gap', 'type'].includes(I.kind) ? fill(T.do, { word: en(labelDo()) }) : CARD_SAY(I)), mood);
+      const line = say(ses.say || (ses.mode === 'retry' ? `${T.retry} ${ses.input && ses.input.blanks ? T.retryPart + ' ' : ''}${['word', 'shape'].includes(I.kind) ? T.howMany : CARD_SAY(I)}` : CARD_SAY(I)), mood);
       let mid = '';
       if (I.kind === 'mean') mid = `<div class="bigword">${esc(I.ans)}</div>${minisHtml(I.opts, I.k, I.ans, I.opts.length === 2 ? 'two' : '')}`;
       else if (I.kind === 'noun') mid = `<div class="bigword">${esc(I.ans)}</div>${room(I.room, I.placement, D ? 'mid' : 'mid tap')}`;
@@ -382,7 +389,7 @@
       const p = ses.name;
       if (ses.kind === 'noun') { head = `<span class="bigword">${esc(p)}</span>`; mid = `<div class="tip">${esc((R.refs[p] || R.things[p]).he)}</div>${room(ses.I.room, ses.I.placement, 'mid')}`; }
       else if (L.isPrep(ses.cid)) {
-        if (ses.stage === 'see') { head = ses.short ? '' : T.seePair; const two = ses.short ? [p] : [p, C.pairs[p]]; mid = `${minisHtml(two, ses.k, null, ses.short ? 'one' : 'two', true)}${two.map(x => `<div class="tip">${en(x)} · ${esc(C.prepHe[x])}. ${esc(C.prepTip[x]).replace(/(on the wall|and)/, m => en(m))}</div>`).join('')}`; }
+        if (ses.stage === 'see') { head = ses.short ? '' : T.seePair; const two = ses.short ? [p] : [p, ses.other]; mid = `${minisHtml(two, ses.k, null, ses.short ? 'one' : 'two', true)}${two.map(x => `<div class="tip">${en(x)} · ${esc(C.prepHe[x])}. ${esc(C.prepTip[x]).replace(/(on the wall|and)/, m => en(m))}</div>`).join('')}`; }
         else { head = T.spot; mid = `<div class="minis one"><div class="mini">${R.mini(ses.spot.ans, ses.spot.k)}</div></div>${picksHtml(ses.spot.opts, ses.spot.ans)}`; }
       } else if (ses.kind === 'there') {
         if (ses.stage === 'see') mid = `<div class="see">${ses.three.map(x => `<div class="r t"><span class="e">${x.e ? picOf(x.e) : ''}</span><span>${clue(x)}</span></div>`).join('')}</div><div class="tip">${enIn(C.thereTip[p])}</div>`;
@@ -403,16 +410,17 @@
       if (D) mid = r.v === 'wrong' ? `<div class="line his2" dir="ltr">${esc(ses.his)}</div><div class="line" dir="ltr">${diff(ses.his, r.fix)}</div>` : r.v === 'unsure' ? `<div class="line his2" dir="ltr">${esc(ses.his)}</div><div class="line" dir="ltr">${esc(ses.model)}</div>` : `<div class="line" dir="ltr">${esc(ses.his)}</div>`;
       else if (ses.tiles) mid = `<div class="line build" dir="ltr">${ses.placed.map(id => `<button class="tile on" data-act="untile" data-id="${id}">${esc(ses.tiles.find(t => t.id === id).x)}</button>`).join('')}</div><div class="tiles">${ses.tiles.map(t => `<button class="tile" data-act="tile" data-id="${t.id}" ${ses.placed.includes(t.id) ? 'disabled' : ''}>${esc(t.x)}</button>`).join('')}</div>`;
       else mid = `<div class="line ${ses.holes ? '' : 'write'}" id="write" dir="ltr">${writeHtml()}</div>${ses.rung === 4 ? `<div class="gloss">${enIn(T.secondLook)}</div>` : ''}`;
-      const html = `${top()}<div class="scene">${say(ses.say || `${T.logTitle} ${ask}`, D ? (r.v === 'wrong' ? 'proud' : 'surprised') : null)}${room(G.room, G.placement, typing ? 'small kbd' : 'mid', { labels: ses.rung === 4 })}${mid}<div class="row"><span class="gloss">${fill(T.logOf, { n: ses.i + 1 })}</span>${D ? btn('next', T.next) : btn('commit', T.commit, '', logFull() ? '' : 'disabled')}</div></div>${typing ? keyboard(!ses.holes, !ses.holes) : ''}`;
+      const html = `${top()}<div class="scene">${say(ses.say || `${T.logTitle} ${ask}`, D ? (r.v === 'wrong' ? 'proud' : 'surprised') : null)}${room(G.room, G.placement, typing ? 'small kbd' : 'mid', { labels: ses.rung === 4 })}${mid}<div class="row"><span class="gloss">${fill(T.logOf, { n: ses.i + 1 })}</span>${D ? btn('next', T.next) : btn('commit', T.commit, '', canCommit() ? '' : 'disabled')}</div></div>${typing ? keyboard(!ses.holes, !ses.holes) : ''}`;
       return html;
     },
+    seek() { const G = day().log; return `${top()}<div class="scene"><div class="say big">${T.seek[S.sittings % T.seek.length]}</div><div class="seek">${room(G.room, G.placement, 'mid')}<div class="looker">${octo('surprised')}</div></div><div class="row">${btn('next', T.next)}</div></div>`; },
     crate() {
       const n = L.ready(S).length, k = Math.max(0, ses.k);
       return `<div class="center"><div class="say big">${ses.open ? C.crates[k] : T.crateTitle}</div><div class="crate ${ses.open ? 'pop' : ''}">${R.crate(k, ses.open)}</div>${ses.open ? `<div class="say">${n > 1 ? fill(T.doneLine, { n }) : n ? T.doneLine1 : T.doneLine0}</div>${btn('home', T.doneBtn)}` : btn('crate', T.crateOpen, 'go')}</div>`;
     },
     cargo: () => `<div class="center wide"><div class="say big">${T.cratesTitle}</div><div class="cargo">${C.crates.map((t, i) => { const o = i < doneCount(); return `<div class="${o ? '' : 'shut'}">${R.crate(i, o)}${o ? `<br>${esc(t)}` : ''}</div>`; }).join('')}</div>${btn('home', T.back, 'ghost')}</div>`,
     free: () => `${top()}<div class="scene"><div class="say">${T.freeTitle}</div>${room(ses.B.room, ses.B.placement, 'big drag')}${ses.line ? `<div class="line" dir="ltr">${esc(ses.line).replace(` ${ses.f.prep} `, ` <mark>${ses.f.prep}</mark> `)}</div>` : '<div class="line" dir="ltr" style="visibility:hidden">.</div>'}<div class="row">${btn('other', T.freeOther, 'ghost')}${btn('home', T.back, 'ghost')}</div></div>`,
-    gate: () => `<div class="center"><div class="say big">${T.parent}</div><div class="say">17 × 6 = <input id="gate" class="name" style="width:110px" inputmode="numeric" autocomplete="off"></div><div class="row">${btn('gate', T.next)}${btn('home', T.back, 'ghost')}</div></div>`,
+    gate: () => `<div class="center"><div class="say big">${T.parent}</div><div class="say">${ses.a} × ${ses.b} = <input id="gate" class="name" style="width:110px" inputmode="numeric" autocomplete="off"></div><div class="row">${btn('gate', T.next)}${btn('home', T.back, 'ghost')}</div></div>`,
     parent() {
       const D = day(), have = L.ALL.filter(c => S.cards[c]), lab = c => `${en(L.nameOf(c))} (${{ mean: 'תמונה', gap: 'השלמה', type: 'כתיבה', noun: 'חפץ', word: 'רבים', shape: 'כלל רבים', there: 'There' }[L.kindOf(c)]})`;
       const rows = [['מילות יחס', L.isPrep], ['חפצי החדר', c => L.kindOf(c) === 'noun'], ['רבים', c => L.stackOf(c) === 'shoal'], ['There is / are', c => L.kindOf(c) === 'there']].map(([n, f]) => { const a = L.ALL.filter(f), h = a.filter(c => S.cards[c]), k = h.filter(c => S.first[c]).length; return `<tr><td>${n}</td><td>${a.filter(c => S.cards[c] && S.cards[c].box >= L.READY).length} / ${a.length}</td><td>${h.length}</td><td>${k}</td></tr>`; }).join('');
@@ -426,7 +434,6 @@
     },
   };
   const enIn = s => esc(s).replace(/[A-Za-z][A-Za-z ,]*[A-Za-z]|\b[A-Za-z]\b/g, m => en(m));
-  const labelDo = () => (L.kindOf(ses.cid) === 'shape' || L.kindOf(ses.cid) === 'word' ? ses.I.en : L.kindOf(ses.cid) === 'there' ? 'There' : L.nameOf(ses.cid));
   function diff(his, fix) {                       // the words that changed, lit
     const a = his.split(' '), b = fix.split(' '), dp = Array.from({ length: a.length + 1 }, () => new Array(b.length + 1).fill(0));
     for (let i = a.length - 1; i >= 0; i--) for (let j = b.length - 1; j >= 0; j--) dp[i][j] = a[i] === b[j] ? dp[i + 1][j + 1] + 1 : Math.max(dp[i + 1][j], dp[i][j + 1]);
@@ -464,15 +471,15 @@
       if (ses.view === 'teach' && ses.sel != null) { ses.done = true; render(); }
     },
     listen() { Audio.speak(ses.view === 'teach' ? ses.name : ses.I.say); },
-    way(id) { if (stale()) return; day().chosen = id; save(); step(); },
+    way(id) { if (stale()) return; day().chosen = id; day().opening = 3; save(); step(); },
     hid() { if (stale()) return; const G = day().log; if (G.hid.length < 2) return; G.stage = 'write'; save(); startSentence(); },
     tile(id) { ses.placed.push(Number(id)); ses.say = null; render(); }, untile(id) { ses.placed = ses.placed.filter(x => x !== Number(id)); render(); },
     hole(id) { if (ses.done) return; ses.at = Number(id); paint(); },
     crate() { ses.open = true; render(); }, cargo() { ses = { view: 'cargo' }; render(); },
     free() { ses = { view: 'free', B: newBoard('cabin') }; render(); },
     other() { const k = Object.keys(R.rooms); ses = { view: 'free', B: newBoard(k[(k.indexOf(ses.B.room) + 1) % k.length]) }; render(); },
-    parent() { ses = { view: 'gate' }; render(); },
-    gate() { if (document.getElementById('gate').value.trim() === '102') { ses = { view: 'parent' }; render(); } else ACT.home(); },
+    parent() { const r = () => 13 + Math.floor(Math.random() * 7); ses = { view: 'gate', a: r(), b: r() }; render(); },
+    gate() { if (document.getElementById('gate').value.trim() === String(ses.a * ses.b)) { ses = { view: 'parent' }; render(); } else ACT.home(); },
     copy() { const t = document.getElementById('dump'); t.select(); const ok = () => { ses.copied = true; render(); }; if (navigator.clipboard) navigator.clipboard.writeText(t.value).then(ok, () => { document.execCommand('copy'); ok(); }); else { document.execCommand('copy'); ok(); } },
   };
   document.addEventListener('click', e => {

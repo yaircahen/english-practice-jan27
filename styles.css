@@ -91,6 +91,7 @@ button { font: inherit; }
 .line .hole { display: inline-block; min-width: 108px; min-height: 1.35em; line-height: 1.35; padding: 0 10px; border-bottom: 4px solid #1f8f86; background: #dcefe9; border-radius: 8px 8px 0 0; vertical-align: baseline; }
 .line .hole .caret { height: 1em; } .line .hole.cur { animation: blink 1.2s ease-in-out infinite; } .line .hole.shut { border-color: #9fbcb8; }
 .line .hole.yes, .line mark { background: #ffe7a6; color: #7a4a00; border-color: #e2a93b; border-radius: 6px; padding: 0 6px; }
+.line .hole.idle { animation: none; background: #eef4f1; border-bottom: 4px dashed #b3c9c5; }
 .line .hole.no { background: #12303d; color: var(--glow); }
 .line s { color: #8a9ea3; text-decoration-thickness: 2px; font-weight: 400; } .line.his2 { background: #0f3a50; color: #b9d6dd; font-size: 20px; font-weight: 400; padding: 8px 18px; box-shadow: none; }
 .gloss { font-size: 16px; color: var(--dim); text-align: center; }
@@ -132,3 +133,8 @@ button { font: inherit; }
 @media (prefers-reduced-motion: reduce) { .rays, .mote, .sonar::after { animation: none; } }
 @media (min-height: 1000px) and (min-width: 700px) { .say { font-size: 24px; } .tip { font-size: 22px; } .gloss { font-size: 19px; } .key { height: 60px; } .line { font-size: 29px; } }
 .his s { color: #ff7d6b; text-decoration-thickness: 3px; }
+
+/* the octopus searches, everywhere but the right place */
+.seek { position: relative; width: 100%; display: flex; justify-content: center; min-height: 0; }
+.looker { position: absolute; bottom: 2%; left: 50%; width: 150px; margin-left: -75px; pointer-events: none; animation: look 5s ease-in-out both; } .looker svg { width: 100%; height: auto; }
+@keyframes look { 0% { transform: translate(-210px, 0); } 18% { transform: translate(-210px, 0) rotate(-12deg); } 38% { transform: translate(190px, -10px) scaleX(-1); } 55% { transform: translate(190px, -10px) scaleX(-1) rotate(-12deg); } 75% { transform: translate(-60px, -120px) rotate(180deg); } 88%, 100% { transform: translate(0, 0) rotate(0); } }

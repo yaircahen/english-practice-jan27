@@ -196,7 +196,8 @@
     s += g.r(x0 + 16, top + 14, w - 30, 30, 8, ['#f6e7c8', '#c3a678'], { s: '#6d5530' });
     s += g.r(x0 + 12, b - 102, w - 24, 16, 3, wood());
     // blanket: over the top, and hanging to the floor on one side
-    const q0 = head === 'L' ? x0 + 110 : x0 + 20, q1 = head === 'L' ? x1 - 20 : x1 - 110, c = o.c || '#c8433f';
+    // it covers the whole mattress: a pale strip at the head end would read as a second pillow
+    const q0 = head === 'L' ? x0 + 34 : x0 + 20, q1 = head === 'L' ? x1 - 20 : x1 - 34, c = o.c || '#c8433f';
     s += g.p(`M${q0} ${top + 14}L${q0 + 8} ${top - 15}H${q1 - 6}L${q1} ${top + 14}V${top + 38}Q${(q0 + q1) / 2} ${top + 46} ${q0} ${top + 38}Z`, [lt(c, .22), dk(c, .25)]);
     s += g.l(`M${q0 + 1} ${top + 13}H${q1}`, lt(c, .45), 2, .6) + g.l(`M${q0 + 3} ${top + 27}Q${(q0 + q1) / 2} ${top + 34} ${q1 - 2} ${top + 27}`, '#ffd98a', 4);
     s += g.p(`M${d0} ${top + 13}H${d1}L${d1 + 3} ${b - 8}Q${(d0 * .3 + d1 * .7)} ${b - 1} ${(d0 + d1) / 2} ${b - 7}Q${(d0 * .7 + d1 * .3)} ${b - 13} ${d0 - 1} ${b - 6}Z`, [lt(c, .15), dk(c, .38)]);

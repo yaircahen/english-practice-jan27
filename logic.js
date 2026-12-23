@@ -29,7 +29,7 @@
 
   // ---------- the save ----------
   const fresh = () => ({ version: 1, started: false, sittings: 0, cards: {}, taught: {}, first: {}, rung: 1, journal: [], look: [], days: {} });
-  const freshDay = () => ({ sitting: null, sec: 0, done: false, pending: null, chosen: null, misses: [], retried: [], log: null });
+  const freshDay = () => ({ sitting: null, sec: 0, done: false, pending: null, chosen: null, opening: 0, misses: [], retried: [], log: null });
 
   // ---------- the boxes ----------
   const isDue = (c, sitting) => sitting - c.last >= GAPS[c.box];
@@ -69,6 +69,8 @@
         const stacks = new Set([...fr, ...due].map(stackOf));
         if (!D.chosen && stacks.size > 1) return { kind: 'choose' };
         const mine = x => stackOf(x) === D.chosen;
+        // the first cards after the choice are from the place he chose
+        if (D.opening > 0) { const m = due.find(mine), f = fr.find(mine); if (m) return { kind: 'card', cid: m, mode: 'due' }; if (f) return { kind: 'card', cid: f, mode: 'first' }; }
         // a card that has waited too long goes first, so nothing starves behind the new ones
         const late = due.map(x => [D.sitting - S.cards[x].last - GAPS[S.cards[x].box], x]).filter(x => x[0] > 0).sort((p, q) => q[0] - p[0]);
         if (late.length) return { kind: 'card', cid: late[0][1], mode: 'due' };
