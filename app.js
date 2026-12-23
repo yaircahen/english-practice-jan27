@@ -87,7 +87,7 @@
       Object.keys(R.rooms).forEach(r => R.rooms[r].slots.filter(s => s.prep === name).forEach(s => s.fits.filter(t => NOUNS.includes(nounOf(t)) && !R.rooms[r].refs.includes(nounOf(t))).forEach(t => all.push({ room: r, slot: s.id, thing: t }))));
       const early = all.filter(x => x.room === 'cabin'), x = freshest(cid, box === 0 && early.length ? early : all, o => o.room + o.slot + o.thing);
       const f = factOf(x.room, x), placement = furnish(x.room, { thing: x.thing, slot: x.slot }, 5, [].concat(slotOf(x.room, x.slot).ref)), full = L.sentence(f, 'the');
-      return { kind, room: x.room, placement, asked: x.thing, ans: name, t: full.replace(` ${name} `, ' ___ '), key: x.room + x.slot + x.thing, say: full, opts: help ? L.PREPS.filter(p => p === name || p === C.pairs[name]) : L.PREPS };
+      return { kind, room: x.room, placement, asked: x.thing, slotNear: L.factsOf(R, x.room, [x]).some(q => !q.best && q.prep === 'near' && q.refs.length === 1 && f.refs.includes(q.refs[0])), ans: name, t: full.replace(` ${name} `, ' ___ '), key: x.room + x.slot + x.thing, say: full, opts: help ? L.PREPS.filter(p => p === name || p === C.pairs[name]) : L.PREPS };
     }
     if (kind === 'noun') {
       if (R.refs[name]) { const r = freshest(cid, Object.keys(R.rooms).filter(q => R.rooms[q].refs.includes(name)), q => q); return { kind, room: r, placement: furnish(r, null, 5), ans: name, key: r, say: name, tapSay: true }; }
@@ -116,8 +116,10 @@
   }
   const hisOf = N => (N.blanks ? [...N.target].map((ch, i) => { const j = N.blanks.indexOf(i); return j < 0 ? ch : (N.typed[j] || '_'); }).join('') : L.norm(N.typed));
 
+  // the iPad was left open and a new day began: back to the ship, everything saved so far stays
+  function stale() { if (day().sitting != null || !['card', 'teach', 'choose', 'hide', 'log'].includes(ses.view)) return false; ses = { view: 'home' }; render(); return true; }
   function commitCard() {
-    const I = ses.I, N = ses.input; if (ses.done) return;
+    const I = ses.I, N = ses.input; if (ses.done || stale()) return;
     let ok, his;
     if (N) { if (!N.typed.trim()) return; his = hisOf(N); ok = L.same(his, I.ans, I.kind === 'there'); N.done = true; const low = s => (I.kind === 'there' ? s : s.toLowerCase()); N.lit = ok ? [...I.ans].map(() => true) : L.litMask(low(his), low(I.ans)); N.his = his; }
     else { if (ses.sel == null) return; ok = ses.sel === I.ans; }
@@ -126,15 +128,21 @@
     if (ses.mode === 'first') L.firstLook(S, D, ses.cid, ok, today());
     else if (ses.mode === 'due') { const m = L.settle(S, D, ses.cid, ok, today()); if (ok && m.to > m.from) ses.sub = fill(m.to === L.READY ? T.ready : m.to === L.TOP ? T.top : T.up, { word: en(label), to: C.boxNames[m.to - 1] }); }
     else if (ses.mode === 'retry') D.retried.push(ses.cid);
-    else D.pending = null;                       // the "do" that ends a lesson moves nothing
+    else { D.pending = null; if (!ok && !D.misses.includes(ses.cid)) D.misses.push(ses.cid); }   // the "do" that ends a lesson moves nothing; missed, it comes round once more
     const c = S.cards[ses.cid]; if (c) c.seen = (c.seen || []).concat(I.key).slice(-12);
     if (ok) ses.say = one(T.right[stack]);
     else if (N && I.kind === 'there' && L.same(his, I.ans)) ses.say = T.capital;
-    else if (N) ses.say = N.lit.filter(x => !x).length === 1 ? T.miss1 : T.missN;
+    else if (I.slotNear && (N ? his.toLowerCase() : ses.sel) === 'near') ses.say = enIn(T.nearToo);
+    else if (N && !(I.kind === 'type' && L.PREPS.includes(his.toLowerCase())) && !(I.kind === 'there' && /^there (is|are)$/i.test(his))) { const k = N.lit.filter(x => !x).length; ses.say = k === 0 ? T.missExtra : k === 1 ? T.miss1 : T.missN; N.extra = k === 0; }
     else ses.say = I.kind === 'noun' ? T.missNoun : T.missPick;
+    if (!ok && ses.say !== T.capital) ses.sub = tipOf(ses.cid);       // and why
     tick(); save(); render();
     if (ok && (I.kind === 'word' || I.kind === 'shape') && ses.mode !== 'retry') shoal(I);
     Audio.speak(I.say);
+  }
+  function tipOf(cid) {
+    const k = L.kindOf(cid), n = L.nameOf(cid);
+    return k === 'noun' ? '' : L.isPrep(cid) ? `${en(n)} · ${enIn(C.prepTip[n])}` : enIn(k === 'there' ? C.thereTip[n] : C.shapeTip[SHAPE_OF(cid)]);
   }
   const labelOf = (cid, I) => (L.kindOf(cid) === 'there' ? I.ans : ['word', 'shape'].includes(L.kindOf(cid)) ? I.ans : L.nameOf(cid));
 
@@ -220,6 +228,7 @@
       const head = target.slice(0, a), mid = target.slice(a + f.word.length, b);
       ses.parts = [head, mid, target.slice(b + f.prep.length)]; ses.holes = ['', '']; ses.at = 0; ses.widths = [f.word.length, f.prep.length];
     } else ses.text = '';
+    const w = G.draft; if (w && w.i === i) { if (ses.holes && w.holes) ses.holes = w.holes.slice(); else if (ses.text != null && w.text) ses.text = w.text; }
     render();
   }
   function logText() {
@@ -229,10 +238,12 @@
   }
   const logFull = () => (ses.tiles ? ses.placed.length > 2 : ses.holes ? ses.holes.every(h => h.trim()) : ses.text.trim().length > 5);
   function commitLog() {
-    if (ses.done || !logFull()) return;
+    if (ses.done || !logFull() || stale()) return;
     const D = day(), G = D.log, text = logText();
-    let r = text === ses.target ? { v: 'right' } : L.check(text, ctxOf(G.room, G.placement));
-    if (r.v === 'right' && G.said.includes(text.toLowerCase())) { ses.say = T.logSame; return render(); }
+    const f = ses.f, swap = f.prep === 'near' && [`The ${f.refs[0]} is near the ${f.word}.`, `There is a ${f.refs[0]} near the ${f.word}.`].includes(text);
+    let r = text === ses.target || swap ? { v: 'right' } : L.check(text, ctxOf(G.room, G.placement));
+    const about = t => t.toLowerCase().replace(/^(the|there (is|are)( (a|an|some|many|one|two|three))?) /, '').split(' ')[0];
+    if (r.v === 'right' && ses.rung === 4 && G.said.some(t => about(t) === about(text))) { ses.say = T.logSame; return render(); }
     if (r.v === 'unsure' && ses.tiles) r = { v: 'wrong', why: 'order', fix: ses.target };
     // at rung 3 only the noun and the preposition are his, so a word that is neither is a slip, not a mystery
     if (r.v === 'unsure' && ses.holes && (L.norm(ses.holes[0]).toLowerCase() !== ses.f.word || !L.PREPS.includes(L.norm(ses.holes[1]).toLowerCase()))) r = { v: 'wrong', why: 'spell' };
@@ -240,7 +251,7 @@
     ses.done = true; ses.r = r; ses.his = text;
     G.res.push(r.v === 'right' ? 1 : r.v === 'wrong' ? 0 : 2); G.said.push(text.toLowerCase());
     S.journal.push({ d: today(), t: text, v: r.v, why: r.why || '', rung: ses.rung });
-    if (r.v === 'unsure') S.look.push({ d: today(), t: text });
+    if (r.v === 'unsure') { S.look.push({ d: today(), t: text }); const F = L.factsOf(R, G.room, G.placement).filter(x => x.best); ses.model = L.sentence(one(F.filter(x => !text.toLowerCase().includes(x.word)).concat(ses.rung < 4 ? [f] : []).slice(ses.rung < 4 ? -1 : 0)) || F[0], 'the'); }
     if (G.res.length === 2 && G.res.every(x => x === 1)) S.rung = Math.min(4, G.rung + 1);
     ses.say = r.v === 'right' ? one(T.logRight) : r.v === 'unsure' ? T.logUnsure : T.why[r.why];
     tick(); save(); render(); if (r.v !== 'unsure') Audio.speak(r.fix || text);
@@ -249,7 +260,7 @@
   // ---------- dragging ----------
   let drag = null;
   const point = (svg, e) => { const p = svg.createSVGPoint(); p.x = e.clientX; p.y = e.clientY; return p.matrixTransform(svg.getScreenCTM().inverse()); };
-  function board() { return ses.view === 'hide' ? day().log : ses.view === 'free' ? ses.B : null; }
+  function board() { return ses.view === 'hide' ? day().log || null : ses.view === 'free' ? ses.B : null; }
   const freeSlots = (B, thing) => R.rooms[B.room].slots.filter(s => s.fits.includes(thing) && !B.placement.some(p => p.slot === s.id));
   document.addEventListener('pointerdown', e => {
     const B = board(); if (!B || drag || !e.target.closest('.room.drag')) return;
@@ -270,7 +281,7 @@
   });
   function drop(e) {
     if (!drag || e.pointerId !== drag.id) return;
-    const B = board(), d = drag; drag = null; if (!B) return;
+    const B = board(), d = drag; drag = null; if (!B) return void stale();
     const x = d.here.x + d.dx, y = d.here.y + d.dy, far = s => Math.hypot(s.x - x, s.y - y);
     const best = e.type === 'pointercancel' ? null : freeSlots(B, d.thing).sort((a, b) => far(a) - far(b))[0];
     if (best && far(best) < Math.min(170, far(d.here))) {
@@ -295,7 +306,8 @@
     else if (ses.view === 'log' && ses.holes) { if (k === '.') return; ses.holes[ses.at] = put(ses.holes[ses.at], 16); }
     else if (ses.view === 'log' && ses.text != null) ses.text = put(ses.text, 70);
     else return;
-    ses.say2 = null; paint();
+    if (ses.view === 'log' && day().log) { day().log.draft = { i: ses.i, text: ses.text, holes: ses.holes }; save(); }
+    paint();
   }
   function paint() {                              // redraws only what typing changes
     const b = document.getElementById('beam'); if (b) b.innerHTML = b.classList.contains('hole') ? inHole() : beam();
@@ -339,6 +351,7 @@
   const hole = i => `<span class="hole ${ses.at === i ? 'cur' : ''}" data-act="hole" data-id="${i}">${esc(ses.holes[i]) || '&nbsp;'}</span>`;
   const CARD_SAY = I => (I.you ? T.you : I.kind === 'mean' ? (ses.mode === 'first' ? T.firstMean : T.mean) : I.kind === 'there' ? (I.typed ? T.thereType : T.there) : T[I.kind]);
 
+  const strike = (his, target) => { const l = L.litMask(target.toLowerCase(), his.toLowerCase()); return [...his].map((ch, i) => (l[i] ? esc(ch) : `<s>${esc(ch)}</s>`)).join(''); };
   const beamDiv = () => `<div class="beam" dir="ltr">${beam()}</div>`;
 
   const VIEWS = {
@@ -353,7 +366,7 @@
     },
     card() {
       const I = ses.I, D = ses.done, mood = D ? (ses.ok ? 'surprised' : 'proud') : 'sneaky';
-      const line = say(ses.say || (ses.mode === 'retry' ? T.retry : ses.mode === 'do' ? fill(T.do, { word: en(labelDo()) }) : CARD_SAY(I)), mood);
+      const line = say(ses.say || (ses.mode === 'retry' ? T.retry : ses.mode === 'do' && !['gap', 'type'].includes(I.kind) ? fill(T.do, { word: en(labelDo()) }) : CARD_SAY(I)), mood);
       let mid = '';
       if (I.kind === 'mean') mid = `<div class="bigword">${esc(I.ans)}</div>${minisHtml(I.opts, I.k, I.ans, I.opts.length === 2 ? 'two' : '')}`;
       else if (I.kind === 'noun') mid = `<div class="bigword">${esc(I.ans)}</div>${room(I.room, I.placement, D ? 'mid' : 'mid tap')}`;
@@ -361,7 +374,7 @@
       else if (I.kind === 'type') mid = `${room(I.room, I.placement, D ? 'mid' : 'small kbd')}${D ? lineHtml(I.t, esc(I.ans), 'yes') + (ses.ok ? '' : beamDiv()) : lineType(I.t)}`;
       else if (I.kind === 'there') mid = `${D || I.sonarFirst ? sonarHtml(I, true) : I.typed ? '' : sonarHtml(I, false)}${I.typed ? (D ? lineHtml(I.t, esc(I.ans), 'yes') + (ses.ok ? '' : beamDiv()) : lineType(I.t)) : lineHtml(I.t, D ? esc(I.ans) : ses.sel ? esc(ses.sel) : '', D ? 'yes' : 'cur') + picksHtml(I.opts, I.ans)}${D ? `<div class="gloss">${esc(I.he)}</div>` : ''}`;
       else mid = `<div class="pic">${picOf(I.e, '')}</div><div class="oneword">${esc(I.en)}</div><div class="gloss">${esc(I.he)}</div><div class="beam" id="beam" dir="ltr">${beam()}</div>`;
-      const his = ses.input && D && !ses.ok ? `<div class="his" dir="ltr">${esc(ses.input.his)}</div>` : '';
+      const his = ses.input && D && !ses.ok ? `<div class="his" dir="ltr">${ses.input.extra ? strike(ses.input.his, I.ans) : esc(ses.input.his)}</div>` : '';
       return `${top()}<div class="scene">${line}${mid}${his}${foot(I.tapSay || D)}</div>${ses.input && !D ? keyboard(I.kind === 'there') : ''}`;
     },
     teach() {
@@ -387,7 +400,7 @@
       const G = day().log, D = ses.done, typing = !ses.tiles && !D, r = ses.r;
       const ask = ses.rung === 4 && ses.i ? T.rung4b : T['rung' + ses.rung];
       let mid;
-      if (D) mid = r.v === 'wrong' ? `<div class="line his2" dir="ltr">${esc(ses.his)}</div><div class="line" dir="ltr">${diff(ses.his, r.fix)}</div>` : `<div class="line" dir="ltr">${esc(ses.his)}</div>`;
+      if (D) mid = r.v === 'wrong' ? `<div class="line his2" dir="ltr">${esc(ses.his)}</div><div class="line" dir="ltr">${diff(ses.his, r.fix)}</div>` : r.v === 'unsure' ? `<div class="line his2" dir="ltr">${esc(ses.his)}</div><div class="line" dir="ltr">${esc(ses.model)}</div>` : `<div class="line" dir="ltr">${esc(ses.his)}</div>`;
       else if (ses.tiles) mid = `<div class="line build" dir="ltr">${ses.placed.map(id => `<button class="tile on" data-act="untile" data-id="${id}">${esc(ses.tiles.find(t => t.id === id).x)}</button>`).join('')}</div><div class="tiles">${ses.tiles.map(t => `<button class="tile" data-act="tile" data-id="${t.id}" ${ses.placed.includes(t.id) ? 'disabled' : ''}>${esc(t.x)}</button>`).join('')}</div>`;
       else mid = `<div class="line ${ses.holes ? '' : 'write'}" id="write" dir="ltr">${writeHtml()}</div>${ses.rung === 4 ? `<div class="gloss">${enIn(T.secondLook)}</div>` : ''}`;
       const html = `${top()}<div class="scene">${say(ses.say || `${T.logTitle} ${ask}`, D ? (r.v === 'wrong' ? 'proud' : 'surprised') : null)}${room(G.room, G.placement, typing ? 'small kbd' : 'mid', { labels: ses.rung === 4 })}${mid}<div class="row"><span class="gloss">${fill(T.logOf, { n: ses.i + 1 })}</span>${D ? btn('next', T.next) : btn('commit', T.commit, '', logFull() ? '' : 'disabled')}</div></div>${typing ? keyboard(!ses.holes, !ses.holes) : ''}`;
@@ -451,8 +464,8 @@
       if (ses.view === 'teach' && ses.sel != null) { ses.done = true; render(); }
     },
     listen() { Audio.speak(ses.view === 'teach' ? ses.name : ses.I.say); },
-    way(id) { day().chosen = id; save(); step(); },
-    hid() { const G = day().log; if (G.hid.length < 2) return; G.stage = 'write'; save(); startSentence(); },
+    way(id) { if (stale()) return; day().chosen = id; save(); step(); },
+    hid() { if (stale()) return; const G = day().log; if (G.hid.length < 2) return; G.stage = 'write'; save(); startSentence(); },
     tile(id) { ses.placed.push(Number(id)); ses.say = null; render(); }, untile(id) { ses.placed = ses.placed.filter(x => x !== Number(id)); render(); },
     hole(id) { if (ses.done) return; ses.at = Number(id); paint(); },
     crate() { ses.open = true; render(); }, cargo() { ses = { view: 'cargo' }; render(); },
@@ -474,7 +487,7 @@
     else if (e.key === 'Backspace') press('del');
     else if (e.key === 'Enter') { const b = document.querySelector('.shoal') || document.querySelector('[data-act="commit"]:not([disabled]), [data-act="next"], [data-act="teach"]'); if (b) b.click(); e.preventDefault(); }
   });
-  document.addEventListener('visibilitychange', () => { if (!document.hidden) { lastTick = Date.now(); if (ses.view === 'home') render(); } else { tick(); save(); } });
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) { lastTick = Date.now(); if (!stale() && ses.view === 'home') render(); } else { tick(); save(); } });
 
   render();
   // for test.html and for checking by hand

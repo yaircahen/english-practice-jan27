@@ -108,6 +108,7 @@
     });
     return out;
   }
+  const cap1 = s => s[0].toUpperCase() + s.slice(1);
   const refText = refs => refs.map(r => `the ${r}`).join(' and ');
   const art = w => (/^[aeiou]/.test(w) ? 'an' : 'a');
   function sentence(f, frame) {
@@ -149,7 +150,14 @@
     let m, q = null, word, be, prep, r1, r2, there = false, okArt = true;
     if ((m = new RegExp(`^(?:(the) )?([a-z]+) (is|are) ${P} ${REF}$`).exec(line)) && m[2] !== 'there') { [, q, word, be, prep, , r1, , r2] = m; okArt = !!q && m[5] === 'the' && (!m[7] || m[7] === 'the'); }
     else if ((m = new RegExp(`^there (is|are) (?:(the|a|an|some|many|one|two|three|four|five|six) )?([a-z]+) ${P} ${REF}$`).exec(line))) { [, be, q, word, prep, , r1, , r2] = m; there = true; okArt = m[5] === 'the' && (!m[7] || m[7] === 'the'); }
-    else return unsure;
+    else {
+      // no is/are at all: put the right one in, and judge the sentence that comes out
+      const n = new RegExp(`^(there |is )?(?:(the|a|an|some|many|one|two|three|four|five|six) )?([a-z]+) (${P}.*)$`).exec(line), f = n && ctx.facts.find(x => x.word === n[3]);
+      if (!f) return unsure;
+      const v = f.plural ? 'are' : 'is', q0 = n[2] ? n[2] + ' ' : '', th = n[1] || (n[2] && n[2] !== 'the');
+      const whole = cap1(th ? `there ${v} ${q0}${n[3]} ${n[4]}.` : `the ${n[3]} ${v} ${n[4]}.`), r = check(whole, ctx);
+      return r.v === 'unsure' ? unsure : { v: 'wrong', why: 'nobe', fix: r.fix || whole };
+    }
     const mine = ctx.facts.filter(f => f.word === word);
     if (!mine.length) return unsure;                                   // furniture, or a thing that is not here
     const f0 = mine[0], refs = [r1, r2].filter(Boolean);

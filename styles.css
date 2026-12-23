@@ -131,3 +131,4 @@ button { font: inherit; }
 @media (max-width: 560px) { .slot { width: 30px; font-size: 22px; height: 44px; } .beam { gap: 4px; padding: 12px 10px; } .key { font-size: 18px; } .kb .r { gap: 4px; } .minis { grid-template-columns: 1fr 1fr; } .line { font-size: 19px; padding: 10px 12px; } .pick { font-size: 18px; padding: 9px 13px; } }
 @media (prefers-reduced-motion: reduce) { .rays, .mote, .sonar::after { animation: none; } }
 @media (min-height: 1000px) and (min-width: 700px) { .say { font-size: 24px; } .tip { font-size: 22px; } .gloss { font-size: 19px; } .key { height: 60px; } .line { font-size: 29px; } }
+.his s { color: #ff7d6b; text-decoration-thickness: 3px; }

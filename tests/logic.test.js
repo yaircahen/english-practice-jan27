@@ -90,7 +90,8 @@ test('the checker: true sentences', () => {
 });
 test('the checker: slips, each with the right sentence back', () => {
   [['the ball is under the bed.', 'cap'], ['The ball is under the bed', 'stop'], ['The ball are under the bed.', 'be'], ['There is socks in the box.', 'be'], ['The ball is on the bed.', 'place'], ['The bal is under the bed.', 'spell'],
-    ['There is ball under the bed.', 'art'], ['The toys are infront of the shelf.', 'spell'], ['There are three socks in the box.', 'number'], ['Ball is under the bed.', 'art'], ['There is a ball undr the bed.', 'spell'], ['There are a socks in the box.', 'art']]
+    ['There is ball under the bed.', 'art'], ['The toys are infront of the shelf.', 'spell'], ['There are three socks in the box.', 'number'], ['Ball is under the bed.', 'art'], ['There is a ball undr the bed.', 'spell'], ['There are a socks in the box.', 'art'],
+    ['The ball under the bed.', 'nobe'], ['There a ball under the bed.', 'nobe'], ['Is a ball under the bed.', 'nobe'], ['The socks in the box.', 'nobe'], ['There some socks in the box.', 'nobe'], ['The ball on the bed.', 'nobe']]
     .forEach(([t, why]) => { const r = v(t); A.equal(r.v, 'wrong', t); A.equal(r.why, why, t); A.equal(v(r.fix).v, 'right', r.fix); });
 });
 test('the checker: what it cannot judge is never a miss', () => {
