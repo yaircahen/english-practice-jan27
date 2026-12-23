@@ -58,7 +58,7 @@
     for (const s of shuffle(R.rooms[roomId].slots)) {
       if (placement.length >= n) break;
       if (placement.some(p => p.slot === s.id) || (avoid && [].concat(s.ref).some(r => avoid.includes(r)))) continue;
-      const t = shuffle(s.fits).find(x => !(avoid && first.thing.startsWith('toy') && /^(ball|car)/.test(x)) && !nouns.has(nounOf(x)) && !R.rooms[roomId].refs.includes(nounOf(x)));
+      const t = shuffle(s.fits).find(x => !(avoid && first && first.thing.startsWith('toy') && /^(ball|car)/.test(x)) && !nouns.has(nounOf(x)) && !R.rooms[roomId].refs.includes(nounOf(x)));
       if (t) { placement.push({ thing: t, slot: s.id }); nouns.add(nounOf(t)); }
     }
     return placement;
@@ -81,18 +81,19 @@
       return { kind, ans: name, opts, k, key: 'k' + k, say: name, tapSay: true };
     }
     if (kind === 'gap' || kind === 'type') {
+      const took = (day().mix || {})[cid], pick = kind === 'gap' || (help && took !== 'spell'), foe = L.PREPS.includes(took) && took !== name ? took : C.pairs[name];
       const seenYou = ((S.cards[cid] || {}).seen || []).some(x => x.startsWith('you'));
       if (name === 'in front of' && kind === 'gap' && box >= 2 && !seenYou) { const y = one(C.you); return { kind, you: true, ans: name, t: y.t, key: 'you', opts: L.PREPS.filter(p => p !== 'near'), say: y.t.replace('___', name) }; }
       const all = [];
       Object.keys(R.rooms).forEach(r => R.rooms[r].slots.filter(s => s.prep === name).forEach(s => s.fits.filter(t => NOUNS.includes(nounOf(t)) && !R.rooms[r].refs.includes(nounOf(t))).forEach(t => all.push({ room: r, slot: s.id, thing: t }))));
       const early = all.filter(x => x.room === 'cabin'), x = freshest(cid, box === 0 && early.length ? early : all, o => o.room + o.slot + o.thing);
       const f = factOf(x.room, x), placement = furnish(x.room, { thing: x.thing, slot: x.slot }, 5, [].concat(slotOf(x.room, x.slot).ref)), full = L.sentence(f, 'the');
-      return { kind, room: x.room, placement, asked: x.thing, slotNear: L.factsOf(R, x.room, [x]).some(q => !q.best && q.prep === 'near' && q.refs.length === 1 && f.refs.includes(q.refs[0])), ans: name, t: full.replace(` ${name} `, ' ___ '), key: x.room + x.slot + x.thing, say: full, opts: help ? L.PREPS.filter(p => p === name || p === C.pairs[name]) : L.PREPS };
+      return { kind: pick ? 'gap' : 'type', room: x.room, placement, asked: x.thing, slotNear: L.factsOf(R, x.room, [x]).some(q => !q.best && q.prep === 'near' && q.refs.length === 1 && f.refs.includes(q.refs[0])), ans: name, t: full.replace(` ${name} `, ' ___ '), key: x.room + x.slot + x.thing, say: full, opts: help ? L.PREPS.filter(p => p === name || p === foe) : L.PREPS };
     }
     if (kind === 'noun') {
-      if (R.refs[name]) { const r = freshest(cid, Object.keys(R.rooms).filter(q => R.rooms[q].refs.includes(name)), q => q); return { kind, room: r, placement: furnish(r, null, 5), ans: name, key: r, say: name, tapSay: true }; }
+      if (R.refs[name]) { const r = freshest(cid, Object.keys(R.rooms).filter(q => R.rooms[q].refs.includes(name)), q => q); return { kind, room: r, placement: furnish(r, null, 5, [name]), ans: name, key: r, say: name, tapSay: true }; }
       const all = []; Object.keys(R.rooms).forEach(r => R.rooms[r].slots.forEach(s => { if (s.fits.includes(name) && s.prep !== 'behind') all.push({ room: r, slot: s.id }); }));
-      const x = freshest(cid, all, o => o.room + o.slot); return { kind, room: x.room, placement: furnish(x.room, { thing: name, slot: x.slot }, 5), ans: name, key: x.room + x.slot, say: name, tapSay: true };
+      const x = freshest(cid, all, o => o.room + o.slot); return { kind, room: x.room, placement: furnish(x.room, { thing: name, slot: x.slot }, 5, [].concat(slotOf(x.room, x.slot).ref)), ans: name, key: x.room + x.slot, say: name, tapSay: true };
     }
     if (kind === 'word') { const w = K.words[name]; return { kind, en: name, ans: w.pl, he: w.he, e: w.e, key: name, say: w.pl, blanks: help }; }
     if (kind === 'shape') { const w = freshest(cid, K.shapes[name], o => o.en); return { kind, en: w.en, ans: w.pl, he: w.he, e: w.e, key: w.en, say: w.pl, blanks: help }; }
@@ -125,18 +126,19 @@
     let ok, his;
     if (N) { if (!N.typed.trim()) return; his = hisOf(N); ok = L.same(his, I.ans, I.kind === 'there'); N.done = true; const low = s => (I.kind === 'there' ? s : s.toLowerCase()); N.lit = ok ? [...I.ans].map(() => true) : L.litMask(low(his), low(I.ans)); N.his = his; }
     else { if (ses.sel == null) return; ok = ses.sel === I.ans; }
+    if (!ok && I.slotNear && (N ? his.toLowerCase() : ses.sel) === 'near') { ses.say = enIn(T.nearToo); if (N) { N.done = false; N.typed = ''; } else ses.sel = null; Audio.speak('near'); return render(); }
     ses.done = true; ses.ok = ok;
-    if (!ok && L.isPrep(ses.cid)) { const h = N ? his.toLowerCase() : ses.sel; ses.mix = L.PREPS.includes(h) ? h : N && N.lit.filter(x => x).length >= N.lit.length / 2 ? 'spell' : null; day().mix = { cid: ses.cid, as: ses.mix }; }
+    if (!ok && L.isPrep(ses.cid)) { const h = N ? his.toLowerCase() : ses.sel; ses.mix = L.PREPS.includes(h) ? h : N && N.lit.filter(x => x).length >= N.lit.length / 2 ? 'spell' : null; (day().mix = day().mix || {})[ses.cid] = ses.mix; }
     const D = day(), stack = L.stackOf(ses.cid), label = labelOf(ses.cid, I);
     if (ses.mode === 'first') L.firstLook(S, D, ses.cid, ok, today());
-    else if (ses.mode === 'due') { const m = L.settle(S, D, ses.cid, ok, today()); if (ok && m.to > m.from) ses.sub = fill(m.to === L.READY ? T.ready : m.to === L.TOP ? T.top : T.up, { word: I.kind === 'there' ? fill(T.opening, { word: en(label) }) : en(label), to: C.boxNames[m.to - 1] }); }
+    else if (ses.mode === 'due') { const m = L.settle(S, D, ses.cid, ok, today()); if (!ok && ses.mix === 'spell') D.pending = null; if (ok && m.to > m.from) ses.sub = fill(m.to === L.READY ? T.ready : m.to === L.TOP ? T.top : T.up, { word: I.kind === 'there' ? fill(T.opening, { word: en(label) }) : en(label), to: C.boxNames[m.to - 1] }); }
     else if (ses.mode === 'retry') D.retried.push(ses.cid);
     else { D.pending = null; if (!ok && !D.misses.includes(ses.cid)) D.misses.push(ses.cid); }   // the "do" that ends a lesson moves nothing; missed, it comes round once more
     if (D.opening && stack === D.chosen) D.opening--;
     const c = S.cards[ses.cid]; if (c) c.seen = (c.seen || []).concat(I.key).slice(-12);
     if (ok) ses.say = one(T.right[stack]);
     else if (N && I.kind === 'there' && L.same(his, I.ans)) ses.say = T.capital;
-    else if (I.slotNear && (N ? his.toLowerCase() : ses.sel) === 'near') ses.say = enIn(T.nearToo);
+    else if (N && his.replace(/ /g, '').toLowerCase() === I.ans.replace(/ /g, '').toLowerCase()) ses.say = T.missSpace;
     else if (N && !(I.kind === 'type' && L.PREPS.includes(his.toLowerCase())) && !(I.kind === 'there' && /^there (is|are)$/i.test(his))) { const k = N.lit.filter(x => !x).length; ses.say = k === N.lit.length ? T.missPick : k === 0 ? T.missExtra : k === 1 ? T.miss1 : T.missN; N.extra = k === 0; }
     else ses.say = I.kind === 'noun' ? T.missNoun : T.missPick;
     if (!ok && ses.say !== T.capital) ses.sub = tipOf(ses.cid);       // and why
@@ -162,7 +164,7 @@
 
   // ---------- teaching: see, spot, do ----------
   function startTeach(cid) {
-    const mix = (day().mix || {}).cid === cid ? day().mix.as : null;            // what he took it for: another place, or only a slip of a letter
+    const mix = (day().mix || {})[cid] || null;            // what he took it for: another place, or only a slip of a letter
     const kind = L.kindOf(cid), name = L.nameOf(cid), other = mix && mix !== 'spell' && mix !== name ? mix : C.pairs[name], key = L.isPrep(cid) ? 'pair:' + [name, other].sort().join('/') : kind === 'there' ? cid : kind === 'noun' ? null : 'shape:' + SHAPE_OF(cid);
     const known = key && S.taught[key] === day().sitting;      // taught a moment ago: only a short look
     ses = { view: 'teach', cid, kind, name, stage: 'see', other, short: !key || mix === 'spell' || known || ['own', 'same'].includes(name) || (kind === 'word' && ['own', 'same'].includes(K.words[name].shape)), key };
@@ -193,8 +195,12 @@
 
   // ---------- the sitting ----------
   function start() {
-    const D = day(); if (D.done) return;
-    if (D.sitting == null) { S.sittings++; D.sitting = S.sittings; }
+    const D = day(); if (D.done && D.opened !== false) return;
+    if (D.sitting == null) {
+      S.sittings++; D.sitting = S.sittings;
+      const owed = Object.values(S.days).find(d => d !== D && d.pending);       // a lesson left open when the day turned
+      if (owed) { D.pending = owed.pending; owed.pending = null; S.cards[D.pending].last = D.sitting; }
+    }
     lastTick = Date.now(); Audio.pick(); save(); step();
   }
   function step() {
@@ -241,7 +247,7 @@
     if (ses.holes) return ses.parts[0] + L.norm(ses.holes[0]) + ses.parts[1] + L.norm(ses.holes[1]) + ses.parts[2];
     return L.norm(ses.text);
   }
-  const logFull = () => (ses.tiles ? ses.placed.length > 2 : ses.holes ? ses.holes.every(h => h.trim()) : ses.text.trim().length > 5);
+  const logFull = () => (ses.tiles ? ses.placed.length > 4 : ses.holes ? ses.holes.every(h => h.trim()) : ses.text.trim().length > 5);
   function commitLog() {
     if (ses.done || stale()) return;
     if (ses.holes && !logFull() && ses.holes[ses.at].trim()) { ses.at = 1 - ses.at; return paint(); }   // one gap written: on to the other
@@ -366,9 +372,9 @@
     home() {
       const D = day(), n = L.ALL.filter(c => S.cards[c]);
       const lv = C.boxNames.map((b, i) => `<span>${C.boxIcons[i]} ${b} <b>${n.filter(c => S.cards[c].box === i + 1).length}</b></span>`).join('');
-      return `<div class="home"><h1>${C.title}</h1><div class="wreck">${R.wreck()}</div><div class="say">${D.done ? T.rest : T.home[S.sittings % T.home.length]}</div>
+      return `<div class="home"><h1>${C.title}</h1><div class="wreck">${R.wreck()}</div><div class="say">${D.done && D.opened !== false ? T.rest : T.home[S.sittings % T.home.length]}</div>
         ${n.length ? `<div class="levels">${lv}</div>` : ''}
-        <div class="row">${D.done ? btn('free', T.play) : btn('go', D.sitting ? T.on : T.go, 'go')}${doneCount() ? btn('cargo', T.crates, 'ghost') : ''}</div>
+        <div class="row">${D.done && D.opened !== false ? btn('free', T.play) : btn('go', D.sitting ? T.on : T.go, 'go')}${doneCount() ? btn('cargo', T.crates, 'ghost') : ''}</div>
         <button class="iconbtn" data-act="parent">${T.parent}</button></div>`;
     },
     card() {
@@ -475,7 +481,7 @@
     hid() { if (stale()) return; const G = day().log; if (G.hid.length < 2) return; G.stage = 'write'; save(); startSentence(); },
     tile(id) { ses.placed.push(Number(id)); ses.say = null; render(); }, untile(id) { ses.placed = ses.placed.filter(x => x !== Number(id)); render(); },
     hole(id) { if (ses.done) return; ses.at = Number(id); paint(); },
-    crate() { ses.open = true; render(); }, cargo() { ses = { view: 'cargo' }; render(); },
+    crate() { ses.open = true; day().opened = true; save(); render(); }, cargo() { ses = { view: 'cargo' }; render(); },
     free() { ses = { view: 'free', B: newBoard('cabin') }; render(); },
     other() { const k = Object.keys(R.rooms); ses = { view: 'free', B: newBoard(k[(k.indexOf(ses.B.room) + 1) % k.length]) }; render(); },
     parent() { const r = () => 13 + Math.floor(Math.random() * 7); ses = { view: 'gate', a: r(), b: r() }; render(); },

@@ -321,13 +321,12 @@
   };
   const S = (id, prep, ref, x, y, s, fits, also) => ({ id, prep, ref, x, y, s, fits: fits.slice(), also: (also || []).map(a => ({ prep: a[0], ref: a[1] })) });
   const N = r => ['near', r];
-  const ON_BED = BASE - 138, ON_TABLE = BASE - 148, IN = BASE - 66, BEHIND = BASE - 44, FRONT = BASE + 36, OVER_BED = BASE - 125; // OVER_BED: behind the bed, half of it showing above the mattress
+  const ON_BED = BASE - 138, ON_TABLE = BASE - 148, IN = BASE - 66, BEHIND = BASE - 44, FRONT = BASE + 36; // nothing goes behind the bed: at this size it reads as 'on'
   const rooms = {
     cabin: { id: 'cabin', he: 'התא', refs: ['bed', 'shelf', 'box', 'mat', 'wall'], slots: [
       S('on-bed', 'on', 'bed', 340, ON_BED, 1.05, F.up),
-      S('under-bed', 'under', 'bed', 362, BASE - 3, .92, F.slim, [N('bed')]),
+      S('under-bed', 'under', 'bed', 362, BASE - 14, .92, F.slim, [N('bed')]),
       S('front-bed', 'in front of', 'bed', 245, FRONT, 1.25, F.front.filter(t => t !== 'toys'), [N('bed')]),
-      S('behind-bed', 'behind', 'bed', 195, OVER_BED, 1.12, F.behind, [N('bed')]),
       S('between-bed-box', 'between', ['bed', 'box'], 540, BASE, .98, F.floor, [N('bed'), N('box')]),
       S('in-box', 'in', 'box', 712, IN, 1, F.in, [['under', 'shelf']]),
       S('behind-box', 'behind', 'box', 786, BEHIND, 1.15, F.behind, [N('box'), ['under', 'shelf']]),
@@ -365,9 +364,8 @@
       S('behind-box', 'behind', 'box', 570, BEHIND, 1.12, F.behind, [N('box'), N('bed')]),
       S('front-box', 'in front of', 'box', 506, FRONT, 1.25, F.front, [N('box')]),
       S('on-bed', 'on', 'bed', 722, ON_BED, 1.05, F.up),
-      S('under-bed', 'under', 'bed', 700, BASE - 3, .88, F.slim, [N('bed')]),
+      S('under-bed', 'under', 'bed', 700, BASE - 14, .88, F.slim, [N('bed')]),
       S('front-bed', 'in front of', 'bed', 810, FRONT, 1.25, F.front.filter(t => t !== 'toys'), [N('bed')]),
-      S('behind-bed', 'behind', 'bed', 862, OVER_BED, 1.12, F.behind, [N('bed')]),
       S('on-mat', 'on', 'mat', 208, 588, .98, F.up, [['in front of', 'table'], N('table')]),
       S('near-mat', 'near', 'mat', 384, 596, .92, F.floor),
       S('on-wall', 'on', 'wall', 440, 215, 1.15, ['clock'])

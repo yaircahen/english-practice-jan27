@@ -66,6 +66,7 @@ Jokes land on the octopus and the words. Nothing runs out and nothing chases.
 
 - Four boxes; a card is due after 1, 1, 2 and 3 sittings. Right: up one, at most once a day. Wrong: down one.
 - **First look:** each card is shown once before it is taught. Right: Box 2. Not right: taught at once, Box 1.
+- **A place word missed on a later day** is taught again at once too, against the word he took it for. Only a slip of a letter is not. "Near", where it is also true, is never a miss: he looks again.
 - **Teaching:** see, spot, do. Look-alikes come as pairs: in/on, under/on, behind/in front of, near/between.
 - Nothing is marked until he commits. One wrong letter is a miss. Capitals count only where a sentence opens.
 - A missed card comes once more at the end with help, which moves nothing (eight a sitting at most).
@@ -106,6 +107,10 @@ The checker answers right, wrong, or cannot tell. What it cannot tell goes to th
 `tests/logic.test.js` plays the real rules hundreds of times. With a third known at first look and the guesses of
 70, 80, 88 and 92% by box, nine sittings give about 92% of all cards ready and 95% of the prepositions. The guesses
 are replaced by his own numbers after three sittings: parent's screen, "copy results".
+
+The order protects the place words: if his cards take twice the guessed time, they still reach about 93%, and the
+plurals and There is / are drop to about 26%. Holding time back for those was tried; it cost the place words more than
+it gave. The minutes on the parent's screen and "copy results" show which case it is.
 
 ## 5. Print copies: a supplement, outside the game
 

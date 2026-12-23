@@ -2,7 +2,7 @@ const test = require('node:test'), A = require('node:assert');
 const L = require('../logic.js');
 const sit = (S, n) => Object.assign(L.freshDay(), { sitting: n });
 // plays sittings with a chance of a right answer; sec per card is a guess
-function play(sittings, known, p, seed = 1) {
+function play(sittings, known, p, seed = 1, slow = 1) {
   let r = seed; const rnd = () => (r = (r * 48271) % 2147483647) / 2147483647;
   const S = L.fresh(), log = [];
   const SEC = { mean: 8, gap: 10, type: 13, noun: 6, word: 15, shape: 15, there: 11 };
@@ -13,9 +13,9 @@ function play(sittings, known, p, seed = 1) {
       const x = L.next(S, D);
       if (x.kind === 'done') break;
       if (x.kind === 'choose') { D.chosen = 'shoal'; continue; }
-      if (x.kind === 'teach') { D.pending = null; D.sec += 25; continue; }
+      if (x.kind === 'teach') { D.pending = null; D.sec += 25 * slow; continue; }
       if (x.kind === 'log') { D.log = { res: [1, 1] }; D.sec += 180; continue; }
-      D.sec += SEC[L.kindOf(x.cid)];
+      D.sec += SEC[L.kindOf(x.cid)] * slow;
       if (x.mode === 'first') L.firstLook(S, D, x.cid, rnd() < known, date);
       else if (x.mode === 'retry') D.retried.push(x.cid);
       else L.settle(S, D, x.cid, rnd() < p[S.cards[x.cid].box], date);
@@ -59,6 +59,17 @@ test('nine sittings end, and most cards are ready', () => {
   for (let i = 1; i <= N; i++) { const { S, log } = play(9, .3, P, i * 7919); const r = L.ready(S); all += r.length / 71; prep += r.filter(L.isPrep).length / 21; worst = Math.max(worst, ...log.map(d => d.sec)); }
   console.log('nine sittings: all', (all / N).toFixed(2), 'prepositions', (prep / N).toFixed(2), 'longest', (worst / 60).toFixed(1));
   A.ok(all / N > .82); A.ok(prep / N > .9); A.ok(worst <= 16 * 60);
+});
+test('at half the pace it still works, place words first', () => {
+  for (const slow of [1.5, 2]) {
+    let prep = 0, rest = 0, seen = 0; const N = 200;
+    for (let i = 1; i <= N; i++) { const { S } = play(9, .3, P, i * 7919, slow), r = L.ready(S); prep += r.filter(L.isPrep).length / 21; rest += r.filter(c => !L.isPrep(c)).length / 50; seen += Object.keys(S.cards).length / 71; }
+    console.log('pace x' + slow, 'prepositions', (prep / N).toFixed(2), 'rest', (rest / N).toFixed(2), 'met', (seen / N).toFixed(2));
+  }
+});
+test('a due place word that is missed is taught at once', () => {
+  const S = L.fresh(); L.firstLook(S, sit(S, 1), 'gap:in', true, 'a'); const D = sit(S, 3); L.settle(S, D, 'gap:in', false, 'b');
+  A.deepEqual(L.next(S, D), { kind: 'teach', cid: 'gap:in' });
 });
 test('nothing starves in a weak stretch, and on an ordinary one misses come round again', () => {
   let late = 0, lost = 0, miss = 0;

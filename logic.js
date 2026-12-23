@@ -29,7 +29,7 @@
 
   // ---------- the save ----------
   const fresh = () => ({ version: 1, started: false, sittings: 0, cards: {}, taught: {}, first: {}, rung: 1, journal: [], look: [], days: {} });
-  const freshDay = () => ({ sitting: null, sec: 0, done: false, pending: null, chosen: null, opening: 0, misses: [], retried: [], log: null });
+  const freshDay = () => ({ sitting: null, sec: 0, done: false, pending: null, chosen: null, opening: 0, opened: false, mix: {}, misses: [], retried: [], log: null });
 
   // ---------- the boxes ----------
   const isDue = (c, sitting) => sitting - c.last >= GAPS[c.box];
@@ -41,7 +41,7 @@
   function settle(S, D, cid, ok, date) {
     const c = S.cards[cid], from = c.box;
     if (ok) { if (c.up !== date) { c.box = Math.min(TOP, c.box + 1); c.up = date; } }
-    else { c.box = Math.max(1, c.box - 1); c.miss++; if (!D.misses.includes(cid)) D.misses.push(cid); }
+    else { c.box = Math.max(1, c.box - 1); c.miss++; if (!D.misses.includes(cid)) D.misses.push(cid); if (isPrep(cid)) D.pending = cid; }   // a place word that slipped is taught again at once
     c.last = D.sitting;
     return { from, to: c.box };
   }
