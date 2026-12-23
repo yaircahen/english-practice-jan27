@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Quiz</title>
+<!-- The two print copies (prd.md §5). Open with ?n=1|2&view=test|key|parent -->
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body { background: #7d828c; color: #111; font-family: "Comic Sans MS", "Chalkboard SE", Arial, sans-serif; }
+  .he { direction: rtl; unicode-bidi: isolate; font-family: Arial, sans-serif; }
+  .bar { position: sticky; top: 0; z-index: 5; display: flex; flex-wrap: wrap; gap: 8px; padding: 10px 14px; background: #20232b; direction: rtl; }
+  .bar button { font: 16px Arial, sans-serif; padding: 8px 14px; border-radius: 4px; border: 1px solid #5a6070; background: #2f3440; color: #fff; cursor: pointer; }
+  .bar button[aria-pressed="true"] { background: #fff; color: #111; }
+  .bar .sep { width: 1px; background: #555b68; }
+  .page { width: 210mm; height: 296mm; margin: 8mm auto; padding: 11mm 16mm; background: #fff; box-shadow: 0 2px 10px rgba(0,0,0,.35); overflow: hidden; position: relative; font-size: 14pt; line-height: 1.3; }
+  .foot { position: absolute; bottom: 5mm; right: 16mm; font-size: 10pt; }
+  @page { size: A4; margin: 0; }
+  @media print {
+    body { background: #fff; }
+    .bar { display: none; }
+    .page { margin: 0; box-shadow: none; break-after: page; }
+    .page:last-child { break-after: auto; }
+  }
+  .who { display: flex; gap: 8mm; justify-content: center; margin-bottom: 3mm; }
+  .who i { display: inline-block; border-bottom: 1.5px solid #111; width: 55mm; }
+  h1 { text-align: center; font-size: 17pt; margin: 0 0 5mm; font-weight: 400; text-decoration: underline; }
+  .task { display: flex; justify-content: space-between; align-items: baseline; gap: 6mm; margin: 0 0 3mm; font-weight: 700; font-size: 14.5pt; }
+  .task .he { font-size: 13pt; white-space: nowrap; }
+  .tables { display: flex; gap: 10mm; margin-bottom: 7mm; }
+  table { border-collapse: collapse; width: 100%; table-layout: fixed; }
+  td, th { border: 1.5px solid #111; padding: 0 3mm; height: 8.4mm; font-weight: 400; text-align: left; }
+  th { font-weight: 700; height: 7.5mm; font-size: 12pt; }
+  ol { margin: 0; padding-left: 9mm; }
+  .b li { height: 9.6mm; }
+  .c li { height: 8.8mm; }
+  .gap { display: inline-block; border-bottom: 1.5px solid #111; width: 44mm; height: 1em; margin: 0 1.5mm; }
+  .picture { width: 160mm; margin: 0 auto 4mm; }
+  .picture svg { display: block; width: 100%; height: auto; max-height: 104mm; }
+  .c { margin-bottom: 4mm; }
+  .line { display: flex; gap: 3mm; align-items: flex-end; height: 10.5mm; }
+  .line i { flex: 1; border-bottom: 1.5px solid #111; }
+  .plain { font-family: Arial, sans-serif; font-size: 11.5pt; line-height: 1.4; }
+  .plain h1 { text-decoration: none; font-weight: 700; margin-bottom: 4mm; }
+  .plain h2 { font-size: 13pt; margin: 4mm 0 1.5mm; }
+  .plain li { height: auto; }
+  .cols { columns: 4; column-gap: 6mm; }
+  .cols2 { columns: 2; column-gap: 10mm; }
+  .parent { direction: rtl; font-size: 14pt; line-height: 1.6; padding-top: 16mm; }
+  .parent ul { margin: 0; padding-right: 7mm; }
+  .parent li { margin-bottom: 2.5mm; }
+  .parent h2 { font-size: 15pt; margin-top: 8mm; }
+  .en { direction: ltr; unicode-bidi: isolate; }
+</style>
+</head>
+<body>
+<div class="bar" id="bar">
+  <button data-n="1">דף 1</button><button data-n="2">דף 2</button>
+  <span class="sep"></span>
+  <button data-view="test">המבחן</button><button data-view="key">תשובות</button><button data-view="parent">להורה</button>
+  <span class="sep"></span>
+  <button id="print">הדפסה</button>
+</div>
+<main id="out"></main>
+<script src="../rooms.js"></script>
+<script src="rooms-print.js"></script>
+<script src="papers.js"></script>
+<script>
+(function () {
+  const qs = new URLSearchParams(location.search);
+  const n = qs.get('n') === '2' ? 2 : 1;
+  const view = ['key', 'parent'].includes(qs.get('view')) ? qs.get('view') : 'test';
+  const P = window.PAPERS[n], R = window.ROOMS_PRINT['p' + n];
+  const PREPS = ['in', 'on', 'under', 'between', 'behind', 'in front of', 'near'];
+  // C: one thing for each of the seven words, not in the order of the instruction. D samples: mostly other things.
+  const ORDER = { 1: ['socks', 'toy', 'books', 'car', 'balls', 'ball', 'bag'], 2: ['ball', 'socks', 'book', 'bag', 'toys', 'toy', 'balls'] };
+  const SAMPLES = { 1: ['clock', 'books', 'cat', 'pillow', 'lamp', 'socks'], 2: ['clock', 'toys', 'cat', 'lamp', 'car', 'balls'] };
+
+  const thing = f => (window.ROOMS.things[f.thing] || {}).word || f.thing;
+  const ref = id => (window.ROOMS.refs[id] || {}).word || id;
+  const refs = r => [].concat(r).map(id => 'the ' + ref(id)).join(' and ');
+  const where = x => `${x.prep} ${refs(x.ref)}`;
+  const be = f => (f.plural ? 'are' : 'is');
+  const fact = id => {
+    const f = R.facts.find(x => x.thing === id);
+    if (!f) throw new Error('no fact for ' + id);
+    return f;
+  };
+  const facts = ORDER[n].map(fact);
+  // the page-and-reader sentence sits fourth
+  const items = facts.map(f => ({ before: `The ${thing(f)} ${be(f)}`, after: `${refs(f.ref)}.`, answer: f.prep, also: (f.also || []).filter(x => String(x.ref) === String(f.ref)).map(where) }));
+  items.splice(3, 0, { before: 'This page is', after: 'you.', answer: 'in front of', also: ['near you'] });
+  const samples = SAMPLES[n].map(fact).map((f, i) => (i % 2
+    ? `There ${be(f)} ${f.plural ? '' : 'a '}${thing(f)} ${where(f)}.`
+    : `The ${thing(f)} ${be(f)} ${where(f)}.`));
+
+  const task = (l, en, he) => `<div class="task"><span>${l}. ${en}</span><span class="he">${he}</span></div>`;
+  const gap = '<span class="gap"></span>';
+  const page = (no, html, cls) => `<section class="page ${cls || ''}">${html}${no ? `<div class="foot">${no}</div>` : ''}</section>`;
+  const table = rows => `<table><tr><th>one</th><th>two or more</th></tr>${rows.map(r => `<tr><td>${r[0]}</td><td></td></tr>`).join('')}</table>`;
+
+  const views = {
+    test: () => page(1, `
+      <div class="who"><span>Name: <i></i></span><span>Date: <i></i></span></div>
+      <h1>Quiz (${n})</h1>
+      ${task('A', 'Complete the table:', 'השלם את הטבלה')}
+      <div class="tables">${table(P.A.slice(0, 10))}${table(P.A.slice(10))}</div>
+      ${task('B', 'Complete with <i>There is</i> / <i>There are</i>:', 'השלם')}
+      <ol class="b">${P.B.map(([rest]) => `<li>${gap} ${rest}</li>`).join('')}</ol>`)
+    + page(2, `
+      ${task('C', 'Complete with:', 'השלם לפי התמונה')}
+      <div class="task"><span>${PREPS.join(' / ')}</span></div>
+      <div class="picture">${R.svg()}</div>
+      <ol class="c">${items.map(x => `<li>${x.before} ${gap} ${x.after}</li>`).join('')}</ol>
+      ${task('D', 'Write sentences about the picture.', 'כתוב משפטים על התמונה')}
+      ${[1, 2, 3, 4, 5].map(i => `<div class="line">${i}.<i></i></div>`).join('')}`),
+
+    key: () => page(0, `
+      <h1>Quiz (${n}): answers</h1>
+      <h2>A</h2><div class="cols">${P.A.map(([a, b]) => `<div>${a} – <b>${b}</b></div>`).join('')}</div>
+      <h2>B</h2><ol class="cols2">${P.B.map(([rest, v]) => `<li><b>There ${v}</b> ${rest}</li>`).join('')}</ol>
+      <h2>C</h2><ol>${items.map(x => `<li>${x.before} <b>${x.answer}</b> ${x.after}${x.also.length ? ` (also true: ${x.also.join('; ')})` : ''}</li>`).join('')}</ol>
+      <h2>D: six sample sentences</h2><ol>${samples.map(s => `<li>${s}</li>`).join('')}</ol>
+      <div class="he"><h2>מה נחשב ב-D</h2>כל משפט נכון על התמונה, גם אם אינו ברשימה. בודקים: אות גדולה בתחילת המשפט, <span class="en">is</span> או <span class="en">are</span> מתאים, המקום הנכון, ונקודה בסוף.</div>`, 'plain'),
+
+    parent: () => page(0, `
+      <h1>להורה: מבחן ${n}</h1>
+      <ul>
+        <li>מדפיסים על <span class="en">A4</span>, בגודל <span class="en">100%</span>.</li>
+        <li>הדף כולו שלו, עד סוף המבט השני.</li>
+        <li>אחר כך מוציאים את דף התשובות ועוברים עליו יחד.</li>
+      </ul>
+      <h2>איך עובדים עם הדף</h2>
+      <ul>
+        <li>בתמונה: לפני שכותבים, שמים אצבע על שני הדברים שבמשפט.</li>
+        <li>הדף הוא מחסן המילים: המשפטים ב-<span class="en">C</span> מראים את מבנה המשפט ואת שמות הדברים, ואפשר להיעזר בהם ב-<span class="en">D</span>.</li>
+        <li>מבט שני: אות גדולה, <span class="en">is</span> או <span class="en">are</span>, נקודה בסוף.</li>
+      </ul>`, 'plain parent')
+  };
+
+  document.getElementById('out').innerHTML = views[view]();
+  document.title = `Quiz ${n}` + (view === 'test' ? '' : ` - ${view}`);
+  document.querySelectorAll('#bar [data-n]').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.n === n)));
+  document.querySelectorAll('#bar [data-view]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.view === view)));
+  document.getElementById('bar').addEventListener('click', e => {
+    const b = e.target.closest('button');
+    if (!b) return;
+    if (b.id === 'print') return window.print();
+    if (b.dataset.n) qs.set('n', b.dataset.n);
+    if (b.dataset.view) qs.set('view', b.dataset.view);
+    location.search = qs.toString();
+  });
+})();
+</script>
+</body>
+</html>

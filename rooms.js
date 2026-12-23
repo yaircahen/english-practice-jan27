@@ -64,6 +64,7 @@
     };
     return g;
   }
+  const framed = (w, h, g, body) => { g.def(`<clipPath id="${g.id}fr"><rect width="${w}" height="${h}"/></clipPath>`); return svg(w, h, g, `<g clip-path="url(#${g.id}fr)">${body}</g>`); };
   const at = (x, y, s, body, extra) => `<g transform="translate(${r1(x)} ${r1(y)})${s && s !== 1 ? ` scale(${s})` : ''}${extra || ''}">${body}</g>`;
   const svg = (w, h, g, body, label) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}" role="img"${label ? ` aria-label="${label}"` : ''}>${g.defs()}${body}</svg>`;
 
@@ -95,10 +96,10 @@
   };
   // drawn size at scale 1: [width, height]
   const SIZE = {
-    clock: [82, 90], ball: [74, 74], balls: [98, 88], book: [66, 82], books: [94, 64], pillow: [104, 60], sock: [62, 86], socks: [96, 86],
-    car: [106, 60], toy: [74, 90], toys: [122, 90], bag: [76, 92], mouse: [100, 60]
+    clock: [82, 90], ball: [74, 74], balls: [98, 88], book: [66, 82], books: [94, 64], pillow: [104, 66], sock: [46, 62], socks: [72, 62],
+    car: [106, 60], toy: [62, 92], toys: [122, 90], bag: [76, 92], mouse: [100, 60]
   };
-  const SIZE_IN = { balls: [112, 76], books: [96, 82], toys: [122, 90], socks: [96, 86] };
+  const SIZE_IN = { balls: [112, 76], books: [96, 82], toys: [122, 90], sock: [46, 74], socks: [72, 74] };
 
   const A = {}; // the art itself
   A.ball1 = (g, x, r, c) => {
@@ -130,23 +131,25 @@
       + g.p(`M${x + w / 2} ${-y - h}H${x - w / 2 + 8}Q${x - w / 2} ${-y - h} ${x - w / 2} ${-y - h / 2}Q${x - w / 2} ${-y} ${x - w / 2 + 8} ${-y}H${x + w / 2}V${-y - 4}H${x - w / 2 + 10}Q${x - w / 2 + 5} ${-y - 4} ${x - w / 2 + 5} ${-y - h / 2}Q${x - w / 2 + 5} ${-y - h + 4} ${x - w / 2 + 10} ${-y - h + 4}H${x + w / 2}Z`, [lt(c, .3), c], { w: 1.5 });
     return one(0, 92, 0, '#e4574a', 22) + one(22, 80, -3, '#3f8fd6', 20) + one(42, 86, 3, '#f0ae3a', 21);
   };
-  A.pillow = g => g.p('M-46 -8Q-54 -2 -50 -10Q-44 -30 -50 -50Q-54 -60 -43 -54Q0 -62 43 -54Q54 -60 50 -50Q44 -30 50 -10Q54 0 43 -5Q0 4 -46 -8Z', ['#f6d3ea', '#b77fb4'], { s: '#5b2f5e' })
-    + g.l('M-30 -56Q-24 -30 -30 -3M-10 -58Q-6 -30 -10 -1M10 -58Q6 -30 10 -1M30 -56Q24 -30 30 -3', '#fff4e6', 5, .75)
-    + g.sh('M-46 -8Q0 4 43 -5Q50 0 48 -14Q0 -6 -46 -16Z', '#3b1746', .3) + g.se(-18, -48, 20, 4, '#fff', .45, -3);
+  A.pillow = g => // plump, soft corners, the seam of its case at one end and one crease
+    g.p('M-40 -1Q-53 0 -51 -13Q-47 -32 -51 -51Q-53 -64 -40 -62Q0 -72 40 -62Q53 -64 51 -51Q47 -32 51 -13Q53 0 40 -1Q0 5 -40 -1Z', ['#ffffff', '#a9c8e2'], { s: '#3c5a78', w: 2.2 })
+    + g.sh('M-49 -20Q-53 0 -40 -1Q0 5 40 -1Q53 0 49 -20Q30 -10 0 -10Q-30 -10 -49 -20Z', '#5b84aa', .32) + g.se(-12, -50, 24, 7, '#fff', .9, -4)
+    + g.l('M31 -63Q25 -32 31 0', '#6f95b6', 2) + g.l('M-32 -26Q-14 -34 2 -25', '#6f95b6', 2.6);
   A.sock1 = (g, c, c2) => g.p('M-22 -70H14V-42Q15 -31 26 -26Q40 -20 38 -9Q36 0 24 0H-4Q-22 -1 -22 -22Z', [lt(c, .22), dk(c, .2)])
     + g.p('M-22 -56H14V-46H-22Z', c2, { w: 0 }) + g.p('M-22 -38H15Q17 -32 21 -29H-22Z', c2, { w: 0 })
     + g.p('M26 -26Q40 -20 38 -9Q36 0 24 0H18Q16 -16 26 -26Z', c2, { w: 1.2 }) + g.p('M-22 -20Q-10 -18 -7 0H-4Q-22 -1 -22 -20Z', c2, { w: 1.2 })
     + g.r(-25, -86, 42, 18, 5, [lt(c2, .3), c2]) + g.l('M-17 -83V-72M-9 -83V-72M-1 -83V-72M7 -83V-72', dk(c2, .3), 1.6)
     + g.sh('M4 -68H14V-42Q15 -31 26 -26L20 -20Q4 -26 4 -44Z', '#04121c', .16);
-  A.sock = g => at(-6, 0, 1, A.sock1(g, '#22a6b8', '#ffc94f'));
-  A.socks = g => at(-22, 0, 1, A.sock1(g, '#22a6b8', '#ffc94f')) + at(24, 0, .96, A.sock1(g, '#22a6b8', '#ffc94f'), ' rotate(4)');
+  A.sock = (g, m) => at(-5, m === 'in' ? -12 : 0, .72, A.sock1(g, '#22a6b8', '#ffc94f'));
+  A.socks = (g, m) => at(0, m === 'in' ? -12 : 0, .72, at(-26, 0, 1, A.sock1(g, '#22a6b8', '#ffc94f')) + at(24, 0, 1, A.sock1(g, '#22a6b8', '#ffc94f'), ' rotate(4)'));
   A.car = g => g.p('M-28 -34Q-22 -58 -10 -58H12Q24 -58 34 -34Z', ['#ffe07a', '#e0a020'])
     + g.p('M-20 -35Q-16 -51 -8 -51H0V-35Z', ['#d9f6ff', '#6fb4cc'], { w: 1.4 }) + g.p('M5 -51H11Q19 -51 26 -35H5Z', ['#d9f6ff', '#6fb4cc'], { w: 1.4 })
     + g.p('M-52 -14V-26Q-51 -35 -38 -36H34Q50 -35 52 -22V-14Q52 -10 47 -10H-47Q-52 -10 -52 -14Z', ['#ffd44d', '#d98a16'])
     + g.l('M2 -35V-14M-50 -22H50', '#9a5c08', 1.4) + g.c(48, -25, 4, '#fff7cf', { w: 1.2 }) + g.r(-53, -28, 5, 8, 2, '#e4452f', { w: 1 })
     + g.sh('M-34 -34H30Q40 -34 45 -30H-42Q-40 -34 -34 -34Z', '#fff', .45)
     + [-29, 29].map(x => g.c(x, -12, 12, ['#4a5058', '#15191f'], { s: '#0a0c10' }) + g.c(x, -12, 5, '#dfe6ea', { w: 1 })).join('');
-  A.toy = g => // a teddy
+  A.toy = g => A.robot(g);
+  A.teddy = g =>
     g.c(-21, -78, 10, ['#d99a55', '#a5642a'], {}) + g.c(21, -78, 10, ['#d99a55', '#a5642a'], {}) + g.c(-21, -77, 5, '#f7cf9c', { w: 0 }) + g.c(21, -77, 5, '#f7cf9c', { w: 0 })
     + g.e(0, -22, 25, 23, ['#dd9f5a', '#9c5c26', 'r']) + g.e(0, -20, 14, 14, '#f7cf9c', { w: 0 })
     + g.e(-26, -28, 8, 14, ['#d99a55', '#a5642a'], { rot: 28 }) + g.e(26, -28, 8, 14, ['#d99a55', '#a5642a'], { rot: -28 })
@@ -160,7 +163,7 @@
     + g.r(-11, -38, 22, 13, 2, '#0f3f4a', { w: 1 }) + g.c(-5, -31.5, 2.6, '#ffd257', { w: 0 }) + g.c(4, -31.5, 2.6, '#ff6a4d', { w: 0 });
   A.duck = g => g.p('M-28 -20Q-30 -34 -24 -32Q-16 -24 -2 -28Q-10 -36 -6 -46Q0 -56 12 -54Q24 -50 22 -38Q20 -32 18 -28Q28 -22 24 -10Q18 0 -4 0Q-26 0 -28 -20Z', ['#ffe680', '#e8a51e'])
     + g.p('M21 -46Q32 -46 34 -41Q30 -36 21 -38Z', '#ff8436', { w: 1.3 }) + g.eye(12, -45, 3) + g.p('M-14 -20Q-2 -26 8 -18Q2 -6 -10 -10Q-16 -14 -14 -20Z', '#f2b93a', { w: 1.2 });
-  A.toys = (g, m) => at(38, 0, .92, A.robot(g)) + at(-30, 0, .98, A.toy(g)) + at(9, m === 'in' ? -30 : 0, .74, A.duck(g));
+  A.toys = (g, m) => at(38, 0, .92, A.robot(g)) + at(-30, 0, .98, A.teddy(g)) + at(9, m === 'in' ? -30 : 0, .74, A.duck(g));
   A.bag = g => g.tube('M-11 -80Q-11 -90 0 -90Q11 -90 11 -80', '#7c2146', 5)
     + g.p('M-34 -8L-31 -56Q-29 -82 0 -82Q29 -82 31 -56L34 -8Q34 0 26 0H-26Q-34 0 -34 -8Z', ['#e8588a', '#a02a5c'])
     + g.sh('M14 -80Q30 -76 31 -56L34 -8Q34 0 26 0H18Q26 -40 14 -80Z', '#2a0418', .22)
@@ -187,7 +190,8 @@
     let s = g.shadow((x0 + x1) / 2, b - 6, w / 2 + 12, 20, .5);
     if (!g.bw) s += `<rect x="${x0 + 14}" y="${b - 92}" width="${w - 28}" height="82" fill="#03121a" opacity=".5"/>`;
     s += g.r(x0 + 34, b - 90, 10, 70, 2, dk(WOOD, .6), { w: 1.2 }) + g.r(x1 - 44, b - 90, 10, 70, 2, dk(WOOD, .6), { w: 1.2 });
-    // mattress, seen a little from above
+    // the board along the far side, then the mattress, seen a little from above
+    s += g.r(x0 + 16, top - 27, w - 32, 22, 3, wood(dk(WOOD, .2)));
     s += g.p(`M${x0 + 24} ${top + 16}L${x0 + 34} ${top - 14}H${x1 - 30}L${x1 - 18} ${top + 16}Z`, ['#fff4dc', '#e6d3ae'], { s: '#6d5530' });
     s += g.r(x0 + 16, top + 14, w - 30, 30, 8, ['#f6e7c8', '#c3a678'], { s: '#6d5530' });
     s += g.r(x0 + 12, b - 102, w - 24, 16, 3, wood());
@@ -205,19 +209,13 @@
     return s;
   };
   R.table = (g, o) => {
-    const { x0, x1, b } = o, t = b - 150, w = x1 - x0;
+    const { x0, x1, b } = o, t = b - (o.h || 150), w = x1 - x0;
     let s = g.shadow((x0 + x1) / 2, b - 6, w / 2, 16, .42);
-    s += g.r(x0 + 34, t + 26, 11, 104, 2, dk(WOOD, .6), { w: 1.2 }) + g.r(x1 - 45, t + 26, 11, 104, 2, dk(WOOD, .6), { w: 1.2 });
+    s += g.r(x0 + 34, t + 26, 11, b - t - 46, 2, dk(WOOD, .6), { w: 1.2 }) + g.r(x1 - 45, t + 26, 11, b - t - 46, 2, dk(WOOD, .6), { w: 1.2 });
     s += g.p(`M${x0} ${t + 12}L${x0 + 20} ${t - 14}H${x1 - 20}L${x1} ${t + 12}Z`, [lt(WOOD, .5), lt(WOOD, .12)]) + g.l(`M${x0 + 26} ${t - 3}H${x1 - 40}M${x0 + 60} ${t + 5}H${x1 - 22}`, dk(WOOD, .25), 1.4, .5);
     s += g.r(x0 + 14, t + 26, w - 28, 16, 2, wood(dk(WOOD, .22)));
     for (const lx of [x0 + 12, x1 - 28]) s += g.p(`M${lx} ${t + 26}H${lx + 16}L${lx + 14} ${b - 8}Q${lx + 16} ${b} ${lx + 8} ${b}Q${lx} ${b} ${lx + 2} ${b - 8}Z`, [lt(WOOD, .25), dk(WOOD, .3), 'h']) + g.l(`M${lx + 1} ${t + 58}H${lx + 15}M${lx + 1} ${t + 64}H${lx + 15}`, dk(WOOD, .5), 1.6);
     s += g.r(x0 - 2, t + 11, w + 4, 16, 4, wood());
-    if (o.cloth) {
-      const [c0, c1] = o.cloth, c = '#2f8fa3';
-      s += g.p(`M${c0} ${t + 11}L${c0 + 5} ${t - 15}H${c1 - 18}L${c1 + 4} ${t + 11}Z`, [lt(c, .55), lt(c, .25)])
-        + g.p(`M${c0} ${t + 11}H${c1 + 4}V${b - 34}L${c1 - 9} ${b - 22}${[1, 2, 3].map(i => { const k = (c1 + 4 - c0) / 4; return `L${r1(c1 + 4 - i * k)} ${b - 34}L${r1(c1 + 4 - i * k - k / 2)} ${b - 22}`; }).join('')}L${c0} ${b - 34}Z`, [lt(c, .25), dk(c, .35)])
-        + g.l(`M${c0} ${b - 46}H${c1 + 3}M${c0} ${b - 53}H${c1 + 3}`, '#fff0c4', 3, .85) + g.l(`M${c0 + 28} ${t + 16}V${b - 60}M${c0 + 62} ${t + 16}V${b - 60}`, dk(c, .4), 2, .5);
-    }
     return s;
   };
   R.chair = (g, o) => {
@@ -308,73 +306,75 @@
 
   // ---------- rooms ----------
   const GEO = {
-    cabin: { bed: { x0: 90, x1: 420, b: BASE, head: 'L', d0: 118, d1: 212 }, shelf: { x0: 640, x1: 925, y: 215 }, box: { x0: 640, x1: 785, b: BASE }, mat: { cx: 385, y: 582, w: 190 } },
-    galley: { table: { x0: 325, x1: 580, b: BASE, cloth: [478, 580] }, chair: { x0: 717, x1: 827, b: BASE }, box: { x0: 112, x1: 242, b: BASE }, shelf: { x0: 80, x1: 330, y: 212 } },
-    hold: { bed: { x0: 700, x1: 955, b: BASE, head: 'R', d0: 838, d1: 928, c: '#3f8f5f' }, table: { x0: 118, x1: 350, b: BASE }, box: { x0: 500, x1: 635, b: BASE }, mat: { cx: 225, y: 582, w: 190 } }
+    cabin: { bed: { x0: 70, x1: 440, b: BASE, head: 'L', d0: 100, d1: 306 }, shelf: { x0: 640, x1: 925, y: 215 }, box: { x0: 640, x1: 785, b: BASE }, mat: { cx: 385, y: 582, w: 190 } },
+    galley: { table: { x0: 308, x1: 592, b: BASE, h: 130 }, chair: { x0: 735, x1: 845, b: BASE }, box: { x0: 112, x1: 242, b: BASE }, shelf: { x0: 80, x1: 330, y: 212 } },
+    hold: { bed: { x0: 632, x1: 984, b: BASE, head: 'R', d0: 750, d1: 954, c: '#3f8f5f' }, table: { x0: 106, x1: 312, b: BASE }, box: { x0: 444, x1: 569, b: BASE }, mat: { cx: 208, y: 582, w: 190 } }
   };
-  const BOXES = { bed: o => [o.x0, o.b - 225, o.x1, o.b], table: o => [o.x0, o.b - 166, o.x1, o.b], chair: o => [o.x0, o.b - 234, o.x1, o.b], box: o => [o.x0, o.b - 95, o.x1, o.b], shelf: o => [o.x0, o.y - 10, o.x1, o.y + 55], mat: o => [o.cx - o.w / 2 - 8, o.y - 24, o.cx + o.w / 2 + 8, o.y + 24] };
+  const BOXES = { bed: o => [o.x0, o.b - 225, o.x1, o.b], table: o => [o.x0, o.b - (o.h || 150) - 16, o.x1, o.b], chair: o => [o.x0, o.b - 234, o.x1, o.b], box: o => [o.x0, o.b - 95, o.x1, o.b], shelf: o => [o.x0, o.y - 10, o.x1, o.y + 55], mat: o => [o.cx - o.w / 2 - 8, o.y - 24, o.cx + o.w / 2 + 8, o.y + 24] };
 
   const ALL = Object.keys(things), but = (...no) => ALL.filter(t => !no.includes(t));
   const F = {
-    up: ALL, floor: but('clock'), small: but('clock', 'toys', 'balls', 'socks'),
+    up: ALL, floor: but('clock'), slim: but('clock', 'toys'), small: but('clock', 'toys', 'balls', 'socks'),
     in: ['ball', 'balls', 'book', 'books', 'sock', 'socks', 'toy', 'toys', 'bag', 'clock'],
-    behind: ['ball', 'book', 'toy', 'bag'], front: but('clock', 'mouse', 'pillow')
+    behind: ['ball', 'book', 'toy', 'bag'], front: ['ball', 'balls', 'book', 'toy', 'toys', 'bag'], tall: ['book', 'toy', 'bag']
   };
   const S = (id, prep, ref, x, y, s, fits, also) => ({ id, prep, ref, x, y, s, fits: fits.slice(), also: (also || []).map(a => ({ prep: a[0], ref: a[1] })) });
   const N = r => ['near', r];
-  const ON_BED = BASE - 138, ON_TABLE = BASE - 148, IN = BASE - 66, BEHIND = BASE - 44, FRONT = BASE + 43;
+  const ON_BED = BASE - 138, ON_TABLE = BASE - 148, IN = BASE - 66, BEHIND = BASE - 44, FRONT = BASE + 36, OVER_BED = BASE - 125; // OVER_BED: behind the bed, half of it showing above the mattress
   const rooms = {
     cabin: { id: 'cabin', he: 'התא', refs: ['bed', 'shelf', 'box', 'mat', 'wall'], slots: [
-      S('on-bed', 'on', 'bed', 290, ON_BED, .92, F.up),
-      S('under-bed', 'under', 'bed', 305, BASE - 3, .82, F.floor, [N('bed')]),
-      S('front-bed', 'in front of', 'bed', 165, FRONT, 1.1, F.front, [N('bed')]),
-      S('behind-bed', 'behind', 'bed', 86, BEHIND, 1, F.behind, [N('bed')]),
-      S('between-bed-box', 'between', ['bed', 'box'], 530, BASE, .85, F.floor, [N('bed'), N('box')]),
-      S('in-box', 'in', 'box', 712, IN, .92, F.in, [['under', 'shelf']]),
-      S('behind-box', 'behind', 'box', 784, BEHIND, 1, F.behind, [N('box'), ['under', 'shelf']]),
-      S('front-box', 'in front of', 'box', 712, FRONT, 1.1, F.front, [N('box')]),
-      S('near-box', 'near', 'box', 905, BASE, .85, F.floor, [['under', 'shelf']]),
-      S('on-shelf-a', 'on', 'shelf', 708, 213, .85, F.up),
-      S('on-shelf-b', 'on', 'shelf', 850, 213, .85, F.up),
-      S('on-mat', 'on', 'mat', 385, 588, .85, F.up, [['in front of', 'bed'], N('bed')]),
-      S('near-mat', 'near', 'mat', 568, 594, .8, F.floor, [N('box')]),
-      S('on-wall', 'on', 'wall', 405, 215, 1.05, ['clock'])
+      S('on-bed', 'on', 'bed', 340, ON_BED, 1.05, F.up),
+      S('under-bed', 'under', 'bed', 362, BASE - 3, .92, F.slim, [N('bed')]),
+      S('front-bed', 'in front of', 'bed', 245, FRONT, 1.25, F.front.filter(t => t !== 'toys'), [N('bed')]),
+      S('behind-bed', 'behind', 'bed', 195, OVER_BED, 1.12, F.behind, [N('bed')]),
+      S('between-bed-box', 'between', ['bed', 'box'], 540, BASE, .98, F.floor, [N('bed'), N('box')]),
+      S('in-box', 'in', 'box', 712, IN, 1, F.in, [['under', 'shelf']]),
+      S('behind-box', 'behind', 'box', 786, BEHIND, 1.15, F.behind, [N('box'), ['under', 'shelf']]),
+      S('front-box', 'in front of', 'box', 712, FRONT, 1.25, F.front, [N('box')]),
+      S('near-box', 'near', 'box', 910, BASE, .98, F.floor, [['under', 'shelf']]),
+      S('on-shelf-a', 'on', 'shelf', 708, 213, .98, F.up),
+      S('on-shelf-b', 'on', 'shelf', 854, 213, .98, F.up),
+      S('on-mat', 'on', 'mat', 385, 588, .98, F.up, [['in front of', 'bed'], N('bed')]),
+      S('near-mat', 'near', 'mat', 566, 596, .92, F.floor, [N('box')]),
+      S('on-wall', 'on', 'wall', 405, 215, 1.15, ['clock'])
     ] },
     galley: { id: 'galley', he: 'המטבח', refs: ['table', 'chair', 'box', 'shelf', 'wall'], slots: [
-      S('near-box', 'near', 'box', 46, BASE, .74, F.floor),
-      S('in-box', 'in', 'box', 177, IN, .88, F.in, [['under', 'shelf']]),
-      S('behind-box', 'behind', 'box', 241, BEHIND, 1, F.behind, [N('box'), N('table'), ['under', 'shelf']]),
-      S('front-box', 'in front of', 'box', 177, FRONT, 1.1, F.front, [N('box')]),
-      S('on-table', 'on', 'table', 402, ON_TABLE, .92, F.up),
-      S('under-table', 'under', 'table', 410, BASE - 3, .88, F.floor, [N('table')]),
-      S('front-table', 'in front of', 'table', 528, FRONT, 1.1, F.front, [N('table')]),
-      S('between-table-chair', 'between', ['table', 'chair'], 648, BASE, .72, F.floor, [N('table'), N('chair')]),
-      S('on-chair', 'on', 'chair', 772, BASE - 90, .88, but('toys')),
-      S('under-chair', 'under', 'chair', 772, BASE - 2, .66, F.small, [N('chair')]),
-      S('behind-chair', 'behind', 'chair', 826, BEHIND, 1, F.behind, [N('chair')]),
-      S('near-chair', 'near', 'chair', 938, BASE, .8, F.floor),
-      S('on-shelf-a', 'on', 'shelf', 140, 210, .85, F.up),
-      S('on-shelf-b', 'on', 'shelf', 268, 210, .85, F.up),
-      S('on-wall', 'on', 'wall', 640, 215, 1.05, ['clock'])
+      S('near-box', 'near', 'box', 46, BASE, .82, F.slim),
+      S('in-box', 'in', 'box', 177, IN, .92, F.in, [['under', 'shelf']]),
+      S('behind-box', 'behind', 'box', 243, BEHIND, 1.15, F.behind, [N('box'), N('table'), ['under', 'shelf']]),
+      S('front-box', 'in front of', 'box', 177, FRONT, 1.25, F.front, [N('box')]),
+      S('on-table', 'on', 'table', 450, BASE - 128, 1.05, F.up),
+      S('under-table', 'under', 'table', 450, BASE - 8, .9, F.floor, [N('table')]),
+      S('front-table', 'in front of', 'table', 450, FRONT, 1.75, F.tall, [N('table')]),
+      S('between-table-chair', 'between', ['table', 'chair'], 663, BASE, .84, F.slim, [N('table'), N('chair')]),
+      S('on-chair', 'on', 'chair', 790, BASE - 90, 1, but('toys')),
+      S('under-chair', 'under', 'chair', 790, BASE - 2, .7, F.small.filter(t => t !== 'toy' && t !== 'bag'), [N('chair')]),
+      S('behind-chair', 'behind', 'chair', 844, BEHIND, 1.15, F.behind, [N('chair')]),
+      S('near-chair', 'near', 'chair', 946, BASE, .9, F.slim),
+      S('on-shelf-a', 'on', 'shelf', 140, 210, .98, F.up),
+      S('on-shelf-b', 'on', 'shelf', 268, 210, .98, F.up),
+      S('on-wall', 'on', 'wall', 640, 215, 1.15, ['clock'])
     ] },
     hold: { id: 'hold', he: 'המחסן', refs: ['bed', 'table', 'box', 'mat', 'wall'], slots: [
-      S('near-table', 'near', 'table', 46, BASE, .74, F.floor),
-      S('on-table', 'on', 'table', 234, ON_TABLE, .92, F.up),
-      S('under-table', 'under', 'table', 234, BASE - 3, .88, F.floor, [N('table')]),
-      S('between-table-box', 'between', ['table', 'box'], 425, BASE, .75, F.floor, [N('table'), N('box')]),
-      S('in-box', 'in', 'box', 567, IN, .88, F.in),
-      S('behind-box', 'behind', 'box', 634, BEHIND, 1, F.behind, [N('box'), N('bed')]),
-      S('front-box', 'in front of', 'box', 567, FRONT, 1.1, F.front, [N('box')]),
-      S('on-bed', 'on', 'bed', 800, ON_BED, .92, F.up),
-      S('under-bed', 'under', 'bed', 779, BASE - 3, .8, F.floor, [N('bed')]),
-      S('front-bed', 'in front of', 'bed', 884, FRONT, 1.1, F.front, [N('bed')]),
-      S('behind-bed', 'behind', 'bed', 957, BEHIND, .96, F.behind, [N('bed')]),
-      S('on-mat', 'on', 'mat', 225, 588, .85, F.up, [['in front of', 'table'], N('table')]),
-      S('near-mat', 'near', 'mat', 408, 594, .8, F.floor),
-      S('on-wall', 'on', 'wall', 440, 215, 1.05, ['clock'])
+      S('near-table', 'near', 'table', 44, BASE, .78, F.slim),
+      S('on-table', 'on', 'table', 209, ON_TABLE, 1.05, F.up),
+      S('under-table', 'under', 'table', 209, BASE - 8, 1, F.floor, [N('table')]),
+      S('between-table-box', 'between', ['table', 'box'], 378, BASE, .84, F.slim, [N('table'), N('box')]),
+      S('in-box', 'in', 'box', 506, IN, .9, F.in),
+      S('behind-box', 'behind', 'box', 570, BEHIND, 1.12, F.behind, [N('box'), N('bed')]),
+      S('front-box', 'in front of', 'box', 506, FRONT, 1.25, F.front, [N('box')]),
+      S('on-bed', 'on', 'bed', 722, ON_BED, 1.05, F.up),
+      S('under-bed', 'under', 'bed', 700, BASE - 3, .88, F.slim, [N('bed')]),
+      S('front-bed', 'in front of', 'bed', 810, FRONT, 1.25, F.front.filter(t => t !== 'toys'), [N('bed')]),
+      S('behind-bed', 'behind', 'bed', 862, OVER_BED, 1.12, F.behind, [N('bed')]),
+      S('on-mat', 'on', 'mat', 208, 588, .98, F.up, [['in front of', 'table'], N('table')]),
+      S('near-mat', 'near', 'mat', 384, 596, .92, F.floor),
+      S('on-wall', 'on', 'wall', 440, 215, 1.15, ['clock'])
     ] }
   };
 
+  // The two places in the middle of the galley table share that middle; when both are taken they step apart.
+  const APART = { 'galley/under-table': ['front-table', -70], 'galley/front-table': ['under-table', 58] };
   const modeOf = sl => sl.prep === 'in' ? 'in' : sl.ref === 'wall' ? 'wall' : '';
   const sizeOf = (t, sl) => (modeOf(sl) === 'in' && SIZE_IN[t]) || SIZE[t];
   const thingBox = (t, sl) => { const z = sizeOf(t, sl); return [sl.x - z[0] / 2 * sl.s, sl.y - z[1] * sl.s, sl.x + z[0] / 2 * sl.s, sl.y]; };
@@ -410,8 +410,8 @@
       const o = geo[r], b = BOXES[r](o), cx = (b[0] + b[2]) / 2;
       const c = {
         bed: () => [o.head === 'L' ? [380, o.b - 122] : [740, o.b - 122], [cx, o.b - 122], [(o.d0 + o.d1) / 2, o.b - 100]],
-        table: () => [[o.x0 + 50, o.b - 138], [cx, o.b - 138], [o.x1 - 45, o.b - 138]],
-        chair: () => [[cx, o.b - 262], [cx, o.b - 88]], box: () => [[cx, o.b - 90], [cx, o.b - 40], [cx, o.b + 6], [cx - 40, o.b + 6]],
+        table: () => [[o.x0 + 50, o.b - (o.h || 150) + 12], [cx, o.b - (o.h || 150) + 12], [o.x1 - 45, o.b - (o.h || 150) + 12]],
+        chair: () => [[cx, o.b - 262], [cx, o.b - 88]], box: () => [[cx, o.b - 90], [o.x0 + 30, o.b - 92], [o.x1 - 30, o.b - 92], [cx, o.b - 40], [cx, o.b + 6], [cx - 40, o.b + 6]],
         shelf: () => [[cx, o.y + 24]], mat: () => [[cx - 66, o.y - 3], [cx + 66, o.y - 3], [cx, o.y + 9]]
       }[r]();
       put(r, c, -1, true);
@@ -428,7 +428,10 @@
   function render(roomId, placement, opts) {
     opts = opts || {};
     const room = rooms[roomId], geo = GEO[roomId], g = Pen(opts.bw);
-    const placed = (placement || []).map(p => ({ thing: p.thing, sl: room.slots.find(s => s.id === p.slot) })).filter(p => p.sl && things[p.thing]);
+    const placed = (placement || []).map(p => ({ thing: p.thing, sl: room.slots.find(s => s.id === p.slot) })).filter(p => p.sl && things[p.thing]).map(p => {
+      const a = APART[roomId + '/' + p.sl.id];
+      return a && placement.some(q => q.slot === a[0]) ? { thing: p.thing, sl: Object.assign({}, p.sl, { x: p.sl.x + a[1] }) } : p;
+    });
     const pick = f => placed.filter(p => f(p.sl)).sort((a, b) => a.sl.y - b.sl.y).map(p => drawThing(g, p.thing, p.sl)).join('');
     const hit = (b, m) => `<rect x="${b[0] - m}" y="${b[1] - m}" width="${b[2] - b[0] + m * 2}" height="${b[3] - b[1] + m * 2}" fill="#fff" fill-opacity="0" pointer-events="all"/>`;
     const ref = (r, body, m) => `<g data-ref="${r}">${hit(BOXES[r](geo[r]), m === undefined ? 6 : m)}${body}</g>`;
@@ -440,7 +443,7 @@
     if (geo.mat) s += ref('mat', R.mat(g, geo.mat));
     s += pick(q => q.ref !== 'shelf' && q.ref !== 'wall' && q.prep !== 'behind' && q.prep !== 'in');
     if (opts.labels) s += tags(g, geo, room, placed);
-    return svg(1000, 620, g, s);
+    return framed(1000, 620, g, s);
   }
 
   // ---------- small pictures of one preposition ----------
@@ -466,10 +469,10 @@
     let s;
     if (prep === 'in') s = back(mid) + th(mid, k === 0 ? b - 64 : k === 1 ? b - 78 : b - 68, k === 0 ? 1.05 : 1.1, false) + front(mid);
     else if (prep === 'on') s = kind === 'box' ? closedBox(g, mid - w / 2, mid + w / 2, b) + th(mid, b - 97) : all(mid) + th(mid, kind === 'table' ? b - 148 : b - 90);
-    else if (prep === 'under') s = kind === 'box' ? propped(g, mid, b) + th(mid - 2, b - 2, .84) : all(mid) + th(mid, b - 3, kind === 'chair' ? .7 : 1);
+    else if (prep === 'under') s = k === 0 ? R.table(g, { x0: mid - 72, x1: mid + 72, b, h: 118 }) + th(mid, b - 6, .88) : all(mid) + th(mid, b - 3, kind === 'chair' ? .7 : 1);
     else if (prep === 'near') { const gap = kind === 'table' ? 30 : 48, tw = SIZE[thing][0] * TS, tot = w + gap + tw, l = mid - tot / 2; s = all(l + w / 2) + th(l + w + gap + tw / 2, b); }
     else if (prep === 'behind') { const x = mid - 24; s = th(x + w / 2 + (k === 0 ? 2 : k === 1 ? 6 : 4), b - 40, k === 0 ? 1.15 : 1.15) + all(x); if (kind === 'cup') s = th(mid + 62 - 124, b - 40, 1.15) .replace('scale(1.15)', 'scale(-1.15 1.15)') + all(mid + 14); }
-    else if (prep === 'in front of') s = all(mid) + th(mid + (k === 0 ? 0 : 4), b + 46, k === 0 ? 1.05 : 1.1);
+    else if (prep === 'in front of') s = all(mid) + th(mid + (k === 0 ? 0 : 4), b + 36, k === 0 ? 1.1 : 1.15);
     else { const tw = SIZE[thing][0] * TS, h = tw / 2 + 34 + w / 2; s = all(mid - h) + all(mid + h) + th(mid, b); }
     const f = g.bw ? `<path d="M8 ${r1((b - 60) * sc)}H212" stroke="#bbb" stroke-width="1.5"/>` : `<ellipse cx="110" cy="${r1((b + 2) * sc)}" rx="106" ry="${prep === 'between' ? 28 : 30}" fill="#2a4a56" opacity=".75"/><ellipse cx="110" cy="${r1(b * sc)}" rx="74" ry="24" fill="#ffb648" opacity=".16"/>`;
     const dy = prep === 'between' ? 24 : ['in front of'].includes(prep) ? 4 : prep === 'on' ? 22 : 12;
@@ -479,11 +482,6 @@
   function closedBox(g, x0, x1, b) {
     const y = b - 95;
     return R.boxBack(g, { x0, x1, b }) + R.boxFront(g, { x0, x1, b }) + g.p(`M${x0 - 4} ${y + 2}L${x0 + 16} ${y - 30}H${x1 - 16}L${x1 + 4} ${y + 2}Z`, ['#f3cd92', '#d8a561'], { s: '#4a2d12' }) + g.r(x0 - 5, y, x1 - x0 + 10, 9, 2, ['#edc184', '#b07a3a'], { s: '#4a2d12' });
-  }
-  // the same box, shut, up on two bricks, so that a ball can be under it
-  function propped(g, cx, b) {
-    const w = 152, x0 = cx - w / 2, x1 = cx + w / 2, by = b - 72;
-    return g.shadow(cx, b - 3, w / 2 + 10, 12, .5) + [x0 + 2, x1 - 26].map(x => [0, 1, 2].map(i => g.r(x, b - 24 * (i + 1), 24, 24, 2, ['#c9705a', '#8a3f34'])).join('')).join('') + closedBox(g, x0, x1, by).replace(/<ellipse[^>]*\/>/, '');
   }
 
   // ---------- the octopus ----------
@@ -649,9 +647,9 @@
     s += [[250, 220, 5], [262, 190, 3.5], [246, 166, 6], [650, 140, 4], [658, 112, 6], [648, 84, 3.5], [664, 60, 5], [80, 180, 4], [90, 150, 6]].map(b => `<circle cx="${b[0]}" cy="${b[1]}" r="${b[2]}" fill="#bdf3ff" fill-opacity=".1" stroke="#d8fbff" stroke-opacity=".5" stroke-width="1.2"/>`).join('');
     const fish = (x, y, k, c) => `<g transform="translate(${x} ${y}) scale(${k})">${g.p('M-26 0Q-8 -18 16 -2L28 -12V12L16 2Q-8 18 -26 0Z', [lt(c, .2), dk(c, .3)], { w: 1.4 })}${g.eye(-14, -3, 2.6)}</g>`;
     s += fish(748, 214, .8, '#ffb35c') + fish(772, 240, .55, '#ffb35c') + fish(120, 110, .55, '#5fa8b8') + fish(156, 128, .45, '#5fa8b8') + fish(104, 138, .4, '#5fa8b8');
-    return svg(800, 420, g, s);
+    return framed(800, 420, g, s);
   }
 
-  const X = { things, refs, rooms, render, mini, octopus, icon, wreck, crate, thingBox };
+  const X = { things, refs, rooms, render, mini, octopus, icon, wreck, crate, thingBox, kit: { Pen, at, A, R, BASE, SIZE, dk, lt } };
   if (typeof module !== 'undefined') module.exports = X; else root.ROOMS = X;
 })(typeof window !== 'undefined' ? window : globalThis);

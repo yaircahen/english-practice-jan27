@@ -12,7 +12,7 @@
   const fill = (s, o) => s.replace(/\{(\w+)\}/g, (m, k) => (o && k in o ? o[k] : m));
   const pad = n => String(n).padStart(2, '0');
   const iso = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
-  const today = () => iso(new Date());
+  const today = () => iso(new Date(Date.now() - 4 * 3600e3));   // a day ends at four in the morning, so midnight never cuts a sitting
   const addDays = (s, n) => { const [y, m, d] = s.split('-').map(Number); return iso(new Date(y, m - 1, d + n)); };
   const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
   const one = a => a[Math.floor(Math.random() * a.length)];
@@ -52,12 +52,13 @@
   const slotOf = (roomId, id) => R.rooms[roomId].slots.find(s => s.id === id);
   const nounOf = t => R.things[t].noun;
   // fills a room: the wanted piece first, then others, never two of the same noun
-  function furnish(roomId, first, n) {
+  // avoid: a piece of furniture kept clear, so nothing else there competes with the one he is asked about
+  function furnish(roomId, first, n, avoid) {
     const placement = first ? [first] : [], nouns = new Set(first ? [nounOf(first.thing)] : []);
     for (const s of shuffle(R.rooms[roomId].slots)) {
       if (placement.length >= n) break;
-      if (placement.some(p => p.slot === s.id)) continue;
-      const t = shuffle(s.fits).find(x => !nouns.has(nounOf(x)) && !R.rooms[roomId].refs.includes(nounOf(x)));
+      if (placement.some(p => p.slot === s.id) || (avoid && [].concat(s.ref).some(r => avoid.includes(r)))) continue;
+      const t = shuffle(s.fits).find(x => !(avoid && first.thing.startsWith('toy') && /^(ball|car)/.test(x)) && !nouns.has(nounOf(x)) && !R.rooms[roomId].refs.includes(nounOf(x)));
       if (t) { placement.push({ thing: t, slot: s.id }); nouns.add(nounOf(t)); }
     }
     return placement;
@@ -85,7 +86,7 @@
       const all = [];
       Object.keys(R.rooms).forEach(r => R.rooms[r].slots.filter(s => s.prep === name).forEach(s => s.fits.filter(t => NOUNS.includes(nounOf(t)) && !R.rooms[r].refs.includes(nounOf(t))).forEach(t => all.push({ room: r, slot: s.id, thing: t }))));
       const early = all.filter(x => x.room === 'cabin'), x = freshest(cid, box === 0 && early.length ? early : all, o => o.room + o.slot + o.thing);
-      const f = factOf(x.room, x), placement = furnish(x.room, { thing: x.thing, slot: x.slot }, 5), full = L.sentence(f, 'the');
+      const f = factOf(x.room, x), placement = furnish(x.room, { thing: x.thing, slot: x.slot }, 5, [].concat(slotOf(x.room, x.slot).ref)), full = L.sentence(f, 'the');
       return { kind, room: x.room, placement, asked: x.thing, ans: name, t: full.replace(` ${name} `, ' ___ '), key: x.room + x.slot + x.thing, say: full, opts: help ? L.PREPS.filter(p => p === name || p === C.pairs[name]) : L.PREPS };
     }
     if (kind === 'noun') {
@@ -233,6 +234,8 @@
     let r = text === ses.target ? { v: 'right' } : L.check(text, ctxOf(G.room, G.placement));
     if (r.v === 'right' && G.said.includes(text.toLowerCase())) { ses.say = T.logSame; return render(); }
     if (r.v === 'unsure' && ses.tiles) r = { v: 'wrong', why: 'order', fix: ses.target };
+    // at rung 3 only the noun and the preposition are his, so a word that is neither is a slip, not a mystery
+    if (r.v === 'unsure' && ses.holes && (L.norm(ses.holes[0]).toLowerCase() !== ses.f.word || !L.PREPS.includes(L.norm(ses.holes[1]).toLowerCase()))) r = { v: 'wrong', why: 'spell' };
     if (r.v === 'wrong' && ses.rung < 4) r.fix = ses.target;
     ses.done = true; ses.r = r; ses.his = text;
     G.res.push(r.v === 'right' ? 1 : r.v === 'wrong' ? 0 : 2); G.said.push(text.toLowerCase());
@@ -419,7 +422,9 @@
     return out.join(' ');
   }
 
+  let lastKey = '';
   function render() {
+    const k = [ses.view, ses.cid, ses.stage, ses.done, ses.i, ses.n, ses.open].join(); if (k !== lastKey) { lastKey = k; shownAt = Date.now(); }
     shift = false;
     $app.className = 'app v-' + ses.view; $app.innerHTML = VIEWS[ses.view]();
     if (ses.view === 'card' && ses.I.asked) { const g = $app.querySelector(`[data-thing="${ses.I.asked}"]`); if (g) g.classList.add('asked'); }
@@ -432,6 +437,8 @@
   function mark(id) { $app.querySelectorAll('.room .picked').forEach(g => g.classList.remove('picked')); const g = find(id); if (g) g.classList.add('picked'); }
 
   // ---------- actions ----------
+  let shownAt = 0;                               // a double tap must not run past the answer that has just appeared
+  const tooSoon = act => ['next', 'teach', 'home', 'story', 'crate', 'hid'].includes(act) && Date.now() - shownAt < 450;
   const ACT = {
     none() {},
     story() { if (ses.n < 2) { ses.n++; return render(); } S.started = true; save(); ses = { view: 'home' }; render(); },
@@ -458,11 +465,11 @@
   document.addEventListener('click', e => {
     const k = e.target.closest('[data-key]'); if (k) return press(k.dataset.key);
     if (ses.view === 'card' && ses.I.kind === 'noun' && !ses.done) { const g = e.target.closest('.room.tap [data-thing], .room.tap [data-ref]'); if (g) { ses.sel = g.dataset.thing ? nounOf(g.dataset.thing) : g.dataset.ref; ses.selId = g.dataset.thing || g.dataset.ref; mark(ses.selId); return paint(); } }
-    const b = e.target.closest('[data-act]'); if (b && !b.disabled && ACT[b.dataset.act]) ACT[b.dataset.act](b.dataset.id);
+    const b = e.target.closest('[data-act]'); if (b && !b.disabled && ACT[b.dataset.act] && !tooSoon(b.dataset.act)) ACT[b.dataset.act](b.dataset.id);
   });
   document.addEventListener('keydown', e => {
     if (e.target.tagName === 'INPUT') { if (e.key === 'Enter' && ACT[ses.view]) ACT[ses.view](); return; }
-    if (e.target.tagName === 'TEXTAREA' || e.metaKey || e.ctrlKey) return;
+    if (e.target.tagName === 'TEXTAREA' || e.metaKey || e.ctrlKey || (e.repeat && e.key === 'Enter')) return;
     if (/^[a-zA-Z .]$/.test(e.key)) { shift = /[A-Z]/.test(e.key); press(e.key.toLowerCase()); e.preventDefault(); }
     else if (e.key === 'Backspace') press('del');
     else if (e.key === 'Enter') { const b = document.querySelector('.shoal') || document.querySelector('[data-act="commit"]:not([disabled]), [data-act="next"], [data-act="teach"]'); if (b) b.click(); e.preventDefault(); }
