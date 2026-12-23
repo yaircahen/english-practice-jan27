@@ -98,7 +98,7 @@
     clock: [82, 90], ball: [74, 74], balls: [98, 88], book: [66, 82], books: [94, 64], pillow: [104, 60], sock: [62, 86], socks: [96, 86],
     car: [106, 60], toy: [74, 90], toys: [122, 90], bag: [76, 92], mouse: [100, 60]
   };
-  const SIZE_IN = { balls: [112, 60], books: [96, 82], toys: [122, 90], socks: [96, 86] };
+  const SIZE_IN = { balls: [112, 76], books: [96, 82], toys: [122, 90], socks: [96, 86] };
 
   const A = {}; // the art itself
   A.ball1 = (g, x, r, c) => {
@@ -111,7 +111,7 @@
   };
   A.ball = g => A.ball1(g, 0, 36, '#ee5a48');
   A.balls = (g, m) => m === 'in'
-    ? A.ball1(g, 0, 21, '#4aa7e8') .replace('translate(0 -21)', 'translate(0 -30)') + A.ball1(g, -34, 21, '#ee5a48') + A.ball1(g, 34, 21, '#8fce5a')
+    ? at(0, -34, 1, A.ball1(g, 0, 21, '#4aa7e8')) + at(0, -26, 1, A.ball1(g, -35, 21, '#ee5a48') + A.ball1(g, 35, 21, '#8fce5a'))
     : at(0, -39, 1, A.ball1(g, 0, 24, '#4aa7e8')) + A.ball1(g, -24.5, 24, '#ee5a48') + A.ball1(g, 24.5, 24, '#8fce5a');
   A.book1 = (g, c, w, h) => // standing, cover to us, pages on the right edge
     g.p(`M${-w / 2} ${-h + 5}L${w / 2 - 8} ${-h + 5}L${w / 2} ${-h}L${w / 2} -6L${w / 2 - 8} 0L${-w / 2} 0Z`, ['#fff3d4', '#cfb98d'], { s: '#5b4524' })
@@ -288,7 +288,7 @@
     if (id === 'hold') { let d = ''; for (let y = 40; y < FLOOR - 20; y += 44) d += `M0 ${y + 18}Q500 ${y - 14} 1000 ${y + 18}`; s += wl(d); if (!g.bw) for (const x of [90, 330, 690, 940]) s += `<path d="M${x - 14} 0H${x + 14}L${x + 14} ${FLOOR}H${x - 14}Z" fill="${dk(WOOD, .62)}" stroke="#0a1420" stroke-width="2"/><path d="M${x - 9} 0V${FLOOR}" stroke="${lt(WOOD, .1)}" stroke-width="2" opacity=".35"/>`; }
     // floor
     s += g.bw ? `<path d="M0 ${FLOOR}H1000" stroke="#777" stroke-width="2"/>` : g.r(0, FLOOR, 1000, 620 - FLOOR, 0, L.floor, { w: 0 });
-    if (!g.bw) { let d = ''; for (let x = -900; x <= 1900; x += 140) d += `M${500 + (x - 500) * .55} ${FLOOR}L${x} 620`; s += g.l(d, '#0c0d12', 2, .55); s += `<ellipse cx="${L.glowFloor}" cy="520" rx="430" ry="95" fill="#ffb648" opacity=".10"/>`; }
+    if (!g.bw) { let d = ''; for (let x = -900; x <= 1900; x += 140) d += `M${500 + (x - 500) * .55} ${FLOOR}L${x} 620`; s += g.l(d, '#0c0d12', 2, .55); s += `<g transform="translate(${L.glowFloor} 515) scale(1 .24)">${g.glow(0, 0, 560, '#ffb648', .42)}</g>`; }
     s += g.r(-5, FLOOR - 16, 1010, 17, 0, g.bw ? '#ffffff' : wood(dk(WOOD, .42)), { w: g.bw ? 1.2 : 1.8 });
     if (id === 'cabin') s += porthole(g, 215, 150, 52, true);
     if (id === 'galley') s += porthole(g, 880, 128, 50, false);
@@ -318,21 +318,21 @@
   const F = {
     up: ALL, floor: but('clock'), small: but('clock', 'toys', 'balls', 'socks'),
     in: ['ball', 'balls', 'book', 'books', 'sock', 'socks', 'toy', 'toys', 'bag', 'clock'],
-    behind: ['ball', 'book', 'toy', 'bag', 'pillow'], front: but('clock', 'mouse', 'car', 'pillow', 'books').concat(['car', 'books'])
+    behind: ['ball', 'book', 'toy', 'bag'], front: but('clock', 'mouse', 'pillow')
   };
   const S = (id, prep, ref, x, y, s, fits, also) => ({ id, prep, ref, x, y, s, fits: fits.slice(), also: (also || []).map(a => ({ prep: a[0], ref: a[1] })) });
   const N = r => ['near', r];
-  const ON_BED = BASE - 138, ON_TABLE = BASE - 148, IN = BASE - 66, BEHIND = BASE - 44, FRONT = BASE + 48;
+  const ON_BED = BASE - 138, ON_TABLE = BASE - 148, IN = BASE - 66, BEHIND = BASE - 44, FRONT = BASE + 43;
   const rooms = {
     cabin: { id: 'cabin', he: 'התא', refs: ['bed', 'shelf', 'box', 'mat', 'wall'], slots: [
       S('on-bed', 'on', 'bed', 290, ON_BED, .92, F.up),
       S('under-bed', 'under', 'bed', 305, BASE - 3, .82, F.floor, [N('bed')]),
-      S('front-bed', 'in front of', 'bed', 165, FRONT, 1, F.front, [N('bed')]),
+      S('front-bed', 'in front of', 'bed', 165, FRONT, 1.1, F.front, [N('bed')]),
       S('behind-bed', 'behind', 'bed', 86, BEHIND, 1, F.behind, [N('bed')]),
       S('between-bed-box', 'between', ['bed', 'box'], 530, BASE, .85, F.floor, [N('bed'), N('box')]),
       S('in-box', 'in', 'box', 712, IN, .92, F.in, [['under', 'shelf']]),
       S('behind-box', 'behind', 'box', 784, BEHIND, 1, F.behind, [N('box'), ['under', 'shelf']]),
-      S('front-box', 'in front of', 'box', 712, FRONT, 1, F.front, [N('box')]),
+      S('front-box', 'in front of', 'box', 712, FRONT, 1.1, F.front, [N('box')]),
       S('near-box', 'near', 'box', 905, BASE, .85, F.floor, [['under', 'shelf']]),
       S('on-shelf-a', 'on', 'shelf', 708, 213, .85, F.up),
       S('on-shelf-b', 'on', 'shelf', 850, 213, .85, F.up),
@@ -341,13 +341,13 @@
       S('on-wall', 'on', 'wall', 405, 215, 1.05, ['clock'])
     ] },
     galley: { id: 'galley', he: 'המטבח', refs: ['table', 'chair', 'box', 'shelf', 'wall'], slots: [
-      S('near-box', 'near', 'box', 46, BASE, .76, F.floor),
+      S('near-box', 'near', 'box', 46, BASE, .74, F.floor),
       S('in-box', 'in', 'box', 177, IN, .88, F.in, [['under', 'shelf']]),
       S('behind-box', 'behind', 'box', 241, BEHIND, 1, F.behind, [N('box'), N('table'), ['under', 'shelf']]),
-      S('front-box', 'in front of', 'box', 177, FRONT, 1, F.front, [N('box')]),
+      S('front-box', 'in front of', 'box', 177, FRONT, 1.1, F.front, [N('box')]),
       S('on-table', 'on', 'table', 402, ON_TABLE, .92, F.up),
       S('under-table', 'under', 'table', 410, BASE - 3, .88, F.floor, [N('table')]),
-      S('front-table', 'in front of', 'table', 528, FRONT, 1, F.front, [N('table')]),
+      S('front-table', 'in front of', 'table', 528, FRONT, 1.1, F.front, [N('table')]),
       S('between-table-chair', 'between', ['table', 'chair'], 648, BASE, .72, F.floor, [N('table'), N('chair')]),
       S('on-chair', 'on', 'chair', 772, BASE - 90, .88, but('toys')),
       S('under-chair', 'under', 'chair', 772, BASE - 2, .66, F.small, [N('chair')]),
@@ -358,16 +358,16 @@
       S('on-wall', 'on', 'wall', 640, 215, 1.05, ['clock'])
     ] },
     hold: { id: 'hold', he: 'המחסן', refs: ['bed', 'table', 'box', 'mat', 'wall'], slots: [
-      S('near-table', 'near', 'table', 46, BASE, .76, F.floor),
+      S('near-table', 'near', 'table', 46, BASE, .74, F.floor),
       S('on-table', 'on', 'table', 234, ON_TABLE, .92, F.up),
       S('under-table', 'under', 'table', 234, BASE - 3, .88, F.floor, [N('table')]),
       S('between-table-box', 'between', ['table', 'box'], 425, BASE, .75, F.floor, [N('table'), N('box')]),
       S('in-box', 'in', 'box', 567, IN, .88, F.in),
       S('behind-box', 'behind', 'box', 634, BEHIND, 1, F.behind, [N('box'), N('bed')]),
-      S('front-box', 'in front of', 'box', 567, FRONT, 1, F.front, [N('box')]),
+      S('front-box', 'in front of', 'box', 567, FRONT, 1.1, F.front, [N('box')]),
       S('on-bed', 'on', 'bed', 800, ON_BED, .92, F.up),
       S('under-bed', 'under', 'bed', 779, BASE - 3, .8, F.floor, [N('bed')]),
-      S('front-bed', 'in front of', 'bed', 884, FRONT, 1, F.front, [N('bed')]),
+      S('front-bed', 'in front of', 'bed', 884, FRONT, 1.1, F.front, [N('bed')]),
       S('behind-bed', 'behind', 'bed', 957, BEHIND, .96, F.behind, [N('bed')]),
       S('on-mat', 'on', 'mat', 225, 588, .85, F.up, [['in front of', 'table'], N('table')]),
       S('near-mat', 'near', 'mat', 408, 594, .8, F.floor),
@@ -411,15 +411,16 @@
       const c = {
         bed: () => [o.head === 'L' ? [380, o.b - 122] : [740, o.b - 122], [cx, o.b - 122], [(o.d0 + o.d1) / 2, o.b - 100]],
         table: () => [[o.x0 + 50, o.b - 138], [cx, o.b - 138], [o.x1 - 45, o.b - 138]],
-        chair: () => [[cx, o.b - 262], [cx, o.b - 88]], box: () => [[cx, o.b - 40], [cx, o.b - 88], [cx, o.b + 6], [cx - 40, o.b + 6]],
-        shelf: () => [[cx, o.y + 24]], mat: () => [[cx, o.y + 9], [cx - 55, o.y + 9], [cx + 55, o.y + 9]]
+        chair: () => [[cx, o.b - 262], [cx, o.b - 88]], box: () => [[cx, o.b - 90], [cx, o.b - 40], [cx, o.b + 6], [cx - 40, o.b + 6]],
+        shelf: () => [[cx, o.y + 24]], mat: () => [[cx - 66, o.y - 3], [cx + 66, o.y - 3], [cx, o.y + 9]]
       }[r]();
       put(r, c, -1, true);
     }
     placed.forEach((p, i) => {
       const b = boxes[i], cx = (b[0] + b[2]) / 2, my = (b[1] + b[3]) / 2 - H / 2, w = W(things[p.thing].word) / 2 + 5, pr = p.sl.prep;
+      const rb = pr === 'behind' ? BOXES[p.sl.ref](geo[p.sl.ref]) : [0, 0, 0, 0], out1 = cx > (rb[0] + rb[2]) / 2 ? 1 : -1;
       const top = [cx, b[1] - H - 3], bot = [cx, b[3] + 4], L = [b[0] - w, my], Rr = [b[2] + w, my], low = [cx, b[3] - H * .6];
-      put(things[p.thing].word, pr === 'under' ? [bot, low, L, Rr, top] : pr === 'behind' ? [top, [cx + (cx > 500 ? 30 : -30), b[1] - H - 3], bot] : pr === 'in' || pr === 'on' ? [top, Rr, L, low] : [bot, top, low, Rr, L], i, false);
+      put(things[p.thing].word, pr === 'under' ? [bot, low, L, Rr, top] : pr === 'behind' ? [[cx + out1 * 34, b[1] - H - 3], [cx + out1 * 50, b[1] - H - 3], out1 > 0 ? Rr : L, bot] : pr === 'in' || pr === 'on' ? [top, Rr, L, low] : [bot, top, low, Rr, L], i, false);
     });
     return out.join('');
   }
@@ -431,14 +432,13 @@
     const pick = f => placed.filter(p => f(p.sl)).sort((a, b) => a.sl.y - b.sl.y).map(p => drawThing(g, p.thing, p.sl)).join('');
     const hit = (b, m) => `<rect x="${b[0] - m}" y="${b[1] - m}" width="${b[2] - b[0] + m * 2}" height="${b[3] - b[1] + m * 2}" fill="#fff" fill-opacity="0" pointer-events="all"/>`;
     const ref = (r, body, m) => `<g data-ref="${r}">${hit(BOXES[r](geo[r]), m === undefined ? 6 : m)}${body}</g>`;
-    let s = `<g data-ref="wall">${backdrop(g, roomId)}</g>`;
+    let s = `<g data-ref="wall">${backdrop(g, roomId)}${vignette(g)}</g>`;
     if (geo.shelf) s += ref('shelf', R.shelf(g, geo.shelf), 10);
     s += pick(q => q.ref === 'shelf' || q.ref === 'wall') + pick(q => q.prep === 'behind');
     for (const r of ['bed', 'table', 'chair']) if (geo[r]) s += ref(r, R[r](g, geo[r]));
     s += `<g pointer-events="none">${R.boxBack(g, geo.box)}</g>` + pick(q => q.prep === 'in') + ref('box', R.boxFront(g, geo.box), 3);
     if (geo.mat) s += ref('mat', R.mat(g, geo.mat));
     s += pick(q => q.ref !== 'shelf' && q.ref !== 'wall' && q.prep !== 'behind' && q.prep !== 'in');
-    s += vignette(g);
     if (opts.labels) s += tags(g, geo, room, placed);
     return svg(1000, 620, g, s);
   }
@@ -464,14 +464,14 @@
     const th = (x, y, s, sh) => at(x, y, s || TS, (sh === false ? '' : g.shadow(0, -1, SIZE[thing][0] * .46, 6)) + A[thing](g, ''));
     const all = x => back(x) + front(x);
     let s;
-    if (prep === 'in') s = back(mid) + th(mid, k === 0 ? b - 62 : k === 1 ? b - 66 : b - 74, k === 2 ? .95 : 1.05, false) + front(mid);
+    if (prep === 'in') s = back(mid) + th(mid, k === 0 ? b - 64 : k === 1 ? b - 78 : b - 68, k === 0 ? 1.05 : 1.1, false) + front(mid);
     else if (prep === 'on') s = kind === 'box' ? closedBox(g, mid - w / 2, mid + w / 2, b) + th(mid, b - 97) : all(mid) + th(mid, kind === 'table' ? b - 148 : b - 90);
     else if (prep === 'under') s = kind === 'box' ? propped(g, mid, b) + th(mid - 2, b - 2, .84) : all(mid) + th(mid, b - 3, kind === 'chair' ? .7 : 1);
     else if (prep === 'near') { const gap = kind === 'table' ? 30 : 48, tw = SIZE[thing][0] * TS, tot = w + gap + tw, l = mid - tot / 2; s = all(l + w / 2) + th(l + w + gap + tw / 2, b); }
     else if (prep === 'behind') { const x = mid - 24; s = th(x + w / 2 + (k === 0 ? 2 : k === 1 ? 6 : 4), b - 40, k === 0 ? 1.15 : 1.15) + all(x); if (kind === 'cup') s = th(mid + 62 - 124, b - 40, 1.15) .replace('scale(1.15)', 'scale(-1.15 1.15)') + all(mid + 14); }
     else if (prep === 'in front of') s = all(mid) + th(mid + (k === 0 ? 0 : 4), b + 46, k === 0 ? 1.05 : 1.1);
     else { const tw = SIZE[thing][0] * TS, h = tw / 2 + 34 + w / 2; s = all(mid - h) + all(mid + h) + th(mid, b); }
-    const f = g.bw ? `<path d="M8 ${r1((b - 60) * sc)}H212" stroke="#bbb" stroke-width="1.5"/>` : `<ellipse cx="110" cy="${r1((b + 2) * sc)}" rx="106" ry="${prep === 'between' ? 34 : 38}" fill="#2a4a56" opacity=".75"/><ellipse cx="110" cy="${r1(b * sc)}" rx="74" ry="24" fill="#ffb648" opacity=".16"/>`;
+    const f = g.bw ? `<path d="M8 ${r1((b - 60) * sc)}H212" stroke="#bbb" stroke-width="1.5"/>` : `<ellipse cx="110" cy="${r1((b + 2) * sc)}" rx="106" ry="${prep === 'between' ? 28 : 30}" fill="#2a4a56" opacity=".75"/><ellipse cx="110" cy="${r1(b * sc)}" rx="74" ry="24" fill="#ffb648" opacity=".16"/>`;
     const dy = prep === 'between' ? 24 : ['in front of'].includes(prep) ? 4 : prep === 'on' ? 22 : 12;
     return svg(220, 170, g, `<g transform="translate(0 ${dy})">${f}<g transform="scale(${sc})">${s}</g></g>`);
   }
@@ -482,7 +482,7 @@
   }
   // the same box, shut, up on two bricks, so that a ball can be under it
   function propped(g, cx, b) {
-    const w = 170, x0 = cx - w / 2, x1 = cx + w / 2, by = b - 72;
+    const w = 152, x0 = cx - w / 2, x1 = cx + w / 2, by = b - 72;
     return g.shadow(cx, b - 3, w / 2 + 10, 12, .5) + [x0 + 2, x1 - 26].map(x => [0, 1, 2].map(i => g.r(x, b - 24 * (i + 1), 24, 24, 2, ['#c9705a', '#8a3f34'])).join('')).join('') + closedBox(g, x0, x1, by).replace(/<ellipse[^>]*\/>/, '');
   }
 
@@ -495,7 +495,7 @@
     P.forEach((p, i) => { const a = P[Math.max(0, i - 1)], b = P[Math.min(n, i + 1)], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, nx = -(b[1] - a[1]) / l, ny = (b[0] - a[0]) / l, w = (w0 + (w1 - w0) * i / n) / 2; L.push([p[0] + nx * w, p[1] + ny * w]); M.unshift([p[0] - nx * w, p[1] - ny * w]); if (suck && i > 5 && i % 3 === 0 && i < n) dots.push(g.c(p[0] + nx * w * .45 * suck, p[1] + ny * w * .45 * suck, Math.max(1.1, w * .34), '#ffd3c4', { w: 0 })); });
     const j = a => a.map(p => r1(p[0]) + ' ' + r1(p[1])).join('L');
     const e = P[n];
-    return g.p(`M${j(L)}A${r1(w1 / 2)} ${r1(w1 / 2)} 0 0 0 ${r1(M[0][0])} ${r1(M[0][1])}L${j(M.slice(1))}Z`, c, { s: '#4d1838', w: 2 }) + dots.join('');
+    return g.p(`M${j(L)}A${r1(w1 / 2)} ${r1(w1 / 2)} 0 0 0 ${r1(M[0][0])} ${r1(M[0][1])}L${j(M.slice(1))}A${r1(w0 / 2)} ${r1(w0 / 2)} 0 0 0 ${r1(L[0][0])} ${r1(L[0][1])}Z`, c, { s: '#4d1838', w: 2 }) + dots.join('');
   }
   function octoBody(g, mood) {
     const C = { proud: '#e2587a', surprised: '#f07f7a', sulky: '#a85a96', sneaky: '#c24f8a' }[mood] || '#e2587a';
@@ -507,12 +507,12 @@
       surprised: [[[[86, 148], [46, 140], [24, 104], [30, 66], [18, 52]], 22, 6, back, 1], [[[154, 148], [194, 140], [216, 104], [210, 66], [222, 52]], 22, 6, back, -1], [[[84, 160], [40, 166], [14, 144], [6, 118]], 22, 6, back, 1], [[[156, 160], [200, 166], [226, 144], [234, 118]], 22, 6, back, -1],
         [[[94, 172], [62, 192], [30, 190], [16, 204]], 24, 7, fr, 1], [[[146, 172], [178, 192], [210, 190], [224, 204]], 24, 7, fr, -1], [[[110, 176], [100, 200], [76, 206], [66, 214]], 23, 7, fr, 1], [[[130, 176], [140, 200], [164, 206], [174, 214]], 23, 7, fr, -1]],
       sulky: [[[[88, 158], [58, 172], [30, 180], [14, 200]], 22, 7, back, 1], [[[152, 158], [182, 172], [210, 180], [226, 200]], 22, 7, back, -1], [[[90, 168], [66, 190], [44, 200], [28, 211]], 22, 7, back, 1], [[[150, 168], [174, 190], [196, 200], [212, 211]], 22, 7, back, -1],
-        [[[110, 180], [100, 202], [80, 210], [62, 208]], 22, 7, fr, 1], [[[130, 180], [140, 202], [160, 210], [178, 208]], 22, 7, fr, -1], [[[86, 158], [92, 178], [122, 184], [154, 166]], 23, 9, fr, 0], [[[154, 158], [148, 180], [118, 176], [86, 172]], 23, 9, fr, 0]],
+        [[[110, 180], [100, 202], [80, 210], [62, 208]], 22, 7, fr, 1], [[[130, 180], [140, 202], [160, 210], [178, 208]], 22, 7, fr, -1], [[[76, 166], [92, 186], [122, 189], [160, 176]], 21, 10, fr, 0], [[[164, 166], [148, 184], [118, 184], [82, 184]], 21, 10, fr, 0]],
       sneaky: [[[[88, 152], [50, 160], [34, 134], [52, 116], [66, 126]], 22, 6, back, 1], [[[154, 154], [190, 164], [220, 152], [228, 128]], 22, 6, back, -1], [[[86, 166], [48, 186], [20, 180], [12, 196]], 22, 6, back, 1], [[[156, 166], [192, 188], [218, 186], [226, 202]], 22, 6, back, -1],
-        [[[106, 178], [96, 202], [72, 210], [56, 202]], 23, 7, fr, 1], [[[136, 178], [146, 202], [170, 211], [186, 203]], 23, 7, fr, -1], [[[92, 168], [84, 186], [104, 190], [122, 174]], 22, 9, fr, 0], [[[150, 168], [158, 188], [138, 192], [116, 180]], 22, 9, fr, 0]]
+        [[[106, 178], [96, 202], [72, 210], [56, 202]], 23, 7, fr, 1], [[[136, 178], [146, 202], [170, 211], [186, 203]], 23, 7, fr, -1], [[[76, 164], [84, 184], [106, 188], [128, 170]], 19, 9, fr, 0], [[[164, 164], [156, 186], [134, 190], [112, 174]], 19, 9, fr, 0]]
     }[mood];
     const arm = a => limb(g, a[0], a[1], a[2], a[3], a[4]);
-    const drop = mood === 'sulky' ? 10 : mood === 'surprised' ? -4 : 0;
+    const drop = mood === 'sulky' ? 10 : mood === 'surprised' ? 6 : 0;
     let head = g.p('M120 28Q180 28 182 86Q182 112 170 132Q162 150 166 168Q144 188 120 188Q96 188 74 168Q78 150 70 132Q58 112 58 86Q60 28 120 28Z', [lt(C, .3), dk(C, .25), 'r'], { s: '#4d1838', w: 2.4 })
       + g.sh('M158 42Q182 56 182 86Q182 112 170 132Q162 150 166 168Q150 182 132 187Q160 150 160 110Q168 80 158 42Z', '#3a0f33', .22)
       + [[74, 78, 5], [82, 64, 3.5], [70, 94, 3], [166, 74, 4.5], [160, 60, 3]].map(q => g.c(q[0], q[1], q[2], dk(C, .28), { w: 0 })).join('');
@@ -531,22 +531,26 @@
     head += g.se(80, 128, 9, 5, '#ff9d9d', .55) + g.se(160, 128, 9, 5, '#ff9d9d', .55);
     head += {
       proud: g.l('M101 139Q119 153 141 136', '#4d1838', 3.4) + g.l('M139 131Q145 135 143 141', '#4d1838', 2.6) + g.l('M84 78Q95 69 109 76M131 74Q146 66 157 76', '#4d1838', 4),
-      surprised: g.e(120, 147, 8.5, 11, '#4d1838', { dark: 1 }) + g.se(120, 152, 5, 4, '#ff8f8f', .9) + g.l('M82 70Q94 60 108 68M132 68Q146 60 158 70', '#4d1838', 4),
+      surprised: g.e(120, 141, 8, 10, '#4d1838', { dark: 1 }) + g.se(120, 146, 5, 4, '#ff8f8f', .9) + g.l('M82 70Q94 60 108 68M132 68Q146 60 158 70', '#4d1838', 4),
       sulky: g.l('M104 146Q120 133 136 146', '#4d1838', 3.4) + g.l('M107 153Q120 148 133 153', '#4d1838', 2, .6) + g.l('M80 82L108 91M160 82L132 91', '#4d1838', 4.5),
       sneaky: g.l('M98 140Q124 153 148 132', '#4d1838', 3.4) + g.p('M126 144L133 142L131 150Z', '#fffdf2', { s: '#4d1838', w: 1.4 }) + g.l('M80 88Q94 84 108 91M132 84Q146 72 160 78', '#4d1838', 4)
     }[mood];
-    const hatY = { proud: 0, surprised: -17, sulky: 9, sneaky: 5 }[mood], hatR = { proud: -7, surprised: 9, sulky: 3, sneaky: 13 }[mood];
+    const hatY = { proud: 0, surprised: -5, sulky: 9, sneaky: 5 }[mood], hatR = { proud: -7, surprised: 9, sulky: 3, sneaky: 13 }[mood];
     const hat = `<g transform="translate(120 ${46 + hatY}) rotate(${hatR})">`
       + g.p('M-40 -8Q-58 -28 -40 -36Q0 -52 40 -36Q58 -28 40 -8Z', ['#fffaf0', '#cfc4b4'], { s: '#2a2138', w: 2.2 }) + g.sh('M12 -44Q58 -38 50 -20Q46 -12 40 -8H18Q30 -24 12 -44Z', '#2a2138', .14)
       + g.p('M-41 -9Q0 -22 41 -9V6Q0 -8 -41 6Z', ['#24406e', '#142546'], { s: '#0d1730', w: 2 }) + g.l('M-40 -4Q0 -17 40 -4', '#ffc94f', 3)
       + g.p('M-39 5Q0 -9 39 5Q32 17 0 15Q-32 17 -39 5Z', ['#33353f', '#0d0f16'], { s: '#05060a', w: 2 }) + g.l('M-26 6Q0 -1 22 5', '#aab4c8', 2, .7)
       + g.c(0, -25, 10.5, ['#ffe08a', '#c4811c', 'r'], { w: 1.6 }) + g.c(0, -31, 1.8, 'none', { s: '#6b3d08', w: 1.5 }) + g.l('M0 -29V-18M-4 -26.500H4M-6 -23Q-5 -17.500 0 -17.500Q5 -17.500 6 -23', '#6b3d08', 1.8) + '</g>';
+    // the arms grow out of the head: a patch of skin over the seam
+    const split = mood === 'sulky' || mood === 'sneaky', jc = mix(C, '#04121c', .14), jid = g.id + 'jn';
+    g.def(`<radialGradient id="${jid}"><stop offset=".55" stop-color="${jc}"/><stop offset="1" stop-color="${jc}" stop-opacity="0"/></radialGradient>`);
+    const join = `<ellipse cx="120" cy="${split ? 175 : mood === 'surprised' ? 173 : 168}" rx="${split ? 38 : 47}" ry="${split ? 19 : 17}" fill="url(#${jid})"/>`;
     let extra = '';
     if (mood === 'surprised') extra = g.l('M58 26L48 12M42 40L28 34M186 28L196 14M200 42L212 38', '#ffd98a', 4);
     if (mood === 'proud') extra = at(190, 92, 1, g.c(-4, 4, 9, 'none', { s: '#ffc94f', w: 3 }));
     if (mood === 'sulky') extra = g.l('M196 74q8 -8 14 0t14 0M204 58q6 -6 11 0', '#9fc3d4', 3, .7);
     const pre = drop ? `<g transform="translate(0 ${drop})">` : '<g>';
-    return g.shadow(120, 209, 98, 9, .4) + ARMS.slice(0, 4).map(arm).join('') + pre + head + '</g>' + ARMS.slice(4).map(arm).join('') + pre + hat + '</g>' + (mood === 'proud' ? '' : extra);
+    return g.shadow(120, 209, 98, 9, .4) + ARMS.slice(0, 4).map(arm).join('') + pre + head + '</g>' + ARMS.slice(4, 6).map(arm).join('') + (split ? join : '') + ARMS.slice(6).map(arm).join('') + (split ? '' : join) + pre + hat + '</g>' + (mood === 'proud' ? '' : extra);
   }
   function octopus(mood) {
     if (!['proud', 'surprised', 'sulky', 'sneaky'].includes(mood)) mood = 'proud';
@@ -572,16 +576,16 @@
   // ---------- crates ----------
   const cargo = [
     g => [[-40, -26, '#ee5a48', '#ffe2ab'], [-8, 6, '#22a6b8', '#ffc94f'], [28, -8, '#8f6ad0', '#8fe0c4'], [56, 22, '#8fce5a', '#ee5a48']].map((q, i) => at(100 + q[0], 92 + (i % 2 ? -6 : 4), .86, A.sock1(g, q[2], q[3]), ` rotate(${q[1]})`)).join(''),
-    g => g.tube('M142 96Q160 60 152 24Q150 10 140 12', '#ff8436', 8) + g.r(147, 26, 11, 16, 3, '#ffd257') // teapot with a snorkel
+    g => at(0, -9, 1, g.tube('M142 104Q160 66 152 32Q150 19 140 21', '#ff8436', 8) + g.r(147, 36, 11, 16, 3, '#ffd257') // teapot with a snorkel
       + g.tube('M66 62Q38 56 42 80Q46 98 70 92', '#4aa7e8', 8) + g.p('M126 74Q144 72 148 52L160 54Q156 92 126 94Z', ['#8fd0ff', '#2f7fc0'])
-      + g.e(98, 78, 38, 32, ['#a6dcff', '#2f7fc0', 'r']) + g.e(98, 48, 21, 6, ['#a6dcff', '#4aa7e8']) + g.c(98, 40, 5.5, '#ffd257') + g.r(68, 60, 60, 24, 12, ['#2b3340', '#11151c']) + g.r(73, 64, 22, 16, 8, ['#e6fbff', '#8ac7d8'], { w: 1.4 }) + g.r(101, 64, 22, 16, 8, ['#e6fbff', '#8ac7d8'], { w: 1.4 }) + g.eye(86, 72, 4) + g.eye(110, 72, 4) + g.l('M90 91Q98 97 106 91', '#143a5c', 2.4),
-    g => [60, 140].map(x => at(x, 88, 1, // two sheep, the same sheep
+      + g.e(98, 78, 38, 32, ['#a6dcff', '#2f7fc0', 'r']) + g.e(98, 48, 21, 6, ['#a6dcff', '#4aa7e8']) + g.c(98, 40, 5.5, '#ffd257') + g.r(68, 60, 60, 24, 12, ['#2b3340', '#11151c']) + g.r(73, 64, 22, 16, 8, ['#e6fbff', '#8ac7d8'], { w: 1.4 }) + g.r(101, 64, 22, 16, 8, ['#e6fbff', '#8ac7d8'], { w: 1.4 }) + g.eye(86, 72, 4) + g.eye(110, 72, 4) + g.l('M90 91Q98 97 106 91', '#143a5c', 2.4)),
+    g => [60, 140].map(x => at(x, 78, 1, // two sheep, the same sheep
       [[-24, -18, 13], [-16, -32, 13], [0, -38, 14], [16, -32, 13], [24, -18, 13], [22, 0, 14], [-22, 0, 14], [0, 4, 20]].map(q => g.c(q[0], q[1], q[2], ['#fffaf0', '#d2cabd', 'r'], { s: '#5d564c' })).join('') + g.c(0, -16, 23, '#f4ecdf', { w: 0 })
       + g.e(-20, -14, 9, 5, '#4a4550', { rot: 20 }) + g.e(20, -14, 9, 5, '#4a4550', { rot: -20 }) + g.e(0, -10, 14, 18, ['#66606e', '#3a3542']) + [-6, 6].map(e => g.c(e, -15, 4.6, '#fff', { w: 1 }) + g.eye(e, -14, 2.4)).join('') + g.l('M-4 -1Q0 2 4 -1', '#e9d9c8', 1.8) + [-8, 0, 8].map(q => g.c(q, -30, 7, '#fffaf0', { s: '#5d564c', w: 1.2 })).join(''))).join(''),
     g => g.tube('M76 66Q56 66 57 44', '#4cae6a', 13) + g.tube('M124 58Q146 58 144 34', '#4cae6a', 13) + g.r(76, 14, 48, 96, 24, ['#7fd68a', '#2f8a55', 'h']) // a cactus in a scarf of bubble wrap: goggles on
       + g.l('M88 22V100M100 16V100M112 22V100', '#1f6a40', 1.8, .7) + g.l('M80 60l-6 -3M80 78l-6 2M120 76l6 3M54 52l-6 -1M148 42l6 -2M92 16l-3 -6M108 16l3 -6', '#fff0c4', 2) + g.p('M92 14Q88 2 98 6Q102 -4 106 6Q116 4 110 14Z', '#ff7db0')
       + g.r(74, 34, 52, 8, 3, '#2b3340') + g.c(88, 40, 12, ['#ffd257', '#c4811c']) + g.c(112, 40, 12, ['#ffd257', '#c4811c']) + g.c(88, 40, 8, '#dff8ff', { w: 1.2 }) + g.c(112, 40, 8, '#dff8ff', { w: 1.2 }) + g.eye(90, 41, 3.4) + g.eye(110, 41, 3.4) + g.l('M94 62Q100 58 106 62', '#143a24', 2.6),
-    g => at(38, -8, 1.24, A.goose(g).replace(/<ellipse[^>]*\/>/, '')) + `<g transform="translate(123 3) rotate(8)">${g.p('M-13 0L-16 -17L-7 -9L0 -20L7 -9L16 -17L13 0Z', ['#ffe08a', '#d38e1e'])}${g.c(0, -6, 2.6, '#e4452f', { w: 1 })}</g>`,
+    g => at(46, 16, 1.02, A.goose(g).replace(/<ellipse[^>]*\/>/, '')) + `<g transform="translate(117 27) rotate(8)">${g.p('M-13 0L-16 -17L-7 -9L0 -20L7 -9L16 -17L13 0Z', ['#ffe08a', '#d38e1e'])}${g.c(0, -6, 2.6, '#e4452f', { w: 1 })}</g>`,
     g => [[-52, '#ee5a48'], [-34, '#ffc94f'], [-16, '#8fce5a'], [2, '#22a6b8'], [20, '#4aa7e8'], [38, '#8f6ad0'], [54, '#f27ba4'], [70, '#ff8436']].map((q, i) => at(92 + q[0], 84 - 18 * Math.sin((i + .6) / 8 * Math.PI) - (i % 2 ? 10 : 0), .92, // eight gloves for one owner
       g.p('M-14 24V-8Q-14 -30 0 -30Q14 -30 14 -8V24Z', [lt(q[1], .25), dk(q[1], .2)]) + g.p('M12 6Q26 4 25 -8Q22 -16 15 -10L12 -4Z', [q[1], dk(q[1], .2)]) + g.r(-16, 20, 32, 12, 4, '#fff6e0'), ` rotate(${(i - 3.5) * 7})`)).join(''),
     g => g.p('M44 92Q34 104 40 84Q46 74 36 66Q100 54 164 66Q154 74 160 84Q166 104 154 94Q100 104 44 92Z', ['#c8433f', '#7a1e2c']) + g.c(38, 66, 5, '#ffc94f') + g.c(162, 66, 5, '#ffc94f') // a potato, decorated
@@ -589,7 +593,7 @@
       + g.p('M122 60L118 74L125 71L130 76L132 62Z', '#3f8fd6', { w: 1.4 }) + g.c(127, 58, 8, ['#ffe08a', '#c4811c', 'r']) + g.p('M84 22Q82 6 100 4Q118 4 118 18Q100 12 84 22Z', '#24406e') ,
     g => g.tube('M100 110V40', '#8a5a2c', 6) + g.p('M100 6Q34 8 24 62Q36 52 50 62Q62 50 76 62Q88 50 100 62Q112 50 124 62Q138 50 150 62Q164 52 176 62Q166 8 100 6Z', ['#ffd257', '#e0683a']) // an umbrella, under water, with a fish beneath it
       + g.l('M50 62Q58 20 100 8Q142 20 150 62M100 62V8', '#a8431c', 2) + g.p('M58 86Q74 70 92 82L104 72V98L92 90Q74 102 58 86Z', ['#8fe0c4', '#2d9a84']) + g.eye(70, 84, 3.2) + g.l('M62 91Q66 92 68 90', '#174c42', 1.8) + g.c(100, 5, 4, '#a8431c'),
-    g => at(40, -6, .5, octoBody(g, 'proud')) // a smaller octopus with a smaller hat
+    g => at(40, 3, .5, octoBody(g, 'proud')) // a smaller octopus with a smaller hat
   ];
   function crate(k, open) {
     k = ((k || 0) % 9 + 9) % 9;
@@ -602,9 +606,8 @@
       + (k % 3 === 0 ? g.p(`M150 ${y + 48}l4 9l10 1l-7 7l2 10l-9 -5l-9 5l2 -10l-7 -7l10 -1Z`, ['#ff9a6b', '#d9543a']) : k % 3 === 1 ? [[52, 58, 7], [62, 64, 5], [51, 67, 4]].map(q => g.c(q[0], y + q[1], q[2], ['#f3ead8', '#a99f90']) + g.c(q[0], y + q[1], q[2] * .4, '#3b3a44', { w: 0 })).join('') : g.l(`M46 ${y + 78}Q38 ${y + 56} 50 ${y + 44}Q58 ${y + 34} 50 ${y + 22}`, '#3fae7a', 5));
     let s = g.shadow(100, 170, 88, 8, .45);
     if (open) {
-      s += g.glow(100, 70, 98, '#ffc45a', .75) + g.p('M22 92L40 66H160L178 92V118H22Z', ['#4a2d15', '#2a180b'], E);
+      s += g.glow(100, 88, 96, '#ffc45a', .9) + g.p('M22 92L40 66H160L178 92V118H22Z', ['#4a2d15', '#2a180b'], E);
       s += `<g>${cargo[k](g)}</g>` + front + g.l('M24 93H176', '#ffe2ab', 2.6, .85);
-      s += `<g transform="translate(186 172) rotate(-74)">${g.r(0, -8, 74, 9, 3, [lt(c, .3), dk(c, .2)], E)}</g>`;
     } else s += front + lidTop + g.p('M88 60H112L115 101H85Z', [lt(strap, .2), dk(strap, .2)], { w: 1.6 }) + g.r(84, 88, 32, 22, 4, ['#ffe08a', '#a8701c']) + g.c(100, 97, 3.6, '#3c230d', { dark: 1 }) + g.r(98.500, 97, 3, 8, 1, '#3c230d', { dark: 1 });
     return svg(200, 180, g, s);
   }
@@ -638,7 +641,7 @@
     s += `<g opacity=".92"><path d="M594 201Q594 180 612 180Q630 180 630 201Q622 209 612 209Q602 209 594 201Z" fill="#7a3050"/><path d="M599 181Q595 172 601 170Q612 165 623 170Q629 172 625 181Q612 177 599 181Z" fill="#fff6e0" stroke="#3a1c30" stroke-width="1.2"/><path d="M598 181Q612 175 626 181V184Q612 180 598 184Z" fill="#24406e"/><circle cx="606" cy="192" r="3.6" fill="#fff"/><circle cx="618" cy="192" r="3.6" fill="#fff"/><circle cx="607" cy="192.500" r="1.7" fill="#1c1020"/><circle cx="619" cy="192.500" r="1.7" fill="#1c1020"/></g>` + g.l('M612 160V208M588 184H636', '#8a5a1e', 2.6, .55);
     // seabed
     s += g.p('M0 362Q110 330 214 346Q330 372 470 352Q600 330 690 346Q760 336 800 350V420H0Z', ['#33525a', '#0c1f2a'], { w: 0 }) + g.sh('M0 362Q110 330 214 346Q330 372 470 352Q600 330 690 346Q760 336 800 350V358Q750 346 690 356Q600 342 470 364Q330 384 214 358Q110 344 0 374Z', '#8fc0b8', .22);
-    s += `<ellipse cx="700" cy="372" rx="120" ry="20" fill="#ffb648" opacity=".16"/>`;
+    s += `<g transform="translate(690 374) scale(1 .2)">${g.glow(0, 0, 170, '#ffb648', .55)}</g>`;
     const weed = (x, y, h, c) => g.l(`M${x} ${y}Q${x - 14} ${y - h * .3} ${x} ${y - h * .55}T${x - 2} ${y - h}`, c, 7) + g.l(`M${x + 13} ${y}Q${x + 26} ${y - h * .25} ${x + 13} ${y - h * .42}T${x + 16} ${y - h * .75}`, c, 6);
     s += weed(40, 392, 120, '#1c6a5a') + weed(82, 398, 74, '#227a5e') + weed(744, 396, 92, '#1c6a5a') + weed(320, 402, 50, '#1a5f55');
     s += g.p('M108 398Q104 372 126 370Q146 360 162 378Q182 380 180 400Z', ['#456470', '#1c313c'], { s: '#0b1c26' }) + g.p('M560 404Q560 386 578 386Q596 376 608 392Q622 394 620 406Z', ['#5a6a6c', '#24343c'], { s: '#0b1c26' });

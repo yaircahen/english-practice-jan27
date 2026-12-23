@@ -249,7 +249,9 @@
   function board() { return ses.view === 'hide' ? day().log : ses.view === 'free' ? ses.B : null; }
   const freeSlots = (B, thing) => R.rooms[B.room].slots.filter(s => s.fits.includes(thing) && !B.placement.some(p => p.slot === s.id));
   document.addEventListener('pointerdown', e => {
-    const B = board(), g = B && e.target.closest('.room.drag [data-thing]'); if (!g || drag) return;
+    const B = board(); if (!B || drag || !e.target.closest('.room.drag')) return;
+    // a thing in the box or behind the bed is partly covered: a touch reaches through to it
+    const g = document.elementsFromPoint(e.clientX, e.clientY).map(x => x.closest('.room.drag [data-thing]')).find(Boolean); if (!g) return;
     const thing = g.dataset.thing; if (ses.view === 'hide' && B.hid.length >= 2 && !B.hid.includes(thing)) return;
     const svg = g.ownerSVGElement, p = point(svg, e), here = slotOf(B.room, B.placement.find(x => x.thing === thing).slot);
     drag = { g, svg, thing, p0: p, base: g.getAttribute('transform') || '', here, id: e.pointerId, dx: 0, dy: 0 };
@@ -293,7 +295,7 @@
     ses.say2 = null; paint();
   }
   function paint() {                              // redraws only what typing changes
-    const b = document.getElementById('beam'); if (b) b.innerHTML = beam();
+    const b = document.getElementById('beam'); if (b) b.innerHTML = b.classList.contains('hole') ? inHole() : beam();
     const w = document.getElementById('write'); if (w) w.innerHTML = writeHtml();
     const go = document.querySelector('[data-act="commit"]'); if (go) go.disabled = !canCommit();
     const s = document.querySelector('[data-key="shift"]'); if (s) s.classList.toggle('on', shift);
@@ -311,6 +313,9 @@
     let first = true;
     return [...N.target].map((ch, i) => { const j = N.blanks.indexOf(i); if (j < 0) return slot(ch, 'given'); const t = N.typed[j]; if (t === undefined && first) { first = false; return slot('', 'cur'); } return slot(t || ''); }).join('');
   }
+  // in a sentence he types straight into the gap; the letters light up below only once he commits
+  const inHole = () => (ses.input.blanks ? [...ses.input.target].map((ch, i) => { const j = ses.input.blanks.indexOf(i); return j < 0 ? ch : (ses.input.typed[j] || '·'); }).join('') : `${esc(ses.input.typed).replace(/ $/, '&nbsp;')}<span class="caret"></span>`);
+  const lineType = t => `<div class="line" dir="ltr">${esc(t).replace('___', `<span class="hole" id="beam">${inHole()}</span>`)}</div>`;
   const keyboard = (caps, stop) => `<div class="kb" dir="ltr">${['qwertyuiop', 'asdfghjkl', 'zxcvbnm'].map((row, r) => `<div class="r">${r === 2 && caps ? '<button class="key side" data-key="shift">⇧</button>' : ''}${[...row].map(k => `<button class="key let" data-key="${k}">${k}</button>`).join('')}${r === 2 ? `<button class="key del" data-key="del" aria-label="${T.del}">⌫</button>` : ''}</div>`).join('')}<div class="r"><button class="key wide" data-key=" ">${T.space}</button>${stop ? '<button class="key side" data-key=".">.</button>' : ''}</div></div>`;
   function top() {
     const c = S.cards[ses.cid], box = c ? c.box : 0;
@@ -331,6 +336,8 @@
   const hole = i => `<span class="hole ${ses.at === i ? 'cur' : ''}" data-act="hole" data-id="${i}">${esc(ses.holes[i]) || '&nbsp;'}</span>`;
   const CARD_SAY = I => (I.you ? T.you : I.kind === 'mean' ? (ses.mode === 'first' ? T.firstMean : T.mean) : I.kind === 'there' ? (I.typed ? T.thereType : T.there) : T[I.kind]);
 
+  const beamDiv = () => `<div class="beam" dir="ltr">${beam()}</div>`;
+
   const VIEWS = {
     story: () => `<div class="center"><div class="octo">${octo(['sneaky', 'proud', 'surprised'][ses.n])}</div><div class="say big">${T.story[ses.n]}</div>${btn('story', ses.n < 2 ? T.next : T.storyBtn)}</div>`,
     home() {
@@ -348,8 +355,8 @@
       if (I.kind === 'mean') mid = `<div class="bigword">${esc(I.ans)}</div>${minisHtml(I.opts, I.k, I.ans, I.opts.length === 2 ? 'two' : '')}`;
       else if (I.kind === 'noun') mid = `<div class="bigword">${esc(I.ans)}</div>${room(I.room, I.placement, D ? 'mid' : 'mid tap')}`;
       else if (I.kind === 'gap') mid = `${I.you ? `<div class="octo">${octo('sneaky')}</div>` : room(I.room, I.placement, 'mid')}${lineHtml(I.t, D ? esc(I.ans) : ses.sel ? esc(ses.sel) : '', D ? 'yes' : 'cur')}${picksHtml(I.opts, I.ans)}`;
-      else if (I.kind === 'type') mid = `${room(I.room, I.placement, D ? 'mid' : 'small kbd')}${lineHtml(I.t, D ? esc(I.ans) : '', D ? 'yes' : 'shut')}<div class="beam" id="beam" dir="ltr">${beam()}</div>`;
-      else if (I.kind === 'there') mid = `${D || I.sonarFirst ? sonarHtml(I, true) : I.typed ? '' : sonarHtml(I, false)}${lineHtml(I.t, D ? esc(I.ans) : ses.sel ? esc(ses.sel) : '', D ? 'yes' : I.typed ? 'shut' : 'cur')}${I.typed ? `<div class="beam" id="beam" dir="ltr">${beam()}</div>` : picksHtml(I.opts, I.ans)}${D ? `<div class="gloss">${esc(I.he)}</div>` : ''}`;
+      else if (I.kind === 'type') mid = `${room(I.room, I.placement, D ? 'mid' : 'small kbd')}${D ? lineHtml(I.t, esc(I.ans), 'yes') + (ses.ok ? '' : beamDiv()) : lineType(I.t)}`;
+      else if (I.kind === 'there') mid = `${D || I.sonarFirst ? sonarHtml(I, true) : I.typed ? '' : sonarHtml(I, false)}${I.typed ? (D ? lineHtml(I.t, esc(I.ans), 'yes') + (ses.ok ? '' : beamDiv()) : lineType(I.t)) : lineHtml(I.t, D ? esc(I.ans) : ses.sel ? esc(ses.sel) : '', D ? 'yes' : 'cur') + picksHtml(I.opts, I.ans)}${D ? `<div class="gloss">${esc(I.he)}</div>` : ''}`;
       else mid = `<div class="pic">${picOf(I.e, '')}</div><div class="oneword">${esc(I.en)}</div><div class="gloss">${esc(I.he)}</div><div class="beam" id="beam" dir="ltr">${beam()}</div>`;
       const his = ses.input && D && !ses.ok ? `<div class="his" dir="ltr">${esc(ses.input.his)}</div>` : '';
       return `${top()}<div class="scene">${line}${mid}${his}${foot(I.tapSay || D)}</div>${ses.input && !D ? keyboard(I.kind === 'there') : ''}`;
@@ -416,6 +423,7 @@
     shift = false;
     $app.className = 'app v-' + ses.view; $app.innerHTML = VIEWS[ses.view]();
     if (ses.view === 'card' && ses.I.asked) { const g = $app.querySelector(`[data-thing="${ses.I.asked}"]`); if (g) g.classList.add('asked'); }
+    if (ses.view === 'log' && ses.rung < 4) { const g = $app.querySelector(`[data-thing="${day().log.hid[ses.i]}"]`); if (g) g.classList.add('asked'); }
     if (ses.view === 'card' && ses.I.kind === 'noun') { if (ses.sel && !ses.done) mark(ses.sel); if (ses.done) mark(ses.I.ans); }
     if (ses.view === 'teach' && ses.kind === 'noun') mark(ses.name);
     if (ses.view === 'gate') document.getElementById('gate').focus();
