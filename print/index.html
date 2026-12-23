@@ -40,13 +40,13 @@
   .picture { width: 160mm; margin: 0 auto 4mm; }
   .picture svg { display: block; width: 100%; height: auto; max-height: 104mm; }
   .c { margin-bottom: 4mm; }
-  .line { display: flex; gap: 3mm; align-items: flex-end; height: 10.5mm; }
+  .line { display: flex; gap: 3mm; align-items: flex-end; height: 13.5mm; }
   .line i { flex: 1; border-bottom: 1.5px solid #111; }
   .plain { font-family: Arial, sans-serif; font-size: 11.5pt; line-height: 1.4; }
   .plain h1 { text-decoration: none; font-weight: 700; margin-bottom: 4mm; }
   .plain h2 { font-size: 13pt; margin: 4mm 0 1.5mm; }
   .plain li { height: auto; }
-  .cols { columns: 4; column-gap: 6mm; }
+  .cols { columns: 3; column-gap: 6mm; }
   .cols2 { columns: 2; column-gap: 10mm; }
   .parent { direction: rtl; font-size: 14pt; line-height: 1.6; padding-top: 16mm; }
   .parent ul { margin: 0; padding-right: 7mm; }
@@ -78,7 +78,7 @@
   const ORDER = { 1: ['socks', 'toy', 'books', 'car', 'balls', 'ball', 'bag'], 2: ['ball', 'socks', 'book', 'bag', 'toys', 'toy', 'balls'] };
   const SAMPLES = { 1: ['clock', 'books', 'cat', 'pillow', 'lamp', 'socks'], 2: ['clock', 'toys', 'cat', 'lamp', 'car', 'balls'] };
 
-  const thing = f => (window.ROOMS.things[f.thing] || {}).word || f.thing;
+  const thing = f => (f.thing === 'toy' ? 'robot' : '') || (window.ROOMS.things[f.thing] || {}).word || f.thing;
   const ref = id => (window.ROOMS.refs[id] || {}).word || id;
   const refs = r => [].concat(r).map(id => 'the ' + ref(id)).join(' and ');
   const where = x => `${x.prep} ${refs(x.ref)}`;
@@ -110,7 +110,7 @@
       ${task('B', 'Complete with <i>There is</i> / <i>There are</i>:', 'השלם')}
       <ol class="b">${P.B.map(([rest]) => `<li>${gap} ${rest}</li>`).join('')}</ol>`)
     + page(2, `
-      ${task('C', 'Complete with:', 'השלם לפי התמונה')}
+      ${task('C', 'Complete with:', 'השלם')}
       <div class="task"><span>${PREPS.join(' / ')}</span></div>
       <div class="picture">${R.svg()}</div>
       <ol class="c">${items.map(x => `<li>${x.before} ${gap} ${x.after}</li>`).join('')}</ol>
@@ -122,14 +122,14 @@
       <h2>A</h2><div class="cols">${P.A.map(([a, b]) => `<div>${a} – <b>${b}</b></div>`).join('')}</div>
       <h2>B</h2><ol class="cols2">${P.B.map(([rest, v]) => `<li><b>There ${v}</b> ${rest}</li>`).join('')}</ol>
       <h2>C</h2><ol>${items.map(x => `<li>${x.before} <b>${x.answer}</b> ${x.after}${x.also.length ? ` (also true: ${x.also.join('; ')})` : ''}</li>`).join('')}</ol>
-      <h2>D: six sample sentences</h2><ol>${samples.map(s => `<li>${s}</li>`).join('')}</ol>
-      <div class="he"><h2>מה נחשב ב-D</h2>כל משפט נכון על התמונה, גם אם אינו ברשימה. בודקים: אות גדולה בתחילת המשפט, <span class="en">is</span> או <span class="en">are</span> מתאים, המקום הנכון, ונקודה בסוף.</div>`, 'plain'),
+      <h2>D: sample sentences</h2><ol>${samples.map(s => `<li>${s}</li>`).join('')}</ol>
+      <div class="he"><h2>מה נחשב ב-D</h2>כל משפט נכון על התמונה, גם אם אינו ברשימה. בודקים: אות גדולה בתחילת המשפט, <span class="en">is</span> או <span class="en">are</span> לפי המשפט, המקום הנכון, ונקודה בסוף.</div>`, 'plain'),
 
     parent: () => page(0, `
       <h1>להורה: מבחן ${n}</h1>
       <ul>
         <li>מדפיסים על <span class="en">A4</span>, בגודל <span class="en">100%</span>.</li>
-        <li>הדף כולו שלו, עד סוף המבט השני.</li>
+        <li>הדף כולו שלו, עד סוף המבט השני (הבדיקה שלו בסוף).</li>
         <li>אחר כך מוציאים את דף התשובות ועוברים עליו יחד.</li>
       </ul>
       <h2>איך עובדים עם הדף</h2>

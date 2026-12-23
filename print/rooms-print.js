@@ -50,7 +50,7 @@
       + t('bag', 212, B - 44, 1.2) + r('chair', { x0: 96, x1: 212 }) + t('cat', 154, B - 90, 1.02)
       + r('table', { x0: 340, x1: 596 }) + t('balls', 468, B - 8, 1) + t('lamp', 420, B - 148, 1.05)
       + t('ball', 667, B, .95)
-      + `<g data-ref="box">${K.R.boxBack(g, box)}${t('socks', 808, B - 58, 1.15, 'in')}${K.R.boxFront(g, box)}</g>`
+      + `<g data-ref="box">${K.R.boxBack(g, box)}${t('socks', 808, B - 78, 1.15, 'in')}${K.R.boxFront(g, box)}</g>`
       + t('book', 940, B, 1) + r('mat', { cx: 330, y: 506, w: 210 }) + t('car', 330, 516, 1.05) + t('toy', 808, B + 40, 1.2);
   });
 
