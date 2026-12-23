@@ -31,7 +31,7 @@
   .task .he { font-size: 13pt; white-space: nowrap; }
   .tables { display: flex; gap: 10mm; margin-bottom: 7mm; }
   table { border-collapse: collapse; width: 100%; table-layout: fixed; }
-  td, th { border: 1.5px solid #111; padding: 0 3mm; height: 8.4mm; font-weight: 400; text-align: left; }
+  td, th { border: 1.5px solid #111; padding: 0 3mm; height: 10.6mm; font-weight: 400; text-align: left; }
   th { font-weight: 700; height: 7.5mm; font-size: 12pt; }
   ol { margin: 0; padding-left: 9mm; }
   .b li { height: 9.6mm; }
@@ -76,7 +76,7 @@
   const PREPS = ['in', 'on', 'under', 'between', 'behind', 'in front of', 'near'];
   // C: one thing for each of the seven words, not in the order of the instruction. D samples: mostly other things.
   const ORDER = { 1: ['socks', 'toy', 'books', 'car', 'balls', 'ball', 'bag'], 2: ['ball', 'socks', 'book', 'bag', 'toys', 'toy', 'balls'] };
-  const SAMPLES = { 1: ['clock', 'books', 'cat', 'pillow', 'lamp', 'socks'], 2: ['clock', 'toys', 'cat', 'lamp', 'car', 'balls'] };
+  const SAMPLES = { 1: ['books', 'cat', 'pillow', 'lamp', 'socks'], 2: ['toys', 'cat', 'lamp', 'car', 'balls'] };
 
   const thing = f => (f.thing === 'toy' ? 'robot' : '') || (window.ROOMS.things[f.thing] || {}).word || f.thing;
   const ref = id => (window.ROOMS.refs[id] || {}).word || id;
@@ -123,20 +123,20 @@
       <h2>B</h2><ol class="cols2">${P.B.map(([rest, v]) => `<li><b>There ${v}</b> ${rest}</li>`).join('')}</ol>
       <h2>C</h2><ol>${items.map(x => `<li>${x.before} <b>${x.answer}</b> ${x.after}${x.also.length ? ` (also true: ${x.also.join('; ')})` : ''}</li>`).join('')}</ol>
       <h2>D: sample sentences</h2><ol>${samples.map(s => `<li>${s}</li>`).join('')}</ol>
-      <div class="he"><h2>מה נחשב ב-D</h2>כל משפט נכון על התמונה, גם אם אינו ברשימה. בודקים: אות גדולה בתחילת המשפט, <span class="en">is</span> או <span class="en">are</span> לפי המשפט, המקום הנכון, ונקודה בסוף.</div>`, 'plain'),
+      <div class="he"><h2>מה נחשב ב-D</h2>כל משפט נכון על התמונה, גם אם אינו ברשימה. בודקים: אות גדולה בתחילת המשפט, <span class="en">is</span> או <span class="en">are</span> לפי יחיד או רבים, מילת המקום הנכונה, ונקודה בסוף.</div>`, 'plain'),
 
     parent: () => page(0, `
-      <h1>להורה: מבחן ${n}</h1>
+      <h1>להורה: דף ${n}</h1>
       <ul>
         <li>מדפיסים על <span class="en">A4</span>, בגודל <span class="en">100%</span>.</li>
-        <li>הדף כולו שלו, עד סוף המבט השני (הבדיקה שלו בסוף).</li>
+        <li>הדף כולו שלו, כולל הבדיקה שלו בסוף.</li>
         <li>אחר כך מוציאים את דף התשובות ועוברים עליו יחד.</li>
       </ul>
       <h2>איך עובדים עם הדף</h2>
       <ul>
         <li>בתמונה: לפני שכותבים, שמים אצבע על שני הדברים שבמשפט.</li>
         <li>הדף הוא מחסן המילים: המשפטים ב-<span class="en">C</span> מראים את מבנה המשפט ואת שמות הדברים, ואפשר להיעזר בהם ב-<span class="en">D</span>.</li>
-        <li>מבט שני: אות גדולה, <span class="en">is</span> או <span class="en">are</span>, נקודה בסוף.</li>
+        <li>בבדיקה בסוף מסתכלים על: אות גדולה, <span class="en">is</span> או <span class="en">are</span>, נקודה בסוף.</li>
       </ul>`, 'plain parent')
   };
 
