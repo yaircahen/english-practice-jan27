@@ -29,12 +29,13 @@
 
   // ---------- the save ----------
   const fresh = () => ({ version: 1, started: false, sittings: 0, cards: {}, taught: {}, first: {}, rung: 1, journal: [], look: [], days: {} });
-  const freshDay = () => ({ sitting: null, sec: 0, done: false, pending: null, chosen: null, opening: 0, opened: false, mix: {}, misses: [], retried: [], log: null });
+  const freshDay = () => ({ sitting: null, sec: 0, done: false, pending: null, chosen: null, opening: 0, run: 0, opened: false, mix: {}, misses: [], retried: [], log: null });
 
   // ---------- the boxes ----------
   const isDue = (c, sitting) => sitting - c.last >= GAPS[c.box];
+  const ran = (D, cid) => { D.run = stackOf(cid) === 'shoal' ? (D.run || 0) + 1 : 0; };   // plurals in a row
   function firstLook(S, D, cid, ok, date) {
-    S.first[cid] = ok;
+    S.first[cid] = ok; ran(D, cid);
     S.cards[cid] = { box: ok ? 2 : 1, last: D.sitting, up: date, miss: 0, seen: (S.cards[cid] || {}).seen || [] };
     D.pending = ok ? null : cid;                     // a first look that was not right is taught straight away
   }
@@ -42,7 +43,7 @@
     const c = S.cards[cid], from = c.box;
     if (ok) { if (c.up !== date) { c.box = Math.min(TOP, c.box + 1); c.up = date; } }
     else { c.box = Math.max(1, c.box - 1); c.miss++; if (!D.misses.includes(cid)) D.misses.push(cid); if (isPrep(cid)) D.pending = cid; }   // a place word that slipped is taught again at once
-    c.last = D.sitting;
+    c.last = D.sitting; ran(D, cid);
     return { from, to: c.box };
   }
   const ready = S => ALL.filter(cid => S.cards[cid] && S.cards[cid].box >= READY);
@@ -69,6 +70,8 @@
         const stacks = new Set([...fr, ...due].map(stackOf));
         if (!D.chosen && stacks.size > 1) return { kind: 'choose' };
         const mine = x => stackOf(x) === D.chosen;
+        // after three plurals in a row, a There card
+        if ((D.run || 0) >= 3) { const s = x => stackOf(x) === 'sonar', m = due.find(s), f = fr.find(s); if (m) return { kind: 'card', cid: m, mode: 'due' }; if (f) return { kind: 'card', cid: f, mode: 'first' }; }
         // the first cards after the choice are from the place he chose
         if (D.opening > 0) { const m = due.find(mine), f = fr.find(mine); if (m) return { kind: 'card', cid: m, mode: 'due' }; if (f) return { kind: 'card', cid: f, mode: 'first' }; }
         // a card that has waited too long goes first, so nothing starves behind the new ones

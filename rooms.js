@@ -466,7 +466,7 @@
     const th = (x, y, s, sh) => at(x, y, s || TS, (sh === false ? '' : g.shadow(0, -1, SIZE[thing][0] * .46, 6)) + A[thing](g, ''));
     const all = x => back(x) + front(x);
     let s;
-    if (prep === 'in') s = back(mid) + th(mid, k === 0 ? b - 64 : k === 1 ? b - 78 : b - 68, k === 0 ? 1.05 : 1.1, false) + front(mid);
+    if (prep === 'in') s = back(mid) + th(mid, k === 0 ? b - 64 : k === 1 ? b - 78 : b - 58, k === 0 ? 1.05 : 1.1, false) + front(mid);
     else if (prep === 'on') s = kind === 'box' ? closedBox(g, mid - w / 2, mid + w / 2, b) + th(mid, b - 97) : all(mid) + th(mid, kind === 'table' ? b - 148 : b - 90);
     else if (prep === 'under') s = k === 0 ? R.table(g, { x0: mid - 72, x1: mid + 72, b, h: 118 }) + th(mid, b - 6, .88) : all(mid) + th(mid, b - 3, kind === 'chair' ? .7 : 1);
     else if (prep === 'near') { const gap = kind === 'table' ? 30 : 48, tw = SIZE[thing][0] * TS, tot = w + gap + tw, l = mid - tot / 2; s = all(l + w / 2) + th(l + w + gap + tw / 2, b); }

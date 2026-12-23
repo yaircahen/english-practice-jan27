@@ -105,7 +105,7 @@ The checker answers right, wrong, or cannot tell. What it cannot tell goes to th
 ### 4.5 The model
 
 `tests/logic.test.js` plays the real rules hundreds of times. With a third known at first look and the guesses of
-70, 80, 88 and 92% by box, nine sittings give about 92% of all cards ready and 95% of the prepositions. The guesses
+70, 80, 88 and 92% by box, nine sittings give about 89% of all cards ready and 95% of the prepositions. The guesses
 are replaced by his own numbers after three sittings: parent's screen, "copy results".
 
 The order protects the place words: if his cards take twice the guessed time, they still reach about 93%, and the
