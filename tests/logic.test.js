@@ -1,0 +1,98 @@
+const test = require('node:test'), A = require('node:assert');
+const L = require('../logic.js');
+const sit = (S, n) => Object.assign(L.freshDay(), { sitting: n });
+// plays sittings with a chance of a right answer; sec per card is a guess
+function play(sittings, known, p, seed = 1) {
+  let r = seed; const rnd = () => (r = (r * 48271) % 2147483647) / 2147483647;
+  const S = L.fresh(), log = [];
+  const SEC = { mean: 8, gap: 10, type: 13, noun: 6, word: 15, shape: 15, there: 11 };
+  for (let d = 1; d <= sittings; d++) {
+    const D = sit(S, d), date = 'd' + d; let guard = 0;
+    for (;;) {
+      A.ok(++guard < 400, 'a sitting must end');
+      const x = L.next(S, D);
+      if (x.kind === 'done') break;
+      if (x.kind === 'choose') { D.chosen = 'shoal'; continue; }
+      if (x.kind === 'teach') { D.pending = null; D.sec += 25; continue; }
+      if (x.kind === 'log') { D.log = { res: [1, 1] }; D.sec += 180; continue; }
+      D.sec += SEC[L.kindOf(x.cid)];
+      if (x.mode === 'first') L.firstLook(S, D, x.cid, rnd() < known, date);
+      else if (x.mode === 'retry') D.retried.push(x.cid);
+      else L.settle(S, D, x.cid, rnd() < p[S.cards[x.cid].box], date);
+    }
+    log.push(D);
+  }
+  return { S, log };
+}
+module.exports = { play };
+const P = { 1: .7, 2: .8, 3: .88, 4: .92 };
+
+test('the deck: 71 cards, each once', () => { A.equal(L.ALL.length, 71); A.equal(new Set(L.ALL).size, 71); });
+test('is and are stay balanced after every sitting', () => {
+  const is = ['a', 'an', 'one', 'same1']; let n = 0;
+  Object.values(L.PLAN).forEach(ids => { ids.filter(c => L.kindOf(c) === 'there').forEach(c => { n += is.includes(L.nameOf(c)) ? 1 : -1; }); A.equal(n, 0); });
+});
+test('all seven prepositions are met by sitting 2', () => {
+  const met = [...L.PLAN[1], ...L.PLAN[2]]; L.PREPS.forEach(p => { A.ok(met.includes('mean:' + p)); A.ok(met.includes('gap:' + p)); });
+});
+test('boxes: up once a day, down one, never below 1 or above 4', () => {
+  const S = L.fresh(), D = sit(S, 1), c = 'word:bag';
+  L.firstLook(S, D, c, true, 'a'); A.equal(S.cards[c].box, 2);
+  L.settle(S, D, c, true, 'a'); A.equal(S.cards[c].box, 2, 'not twice in a day');
+  L.settle(S, sit(S, 2), c, true, 'b'); A.equal(S.cards[c].box, 3);
+  A.equal(L.isDue(S.cards[c], 3), false); A.equal(L.isDue(S.cards[c], 4), true);
+  L.settle(S, sit(S, 4), c, true, 'c'); L.settle(S, sit(S, 7), c, true, 'd'); A.equal(S.cards[c].box, 4);
+  const D9 = sit(S, 9); for (let i = 0; i < 6; i++) L.settle(S, D9, c, false, 'e');
+  A.equal(S.cards[c].box, 1); A.deepEqual(D9.misses, [c]); A.deepEqual(L.leeches(S), [c]);
+});
+test('a first look that is not right is taught next, in Box 1', () => {
+  const S = L.fresh(), D = sit(S, 1), x = L.next(S, D);
+  A.equal(x.mode, 'first'); L.firstLook(S, D, x.cid, false, 'a');
+  A.equal(S.cards[x.cid].box, 1); A.deepEqual(L.next(S, D), { kind: 'teach', cid: x.cid });
+});
+test('no card starts after the stop, and what is left opens the next sitting', () => {
+  const S = L.fresh(), D = sit(S, 1); D.sec = L.CARDS_SEC; A.equal(L.next(S, D).kind, 'log');
+  const x = L.next(S, sit(S, 2)); A.equal(x.cid, L.PLAN[1][0]);
+});
+test('nine sittings end, and most cards are ready', () => {
+  let all = 0, prep = 0, worst = 0; const N = 300;
+  for (let i = 1; i <= N; i++) { const { S, log } = play(9, .3, P, i * 7919); const r = L.ready(S); all += r.length / 71; prep += r.filter(L.isPrep).length / 21; worst = Math.max(worst, ...log.map(d => d.sec)); }
+  console.log('nine sittings: all', (all / N).toFixed(2), 'prepositions', (prep / N).toFixed(2), 'longest', (worst / 60).toFixed(1));
+  A.ok(all / N > .82); A.ok(prep / N > .9); A.ok(worst <= 16 * 60);
+});
+test('nothing starves in a weak stretch, and on an ordinary one misses come round again', () => {
+  let late = 0, lost = 0, miss = 0;
+  for (let i = 1; i <= 100; i++) play(9, .3, P, i * 7919).log.forEach(D => { miss += D.misses.length; lost += D.misses.length - D.retried.length; });
+  for (let i = 1; i <= 100; i++) {
+    const { S } = play(10, .1, { 1: .5, 2: .6, 3: .7, 4: .8 }, i * 104729);
+    Object.values(S.cards).forEach(c => { late = Math.max(late, 10 - c.last - L.GAPS[c.box]); });
+  }
+  console.log('weak: longest wait past due', late, 'ordinary: misses without a second go', (lost / miss).toFixed(2));
+  A.ok(late <= 3); A.ok(lost / miss < .25);
+});
+test('marking a word', () => {
+  A.ok(L.same(' Boxes', 'boxes')); A.ok(!L.same('boxs', 'boxes')); A.ok(!L.same('there is', 'There is', true)); A.ok(L.same('There  is', 'There is', true));
+  A.deepEqual(L.litMask('boxs', 'boxes'), [true, true, true, false, true]);
+  const lit = (a, b) => [...b].filter((_, i) => L.changed(a, b)[i]).join('');
+  A.equal(lit('box', 'boxes'), 'es'); A.equal(lit('baby', 'babies'), 'ies'); A.equal(lit('foot', 'feet'), 'ee'); A.equal(lit('shelf', 'shelves'), 'ves'); A.equal(lit('sheep', 'sheep'), ''); A.equal(lit('dress', 'dresses'), 'es');
+});
+const facts = [
+  { word: 'ball', plural: false, n: 1, prep: 'under', refs: ['bed'], best: true }, { word: 'ball', plural: false, n: 1, prep: 'near', refs: ['mat'], best: false },
+  { word: 'socks', plural: true, n: 2, prep: 'in', refs: ['box'], best: true },
+  { word: 'car', plural: false, n: 1, prep: 'between', refs: ['bed', 'shelf'], best: true },
+  { word: 'toys', plural: true, n: 3, prep: 'in front of', refs: ['shelf'], best: true },
+];
+const ctx = { facts, refs: ['bed', 'box', 'shelf', 'mat', 'wall'], words: ['ball', 'balls', 'sock', 'socks', 'car', 'toy', 'toys', 'bed', 'box', 'shelf', 'mat', 'wall', 'book', 'books', 'clock', 'pillow'] };
+const v = t => L.check(t, ctx);
+test('the checker: true sentences', () => {
+  ['The ball is under the bed.', 'There is a ball under the bed.', 'There is one ball under the bed.', 'The ball is near the mat.', 'The socks are in the box.', 'There are socks in the box.', 'There are two socks in the box.', 'There are some socks in the box.',
+    'The car is between the shelf and the bed.', 'The toys are in front of the shelf.', ' The  ball is under the bed .'].forEach(t => A.equal(v(t).v, 'right', t));
+});
+test('the checker: slips, each with the right sentence back', () => {
+  [['the ball is under the bed.', 'cap'], ['The ball is under the bed', 'stop'], ['The ball are under the bed.', 'be'], ['There is socks in the box.', 'be'], ['The ball is on the bed.', 'place'], ['The bal is under the bed.', 'spell'],
+    ['There is ball under the bed.', 'art'], ['The toys are infront of the shelf.', 'spell'], ['There are three socks in the box.', 'number'], ['Ball is under the bed.', 'art'], ['There is a ball undr the bed.', 'spell'], ['There are a socks in the box.', 'art']]
+    .forEach(([t, why]) => { const r = v(t); A.equal(r.v, 'wrong', t); A.equal(r.why, why, t); A.equal(v(r.fix).v, 'right', r.fix); });
+});
+test('the checker: what it cannot judge is never a miss', () => {
+  ['The shelf is near the bed.', 'The ball is near the car.', 'I see a ball.', 'The ball is red.', 'The ball is near the shelf.', 'The octopus is funny.', '', 'The sock is in the box.', 'The ball is under the bed and near the mat.', 'The ball is on the floor.', 'The ball is in front of the wall.', 'The ball is on the mat.', 'The car is between the bed and the bed.', 'The cap is under the bed.'].forEach(t => A.equal(v(t).v, 'unsure', t));
+});

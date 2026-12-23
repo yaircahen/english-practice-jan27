@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="theme-color" content="#0d5672">
+  <meta name="apple-mobile-web-app-title" content="התמנון">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="apple-touch-icon" href="icons/icon-180.png">
+  <link rel="icon" type="image/png" href="icons/icon-192.png">
+  <title>התמנון עשה סדר</title>
+  <link rel="stylesheet" href="styles.css?v=1.0.0">
+</head>
+<body>
+  <div class="rays" aria-hidden="true"></div>
+  <div class="floor" aria-hidden="true"></div>
+  <div id="motes" aria-hidden="true"></div>
+  <div id="app" class="app"></div>
+  <script>
+    for (let i = 0; i < 14; i++) { const m = document.createElement('div'); m.className = 'mote'; m.style.left = (Math.random() * 100) + 'vw'; m.style.animationDuration = (12 + Math.random() * 16) + 's'; m.style.animationDelay = (-Math.random() * 20) + 's'; document.getElementById('motes').appendChild(m); }
+  </script>
+  <script src="logic.js?v=1.0.0"></script>
+  <script src="stock.js?v=1.0.0"></script>
+  <script src="rooms.js?v=1.0.0"></script>
+  <script src="content.js?v=1.0.0"></script>
+  <script src="app.js?v=1.0.0"></script>
+</body>
+</html>

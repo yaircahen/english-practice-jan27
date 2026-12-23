@@ -1,11 +1,23 @@
-# The lost cargo: the January test game
+# The octopus tidied up: the January test game
 
-A small game for one child, to prepare for an English test in early January 2027: plurals,
-There is / There are, prepositions of place, and sentences about a picture. It is a side dive
-of the deep-sea expedition in `english-practice-nov26/dictation/`.
+A small game for one child, to prepare for an English test on 3 Jan 2027: prepositions of place first, then plurals,
+There is / There are, and sentences about a picture. Static, no build step. `prd.md` is the design, `CLAUDE.md` the
+rules for working on it.
 
-- `prd.md` is the plan and the source of truth. Nothing is built yet.
-- `model.py` is the schedule model behind its §5: `python3 model.py`.
-- `actionable-gamification-reference.md` and `leitner-system-reference.md` are the two
-  frameworks the plan rests on.
-- `CLAUDE.md` holds the rules for anyone working on it.
+| File | What |
+|---|---|
+| `index.html`, `styles.css`, `manifest.webmanifest`, `icons/` | The shell and the look |
+| `app.js` | The screens and the save |
+| `logic.js` | The rules: boxes, what comes next, marking, the sentence checker |
+| `rooms.js` | The pictures: rooms, things, octopus, crates |
+| `stock.js` | English words and sentences |
+| `content.js` | Every Hebrew line |
+| `test.html` | Sample saves, for local addresses only |
+| `tests/` | `node --test tests/*.test.js` |
+| `print/` | Two printable papers for the parent. Not part of the game |
+
+## Publish (the owner, by hand)
+
+GitHub Pages from `main`, root. On a free account Pages needs a public repo; the game files can also go to a separate
+public repo (everything above except `tests/`). On the iPad: open the address in Safari, Share, Add to Home Screen.
+Progress lives in that icon only, so always play from it.

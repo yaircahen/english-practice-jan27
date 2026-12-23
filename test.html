@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Sample saves</title>
+<style>body { font: 16px/1.5 system-ui, sans-serif; max-width: 640px; margin: 32px auto; padding: 0 16px; } button { font: inherit; display: block; width: 100%; text-align: start; margin: 8px 0; padding: 12px 14px; }</style></head>
+<body><h1>Sample saves</h1><p>Local addresses only. Each button replaces the save on this address and opens the game.</p><div id="list"></div>
+<script src="logic.js"></script>
+<script>
+  const local = /^(localhost|127\.0\.0\.1|\[::1\]|10\.[\d.]+|192\.168\.[\d.]+|172\.(1[6-9]|2\d|3[01])\.[\d.]+|[^.]+\.local)$/.test(location.hostname), L = LOGIC;
+  const ago = n => { const d = new Date(); d.setDate(d.getDate() - n); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+  function played(n, rung, box) {
+    const S = Object.assign(L.fresh(), { started: true, sittings: n, rung });
+    for (let k = 1; k <= n; k++) { S.days[ago(n - k + 1)] = Object.assign(L.freshDay(), { sitting: k, done: true, sec: 700 }); (L.PLAN[k] || []).forEach((c, i) => { S.first[c] = i % 3 === 0; S.cards[c] = { box: box ? box(i) : 1 + (i % 3), last: n - (i % 2), up: ago(1), miss: i % 9 === 0 ? 4 : 0, seen: [] }; }); }
+    return S;
+  }
+  const SAVES = [['Nothing yet', () => null], ['Before the first sitting', () => Object.assign(L.fresh(), { started: true })], ['Sitting 2', () => played(1, 1)], ['Sitting 3: typing prepositions, log rung 2', () => played(2, 2)], ['Sitting 5: log rung 3', () => played(4, 3)], ['Sitting 7: log rung 4', () => played(6, 4, i => 2 + i % 3)],
+    ['Only the log is left today, rung 4', () => { const S = played(6, 4, () => 4); S.sittings = 7; Object.values(S.cards).forEach(c => { c.last = 7; }); S.days[ago(0)] = Object.assign(L.freshDay(), { sitting: 7 }); return S; }], ['Done for today', () => { const S = played(4, 2); S.sittings = 5; S.days[ago(0)] = Object.assign(L.freshDay(), { sitting: 5, done: true }); return S; }]];
+  const el = document.getElementById('list');
+  if (!local) el.textContent = 'Not a local address: nothing to do here.';
+  else SAVES.forEach(([t, f]) => { const b = document.createElement('button'); b.textContent = t; b.onclick = () => { const s = f(); if (s) localStorage.setItem('hey1-cargo-v1', JSON.stringify(s)); else localStorage.removeItem('hey1-cargo-v1'); location.href = './'; }; el.appendChild(b); });
+</script></body></html>

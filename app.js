@@ -1,0 +1,470 @@
+// The screens. The rules are in logic.js, the pictures in rooms.js, the words in stock.js, the Hebrew in content.js.
+// State is in localStorage. What comes next is worked out from the save each time, so a reload carries on.
+(function () {
+  'use strict';
+  const L = window.LOGIC, R = window.ROOMS, K = window.STOCK, C = window.CONTENT, T = C.copy;
+  const KEY = 'hey1-cargo-v1';
+  const $app = document.getElementById('app');
+
+  // ---------- helpers ----------
+  const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const en = s => `<span class="en" dir="ltr">${esc(s)}</span>`;
+  const fill = (s, o) => s.replace(/\{(\w+)\}/g, (m, k) => (o && k in o ? o[k] : m));
+  const pad = n => String(n).padStart(2, '0');
+  const iso = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+  const today = () => iso(new Date());
+  const addDays = (s, n) => { const [y, m, d] = s.split('-').map(Number); return iso(new Date(y, m - 1, d + n)); };
+  const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+  const one = a => a[Math.floor(Math.random() * a.length)];
+  const cap = s => s[0].toUpperCase() + s.slice(1);
+
+  // ---------- the save ----------
+  function load() {
+    try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && s.version === 1) return Object.assign(L.fresh(), s); } catch (e) { /* a fresh save */ }
+    return L.fresh();
+  }
+  let S = load();
+  const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { /* keep playing */ } };
+  const day = () => (S.days[today()] = S.days[today()] || L.freshDay());
+  const doneCount = () => Object.values(S.days).filter(d => d.done).length;
+  let ses = { view: S.started ? 'home' : 'story', n: 0 };
+  let lastTick = Date.now();
+  function tick() { const now = Date.now(); if (day().sitting != null && !day().done) day().sec += Math.min(45, (now - lastTick) / 1000); lastTick = now; }
+
+  // ---------- the voice ----------
+  const Audio = {
+    voice: null,
+    pick() {
+      if (!('speechSynthesis' in window)) return;
+      const vs = speechSynthesis.getVoices(); if (!vs.length) return;
+      const pref = ['Samantha', 'Google US English', 'Alex', 'Ava', 'Allison'];
+      this.voice = vs.find(v => pref.includes(v.name) && v.lang.startsWith('en')) || vs.find(v => v.lang === 'en-US') || vs.find(v => v.lang.startsWith('en')) || null;
+    },
+    speak(text, rate = 0.85) {
+      if (!('speechSynthesis' in window) || !text) return;
+      try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(text); u.lang = 'en-US'; u.rate = rate; if (!this.voice) this.pick(); if (this.voice) u.voice = this.voice; speechSynthesis.speak(u); } catch (e) { /* silent */ }
+    },
+  };
+  if ('speechSynthesis' in window) speechSynthesis.onvoiceschanged = () => Audio.pick();
+
+  // ---------- rooms ----------
+  const NOUNS = L.ALL.filter(c => L.kindOf(c) === 'noun').map(L.nameOf);
+  const slotOf = (roomId, id) => R.rooms[roomId].slots.find(s => s.id === id);
+  const nounOf = t => R.things[t].noun;
+  // fills a room: the wanted piece first, then others, never two of the same noun
+  function furnish(roomId, first, n) {
+    const placement = first ? [first] : [], nouns = new Set(first ? [nounOf(first.thing)] : []);
+    for (const s of shuffle(R.rooms[roomId].slots)) {
+      if (placement.length >= n) break;
+      if (placement.some(p => p.slot === s.id)) continue;
+      const t = shuffle(s.fits).find(x => !nouns.has(nounOf(x)) && !R.rooms[roomId].refs.includes(nounOf(x)));
+      if (t) { placement.push({ thing: t, slot: s.id }); nouns.add(nounOf(t)); }
+    }
+    return placement;
+  }
+  const ctxOf = (room, placement) => ({ facts: L.factsOf(R, room, placement), refs: R.rooms[room].refs.map(r => R.refs[r].word), words: [...new Set([...Object.values(R.things).flatMap(t => [t.word, t.noun]), ...Object.values(R.refs).map(r => r.word)])] });
+  const factOf = (room, p) => L.factsOf(R, room, [p])[0];
+
+  // ---------- one question for a card ----------
+  const SHAPE_OF = cid => (L.kindOf(cid) === 'word' ? K.words[L.nameOf(cid)].shape : L.nameOf(cid));
+  function freshest(cid, list, key) {           // something this card has not shown lately
+    const seen = (S.cards[cid] || {}).seen || [], keep = Math.max(1, Math.min(8, Math.floor(list.length * .7)));
+    const last = seen.slice(-keep), pool = list.filter(x => !last.includes(key(x)));
+    return one(pool.length ? pool : list.filter(x => key(x) !== seen[seen.length - 1]).concat(list.length === 1 ? list : []));
+  }
+  function makeItem(cid, mode) {
+    const kind = L.kindOf(cid), name = L.nameOf(cid), box = (S.cards[cid] || {}).box || 0, help = mode === 'retry';
+    if (kind === 'mean') {
+      const k = freshest(cid, [0, 1, 2], x => 'k' + x), others = shuffle(L.PREPS.filter(p => p !== name && p !== C.pairs[name]));
+      const opts = shuffle([name, C.pairs[name], ...others.slice(0, help ? 0 : 2)]);
+      return { kind, ans: name, opts, k, key: 'k' + k, say: name, tapSay: true };
+    }
+    if (kind === 'gap' || kind === 'type') {
+      const seenYou = ((S.cards[cid] || {}).seen || []).some(x => x.startsWith('you'));
+      if (name === 'in front of' && kind === 'gap' && box >= 2 && !seenYou) { const y = one(C.you); return { kind, you: true, ans: name, t: y.t, key: 'you', opts: L.PREPS.filter(p => p !== 'near'), say: y.t.replace('___', name) }; }
+      const all = [];
+      Object.keys(R.rooms).forEach(r => R.rooms[r].slots.filter(s => s.prep === name).forEach(s => s.fits.filter(t => NOUNS.includes(nounOf(t)) && !R.rooms[r].refs.includes(nounOf(t))).forEach(t => all.push({ room: r, slot: s.id, thing: t }))));
+      const early = all.filter(x => x.room === 'cabin'), x = freshest(cid, box === 0 && early.length ? early : all, o => o.room + o.slot + o.thing);
+      const f = factOf(x.room, x), placement = furnish(x.room, { thing: x.thing, slot: x.slot }, 5), full = L.sentence(f, 'the');
+      return { kind, room: x.room, placement, asked: x.thing, ans: name, t: full.replace(` ${name} `, ' ___ '), key: x.room + x.slot + x.thing, say: full, opts: help ? L.PREPS.filter(p => p === name || p === C.pairs[name]) : L.PREPS };
+    }
+    if (kind === 'noun') {
+      if (R.refs[name]) { const r = freshest(cid, Object.keys(R.rooms).filter(q => R.rooms[q].refs.includes(name)), q => q); return { kind, room: r, placement: furnish(r, null, 5), ans: name, key: r, say: name, tapSay: true }; }
+      const all = []; Object.keys(R.rooms).forEach(r => R.rooms[r].slots.forEach(s => { if (s.fits.includes(name) && s.prep !== 'behind') all.push({ room: r, slot: s.id }); }));
+      const x = freshest(cid, all, o => o.room + o.slot); return { kind, room: x.room, placement: furnish(x.room, { thing: name, slot: x.slot }, 5), ans: name, key: x.room + x.slot, say: name, tapSay: true };
+    }
+    if (kind === 'word') { const w = K.words[name]; return { kind, en: name, ans: w.pl, he: w.he, e: w.e, key: name, say: w.pl, blanks: help }; }
+    if (kind === 'shape') { const w = freshest(cid, K.shapes[name], o => o.en); return { kind, en: w.en, ans: w.pl, he: w.he, e: w.e, key: w.en, say: w.pl, blanks: help }; }
+    const x = freshest(cid, K.there[name], o => o.t), ans = x.be === 'is' ? 'There is' : 'There are';
+    return { kind, t: x.t, he: x.he, e: x.e, n: x.n, ans, key: x.t, say: x.t.replace('___', ans), typed: box >= 2 && !help, sonarFirst: box === 1 || help, opts: ['There is', 'There are'] };
+  }
+  const isTyped = I => I.kind === 'type' || I.kind === 'word' || I.kind === 'shape' || (I.kind === 'there' && I.typed);
+  function startCard(cid, mode) {
+    const I = makeItem(cid, mode);
+    ses = { view: 'card', cid, mode, I, sel: null, input: null };
+    if (isTyped(I)) ses.input = mode === 'retry' ? helpInput(I) : { target: I.ans, blanks: null, typed: '' };
+    render(); if (I.tapSay) Audio.speak(I.say);
+  }
+  // the help on the way out: only the part that hides is left to write
+  function helpInput(I) {
+    let b;
+    if (I.kind === 'type') b = [...I.ans].map((ch, i) => (i > 0 && ch !== ' ' && I.ans[i - 1] !== ' ' ? i : -1));
+    else { const c = L.changed(I.en, I.ans); b = c.map((x, i) => (x ? i : -1)); }
+    b = b.filter(i => i >= 0);
+    return { target: I.ans, blanks: b.length ? b : null, typed: '' };
+  }
+  const hisOf = N => (N.blanks ? [...N.target].map((ch, i) => { const j = N.blanks.indexOf(i); return j < 0 ? ch : (N.typed[j] || '_'); }).join('') : L.norm(N.typed));
+
+  function commitCard() {
+    const I = ses.I, N = ses.input; if (ses.done) return;
+    let ok, his;
+    if (N) { if (!N.typed.trim()) return; his = hisOf(N); ok = L.same(his, I.ans, I.kind === 'there'); N.done = true; const low = s => (I.kind === 'there' ? s : s.toLowerCase()); N.lit = ok ? [...I.ans].map(() => true) : L.litMask(low(his), low(I.ans)); N.his = his; }
+    else { if (ses.sel == null) return; ok = ses.sel === I.ans; }
+    ses.done = true; ses.ok = ok;
+    const D = day(), stack = L.stackOf(ses.cid), label = labelOf(ses.cid, I);
+    if (ses.mode === 'first') L.firstLook(S, D, ses.cid, ok, today());
+    else if (ses.mode === 'due') { const m = L.settle(S, D, ses.cid, ok, today()); if (ok && m.to > m.from) ses.sub = fill(m.to === L.READY ? T.ready : m.to === L.TOP ? T.top : T.up, { word: en(label), to: C.boxNames[m.to - 1] }); }
+    else if (ses.mode === 'retry') D.retried.push(ses.cid);
+    else D.pending = null;                       // the "do" that ends a lesson moves nothing
+    const c = S.cards[ses.cid]; if (c) c.seen = (c.seen || []).concat(I.key).slice(-12);
+    if (ok) ses.say = one(T.right[stack]);
+    else if (N && I.kind === 'there' && L.same(his, I.ans)) ses.say = T.capital;
+    else if (N) ses.say = N.lit.filter(x => !x).length === 1 ? T.miss1 : T.missN;
+    else ses.say = I.kind === 'noun' ? T.missNoun : T.missPick;
+    tick(); save(); render();
+    if (ok && (I.kind === 'word' || I.kind === 'shape') && ses.mode !== 'retry') shoal(I);
+    Audio.speak(I.say);
+  }
+  const labelOf = (cid, I) => (L.kindOf(cid) === 'there' ? I.ans : ['word', 'shape'].includes(L.kindOf(cid)) ? I.ans : L.nameOf(cid));
+
+  // the shoal: the whole lot of them swims through
+  function shoal(I) {
+    const d = document.createElement('div'); d.className = 'shoal';
+    const pic = picOf(I.e, I.en), h = innerHeight; let s = '';
+    for (let i = 0; i < 16; i++) { const z = .6 + Math.random() * .9; s += `<div class="f" style="top:${Math.round(Math.random() * (h - 100))}px;scale:${z.toFixed(2)};animation-duration:${(1.5 + Math.random() * .9).toFixed(2)}s;animation-delay:${(Math.random() * .6).toFixed(2)}s"><div class="helmet">${pic}</div></div>`; }
+    d.innerHTML = s + `<div class="w">${esc(I.ans)}</div>`;
+    const end = () => d.remove(); d.addEventListener('click', end); setTimeout(end, 2300); document.body.appendChild(d);
+  }
+  const picOf = (e, word) => { if (!e) return `<span class="en" style="font-size:17px">${esc(word || '')}</span>`; return /^[a-z]+$/.test(e) ? R.icon(e) : esc(e); };
+
+  // ---------- teaching: see, spot, do ----------
+  function startTeach(cid) {
+    const kind = L.kindOf(cid), name = L.nameOf(cid), key = L.isPrep(cid) ? 'pair:' + [name, C.pairs[name]].sort().join('/') : kind === 'there' ? cid : kind === 'noun' ? null : 'shape:' + SHAPE_OF(cid);
+    const known = key && S.taught[key] === day().sitting;      // taught a moment ago: only a short look
+    ses = { view: 'teach', cid, kind, name, stage: 'see', short: !key || known || ['own', 'same'].includes(name) || (kind === 'word' && ['own', 'same'].includes(K.words[name].shape)), key };
+    if (kind === 'noun') ses.I = makeItem(cid, 'first');
+    else if (L.isPrep(cid)) { ses.k = 0; ses.spot = { ans: name, k: 1 + Math.floor(Math.random() * 2), opts: shuffle([name, C.pairs[name]]) }; }
+    else if (kind === 'there') { const p = shuffle(K.there[name]); ses.three = p.slice(0, 3); ses.spot = { x: p[3], ans: p[3].be, opts: ['is', 'are'] }; }
+    else {
+      const sh = SHAPE_OF(cid); ses.shape = sh;
+      if (!ses.short) {
+        const p = shuffle(K.shapes[sh]).concat(Object.keys(K.words).filter(w => K.words[w].shape === sh && 'word:' + w !== cid).map(w => Object.assign({ en: w }, K.words[w])));
+        const q = p.slice(3).find(w => sh !== 's' || !/(e|hat|star)$/.test(w.en)) || p[p.length - 1]; ses.three = p.filter(w => w !== q).slice(0, 3); ses.spot = { x: q, ans: q.pl, opts: shuffle([q.pl, C.shapeWrong[sh](q.en)]) };
+      } else if (kind === 'word') ses.three = [Object.assign({ en: name }, K.words[name])];
+      else ses.three = shuffle(K.shapes[sh]).slice(0, 2);
+    }
+    render(); if (kind === 'noun') Audio.speak(name); else if (L.isPrep(cid)) Audio.speak(name);
+  }
+  function teachNext() {
+    if (ses.stage === 'see' && !ses.short) { ses.stage = 'spot'; ses.sel = null; ses.done = false; return render(); }
+    if (ses.key) S.taught[ses.key] = day().sitting; tick(); save();
+    startCard(ses.cid, 'do');
+  }
+  const litPl = w => { const c = L.changed(w.en, w.pl); return [...w.pl].map((ch, i) => (c[i] ? `<mark>${ch}</mark>` : ch)).join(''); };
+  function clue(x) {                              // the words that say one or many, lit
+    const body = x.t.replace(/^___ /, ''), w = body.split(' '), g = ses.name;
+    const n = ['a', 'an', 'one', 'some'].includes(g) ? 1 : /^(a|an|one|two|three|four|five|six|seven|eight|many)$/.test(w[0]) ? 2 : 1;
+    return `There ${x.be} <mark>${esc(w.slice(0, n).join(' '))}</mark> ${esc(w.slice(n).join(' '))}`;
+  }
+
+  // ---------- the sitting ----------
+  function start() {
+    const D = day(); if (D.done) return;
+    if (D.sitting == null) { S.sittings++; D.sitting = S.sittings; }
+    lastTick = Date.now(); Audio.pick(); save(); step();
+  }
+  function step() {
+    const D = day(); tick(); save();
+    if (D.sitting == null) { ses = { view: 'home' }; return render(); }        // midnight passed
+    const x = L.next(S, D);
+    if (x.kind === 'card') return startCard(x.cid, x.mode);
+    if (x.kind === 'teach') return startTeach(x.cid);
+    if (x.kind === 'choose') { ses = { view: 'choose' }; return render(); }
+    if (x.kind === 'log') return startLog();
+    if (!D.done) { D.done = true; save(); }
+    ses = { view: 'crate', k: Math.min(9, doneCount()) - 1, open: false }; render();
+  }
+
+  // ---------- the log: he hides two things, then writes where they are ----------
+  function startLog() {
+    const D = day();
+    if (!D.log) {
+      const room = Object.keys(R.rooms)[(D.sitting - 1) % 3]; let p, tries = 0;
+      do p = furnish(room, null, 5); while (++tries < 60 && !(p.some(x => R.things[x.thing].plural) && p.some(x => !R.things[x.thing].plural)));
+      D.log = { room, placement: p, hid: [], stage: 'hide', res: [], said: [], rung: S.rung }; save();
+    }
+    if (D.log.stage === 'hide') { ses = { view: 'hide' }; return render(); }
+    startSentence();
+  }
+  function startSentence() {
+    const G = day().log, i = G.res.length, f = factOf(G.room, G.placement.find(p => p.thing === G.hid[i])), target = L.sentence(f, i ? 'there' : 'the');
+    ses = { view: 'log', i, rung: G.rung, target, f };
+    if (G.rung <= 2) {
+      const toks = target.slice(0, -1).replace(` ${f.prep} `, ` ${f.prep.replace(/ /g, '_')} `).split(' ').map(t => t.replace(/_/g, ' ')).concat('.');
+      if (G.rung === 2) { toks.push(f.plural ? 'is' : 'are', one(L.PREPS.filter(p => p !== f.prep && p !== 'near' && p !== 'between')), i ? 'there' : (Math.random() < .5 ? 'There' : 'a')); }
+      let t; do t = shuffle(toks.map((x, id) => ({ x, id }))); while (t.every((q, j) => q.id === j));
+      ses.tiles = t; ses.placed = [];
+    } else if (G.rung === 3) {
+      const a = target.indexOf(` ${f.word} `) + 1, b = target.indexOf(` ${f.prep} `, a) + 1;
+      const head = target.slice(0, a), mid = target.slice(a + f.word.length, b);
+      ses.parts = [head, mid, target.slice(b + f.prep.length)]; ses.holes = ['', '']; ses.at = 0; ses.widths = [f.word.length, f.prep.length];
+    } else ses.text = '';
+    render();
+  }
+  function logText() {
+    if (ses.tiles) return ses.placed.map(id => ses.tiles.find(t => t.id === id).x).join(' ').replace(/ \.$/, '.');
+    if (ses.holes) return ses.parts[0] + L.norm(ses.holes[0]) + ses.parts[1] + L.norm(ses.holes[1]) + ses.parts[2];
+    return L.norm(ses.text);
+  }
+  const logFull = () => (ses.tiles ? ses.placed.length > 2 : ses.holes ? ses.holes.every(h => h.trim()) : ses.text.trim().length > 5);
+  function commitLog() {
+    if (ses.done || !logFull()) return;
+    const D = day(), G = D.log, text = logText();
+    let r = text === ses.target ? { v: 'right' } : L.check(text, ctxOf(G.room, G.placement));
+    if (r.v === 'right' && G.said.includes(text.toLowerCase())) { ses.say = T.logSame; return render(); }
+    if (r.v === 'unsure' && ses.tiles) r = { v: 'wrong', why: 'order', fix: ses.target };
+    if (r.v === 'wrong' && ses.rung < 4) r.fix = ses.target;
+    ses.done = true; ses.r = r; ses.his = text;
+    G.res.push(r.v === 'right' ? 1 : r.v === 'wrong' ? 0 : 2); G.said.push(text.toLowerCase());
+    S.journal.push({ d: today(), t: text, v: r.v, why: r.why || '', rung: ses.rung });
+    if (r.v === 'unsure') S.look.push({ d: today(), t: text });
+    if (G.res.length === 2 && G.res.every(x => x === 1)) S.rung = Math.min(4, G.rung + 1);
+    ses.say = r.v === 'right' ? one(T.logRight) : r.v === 'unsure' ? T.logUnsure : T.why[r.why];
+    tick(); save(); render(); if (r.v !== 'unsure') Audio.speak(r.fix || text);
+  }
+
+  // ---------- dragging ----------
+  let drag = null;
+  const point = (svg, e) => { const p = svg.createSVGPoint(); p.x = e.clientX; p.y = e.clientY; return p.matrixTransform(svg.getScreenCTM().inverse()); };
+  function board() { return ses.view === 'hide' ? day().log : ses.view === 'free' ? ses.B : null; }
+  const freeSlots = (B, thing) => R.rooms[B.room].slots.filter(s => s.fits.includes(thing) && !B.placement.some(p => p.slot === s.id));
+  document.addEventListener('pointerdown', e => {
+    const B = board(), g = B && e.target.closest('.room.drag [data-thing]'); if (!g || drag) return;
+    const thing = g.dataset.thing; if (ses.view === 'hide' && B.hid.length >= 2 && !B.hid.includes(thing)) return;
+    const svg = g.ownerSVGElement, p = point(svg, e), here = slotOf(B.room, B.placement.find(x => x.thing === thing).slot);
+    drag = { g, svg, thing, p0: p, base: g.getAttribute('transform') || '', here, id: e.pointerId, dx: 0, dy: 0 };
+    g.classList.add('lifted'); svg.appendChild(g);
+    const dots = freeSlots(B, thing).map(s => `<circle cx="${s.x}" cy="${s.y - 22}" r="15" fill="rgba(255,217,138,.28)" stroke="#ffd98a" stroke-width="3" stroke-dasharray="6 5"/>`).join('');
+    const o = document.createElementNS('http://www.w3.org/2000/svg', 'g'); o.setAttribute('pointer-events', 'none'); o.innerHTML = dots; svg.insertBefore(o, g); drag.o = o;
+    e.preventDefault();
+  });
+  document.addEventListener('pointermove', e => {
+    if (!drag || e.pointerId !== drag.id) return;
+    const p = point(drag.svg, e); drag.dx = p.x - drag.p0.x; drag.dy = p.y - drag.p0.y;
+    drag.g.setAttribute('transform', `translate(${drag.dx} ${drag.dy}) ${drag.base}`);
+  });
+  function drop(e) {
+    if (!drag || e.pointerId !== drag.id) return;
+    const B = board(), d = drag; drag = null; if (!B) return;
+    const x = d.here.x + d.dx, y = d.here.y + d.dy, far = s => Math.hypot(s.x - x, s.y - y);
+    const best = e.type === 'pointercancel' ? null : freeSlots(B, d.thing).sort((a, b) => far(a) - far(b))[0];
+    if (best && far(best) < Math.min(170, far(d.here))) {
+      B.placement.find(p => p.thing === d.thing).slot = best.id;
+      const f = factOf(B.room, { thing: d.thing, slot: best.id }), s = L.sentence(f, 'the');
+      if (ses.view === 'hide') { if (!B.hid.includes(d.thing)) B.hid.push(d.thing); save(); }
+      else { ses.f = f; ses.line = s; Audio.speak(s); }
+    }
+    render();
+  }
+  document.addEventListener('pointerup', drop); document.addEventListener('pointercancel', drop);
+  const newBoard = room => ({ room, placement: furnish(room, null, 6) });
+
+  // ---------- typing ----------
+  let shift = false;
+  function press(k) {
+    if (ses.done || (ses.input && ses.input.done)) return;
+    if (k === 'shift') { shift = !shift; return paint(); }
+    const ch = shift && k.length === 1 ? k.toUpperCase() : k; if (k !== 'del') shift = false;
+    const put = (s, max) => (k === 'del' ? s.slice(0, -1) : s.length < max ? s + ch : s);
+    if (ses.view === 'card' && ses.input) { const N = ses.input; if (k === '.') return; if (N.blanks && k === ' ') return; N.typed = put(N.typed, N.blanks ? N.blanks.length : N.target.length + 4); }
+    else if (ses.view === 'log' && ses.holes) { if (k === '.') return; ses.holes[ses.at] = put(ses.holes[ses.at], 16); }
+    else if (ses.view === 'log' && ses.text != null) ses.text = put(ses.text, 70);
+    else return;
+    ses.say2 = null; paint();
+  }
+  function paint() {                              // redraws only what typing changes
+    const b = document.getElementById('beam'); if (b) b.innerHTML = beam();
+    const w = document.getElementById('write'); if (w) w.innerHTML = writeHtml();
+    const go = document.querySelector('[data-act="commit"]'); if (go) go.disabled = !canCommit();
+    const s = document.querySelector('[data-key="shift"]'); if (s) s.classList.toggle('on', shift);
+    document.querySelectorAll('.key.let').forEach(x => { x.textContent = shift ? x.dataset.key.toUpperCase() : x.dataset.key; });
+  }
+  const canCommit = () => (ses.view === 'log' ? logFull() : ses.input ? !!ses.input.typed.trim() : ses.sel != null);
+
+  // ---------- pieces ----------
+  const btn = (act, label, cls = '', attr = '') => `<button class="btn ${cls}" data-act="${act}" ${attr}>${label}</button>`;
+  const slot = (ch, cls = '', style = '') => `<div class="slot ${cls} ${ch === ' ' ? 'gap' : ''}" style="${style}">${ch === ' ' ? '' : esc(ch)}</div>`;
+  function beam() {
+    const N = ses.input; if (!N) return '';
+    if (N.done) return [...N.target].map((ch, i) => slot(ch, N.lit[i] ? 'lit' : 'dark', `animation-delay:${i * 70}ms`)).join('');
+    if (!N.blanks) return [...N.typed].map(ch => slot(ch)).join('') + slot('', 'cur');
+    let first = true;
+    return [...N.target].map((ch, i) => { const j = N.blanks.indexOf(i); if (j < 0) return slot(ch, 'given'); const t = N.typed[j]; if (t === undefined && first) { first = false; return slot('', 'cur'); } return slot(t || ''); }).join('');
+  }
+  const keyboard = (caps, stop) => `<div class="kb" dir="ltr">${['qwertyuiop', 'asdfghjkl', 'zxcvbnm'].map((row, r) => `<div class="r">${r === 2 && caps ? '<button class="key side" data-key="shift">⇧</button>' : ''}${[...row].map(k => `<button class="key let" data-key="${k}">${k}</button>`).join('')}${r === 2 ? `<button class="key del" data-key="del" aria-label="${T.del}">⌫</button>` : ''}</div>`).join('')}<div class="r"><button class="key wide" data-key=" ">${T.space}</button>${stop ? '<button class="key side" data-key=".">.</button>' : ''}</div></div>`;
+  function top() {
+    const c = S.cards[ses.cid], box = c ? c.box : 0;
+    return `<div class="top"><div><b>${C.title}</b></div>${ses.cid && ses.mode !== 'first' && ses.view === 'card' ? `<div class="float" aria-hidden="true">${C.boxIcons.map((ic, i) => `<i class="${i < box ? 'on' : ''}"></i>`).join('')}</div>` : ''}</div>`;
+  }
+  const octo = mood => R.octopus(mood);
+  const say = (text, mood) => `<div class="sayrow">${mood ? octo(mood) : ''}<div class="say">${text}</div></div>${ses.sub ? `<div class="tip">${ses.sub}</div>` : ''}`;
+  const room = (roomId, placement, cls, opts) => `<div class="room ${cls || ''}">${R.render(roomId, placement, opts || {})}</div>`;
+  const lineHtml = (t, inside, cls) => `<div class="line" dir="ltr">${esc(t).replace('___', `<span class="hole ${cls || ''}">${inside || '&nbsp;'}</span>`)}</div>`;
+  const sonarHtml = (I, show) => `<div class="sonar ${I.n > 4 ? 'many' : ''}">${show ? Array.from({ length: I.n }, () => `<span>${I.e ? picOf(I.e) : '🔸'}</span>`).join('') : '<span class="q">?</span>'}</div>`;
+  const picksHtml = (opts, ans) => `<div class="picks">${opts.map(o => `<button class="pick ${ses.done ? (o === ans ? 'yes' : o === ses.sel ? 'no' : '') : o === ses.sel ? 'sel' : ''}" data-act="pick" data-id="${esc(o)}" ${ses.done ? 'disabled' : ''}>${esc(o)}</button>`).join('')}</div>`;
+  const minisHtml = (opts, k, ans, cls, caps) => `<div class="minis ${cls || ''}">${opts.map(o => `<button class="mini ${ses.done ? (o === ans ? 'yes' : o === ses.sel ? 'no' : '') : o === ses.sel ? 'sel' : ''}" data-act="${caps ? 'none' : 'pick'}" data-id="${esc(o)}">${R.mini(o, k)}${caps || ses.done ? `<div class="cap">${esc(o)}</div>` : ''}</button>`).join('')}</div>`;
+  const foot = listen => `<div class="row">${listen ? btn('listen', '🔊 ' + T.listen, 'ghost') : ''}${ses.done ? btn('next', T.next) : btn('commit', T.commit, '', canCommit() ? '' : 'disabled')}</div>`;
+  function writeHtml() {
+    if (ses.holes) return `${esc(ses.parts[0])}${hole(0)}${esc(ses.parts[1])}${hole(1)}${esc(ses.parts[2])}`;
+    return `${esc(ses.text).replace(/ $/, '&nbsp;')}<span class="caret"></span>`;
+  }
+  const hole = i => `<span class="hole ${ses.at === i ? 'cur' : ''}" data-act="hole" data-id="${i}">${esc(ses.holes[i]) || '&nbsp;'}</span>`;
+  const CARD_SAY = I => (I.you ? T.you : I.kind === 'mean' ? (ses.mode === 'first' ? T.firstMean : T.mean) : I.kind === 'there' ? (I.typed ? T.thereType : T.there) : T[I.kind]);
+
+  const VIEWS = {
+    story: () => `<div class="center"><div class="octo">${octo(['sneaky', 'proud', 'surprised'][ses.n])}</div><div class="say big">${T.story[ses.n]}</div>${btn('story', ses.n < 2 ? T.next : T.storyBtn)}</div>`,
+    home() {
+      const D = day(), n = L.ALL.filter(c => S.cards[c]);
+      const lv = C.boxNames.map((b, i) => `<span>${C.boxIcons[i]} ${b} <b>${n.filter(c => S.cards[c].box === i + 1).length}</b></span>`).join('');
+      return `<div class="home"><h1>${C.title}</h1><div class="wreck">${R.wreck()}</div><div class="say">${D.done ? T.rest : T.home[S.sittings % T.home.length]}</div>
+        ${n.length ? `<div class="levels">${lv}</div>` : ''}
+        <div class="row">${D.done ? btn('free', T.play) : btn('go', D.sitting ? T.on : T.go, 'go')}${doneCount() ? btn('cargo', T.crates, 'ghost') : ''}</div>
+        <button class="iconbtn" data-act="parent">${T.parent}</button></div>`;
+    },
+    card() {
+      const I = ses.I, D = ses.done, mood = D ? (ses.ok ? 'surprised' : 'proud') : 'sneaky';
+      const line = say(ses.say || (ses.mode === 'retry' ? T.retry : ses.mode === 'do' ? fill(T.do, { word: en(labelDo()) }) : CARD_SAY(I)), mood);
+      let mid = '';
+      if (I.kind === 'mean') mid = `<div class="bigword">${esc(I.ans)}</div>${minisHtml(I.opts, I.k, I.ans, I.opts.length === 2 ? 'two' : '')}`;
+      else if (I.kind === 'noun') mid = `<div class="bigword">${esc(I.ans)}</div>${room(I.room, I.placement, D ? 'mid' : 'mid tap')}`;
+      else if (I.kind === 'gap') mid = `${I.you ? `<div class="octo">${octo('sneaky')}</div>` : room(I.room, I.placement, 'mid')}${lineHtml(I.t, D ? esc(I.ans) : ses.sel ? esc(ses.sel) : '', D ? 'yes' : 'cur')}${picksHtml(I.opts, I.ans)}`;
+      else if (I.kind === 'type') mid = `${room(I.room, I.placement, D ? 'mid' : 'small kbd')}${lineHtml(I.t, D ? esc(I.ans) : '', D ? 'yes' : 'shut')}<div class="beam" id="beam" dir="ltr">${beam()}</div>`;
+      else if (I.kind === 'there') mid = `${D || I.sonarFirst ? sonarHtml(I, true) : I.typed ? '' : sonarHtml(I, false)}${lineHtml(I.t, D ? esc(I.ans) : ses.sel ? esc(ses.sel) : '', D ? 'yes' : I.typed ? 'shut' : 'cur')}${I.typed ? `<div class="beam" id="beam" dir="ltr">${beam()}</div>` : picksHtml(I.opts, I.ans)}${D ? `<div class="gloss">${esc(I.he)}</div>` : ''}`;
+      else mid = `<div class="pic">${picOf(I.e, '')}</div><div class="oneword">${esc(I.en)}</div><div class="gloss">${esc(I.he)}</div><div class="beam" id="beam" dir="ltr">${beam()}</div>`;
+      const his = ses.input && D && !ses.ok ? `<div class="his" dir="ltr">${esc(ses.input.his)}</div>` : '';
+      return `${top()}<div class="scene">${line}${mid}${his}${foot(I.tapSay || D)}</div>${ses.input && !D ? keyboard(I.kind === 'there') : ''}`;
+    },
+    teach() {
+      let mid = '', head = T.see;
+      const p = ses.name;
+      if (ses.kind === 'noun') { head = `<span class="bigword">${esc(p)}</span>`; mid = `<div class="tip">${esc((R.refs[p] || R.things[p]).he)}</div>${room(ses.I.room, ses.I.placement, 'mid')}`; }
+      else if (L.isPrep(ses.cid)) {
+        if (ses.stage === 'see') { head = ses.short ? '' : T.seePair; const two = ses.short ? [p] : [p, C.pairs[p]]; mid = `${minisHtml(two, ses.k, null, ses.short ? 'one' : 'two', true)}${two.map(x => `<div class="tip">${en(x)} · ${esc(C.prepHe[x])}. ${esc(C.prepTip[x]).replace(/(on the wall|and)/, m => en(m))}</div>`).join('')}`; }
+        else { head = T.spot; mid = `<div class="minis one"><div class="mini">${R.mini(ses.spot.ans, ses.spot.k)}</div></div>${picksHtml(ses.spot.opts, ses.spot.ans)}`; }
+      } else if (ses.kind === 'there') {
+        if (ses.stage === 'see') mid = `<div class="see">${ses.three.map(x => `<div class="r t"><span class="e">${x.e ? picOf(x.e) : ''}</span><span>${clue(x)}</span></div>`).join('')}</div><div class="tip">${enIn(C.thereTip[p])}</div>`;
+        else { head = T.spot; mid = `${lineHtml(ses.spot.x.t.replace('___', 'There ___'), ses.done ? ses.spot.ans : ses.sel || '', ses.done ? 'yes' : 'cur')}${picksHtml(ses.spot.opts, ses.spot.ans)}`; }
+      } else if (ses.stage === 'see') { if (ses.three.length === 1) head = ''; mid = `<div class="see">${ses.three.map(w => `<div class="r"><span class="e">${w.e ? picOf(w.e) : ''}</span><span>${esc(w.en)}</span><span class="ar">→</span><span>${litPl(w)}</span></div>`).join('')}</div><div class="tip">${enIn(C.shapeTip[ses.shape])}</div>`; }
+      else { head = T.spot; mid = `<div class="pic">${picOf(ses.spot.x.e, '')}</div><div class="oneword">${esc(ses.spot.x.en)}</div>${picksHtml(ses.spot.opts, ses.spot.ans)}`; }
+      const f = ses.stage === 'see' ? `<div class="row">${ses.kind === 'noun' || L.isPrep(ses.cid) ? btn('listen', '🔊 ' + T.listen, 'ghost') : ''}${btn('teach', T.got)}</div>` : ses.done ? `<div class="row">${btn('teach', T.next)}</div>` : foot(false);
+      return `${top()}<div class="scene"><div class="say">${head}</div>${mid}${f}</div>`;
+    },
+    choose: () => `${top()}<div class="center"><div class="octo">${octo('sneaky')}</div><div class="say big">${T.choose}</div><div class="ways">
+      <button class="way" data-act="way" data-id="shoal"><span class="e">🐟</span>${T.shoal}<small>${T.shoalSub}</small></button>
+      <button class="way" data-act="way" data-id="sonar"><span class="e">📡</span>${T.sonar}<small>${T.sonarSub}</small></button></div></div>`,
+    hide() { const G = day().log; return `${top()}<div class="scene">${say(`${T.hideTitle}<br>${T.hideHow}`, G.hid.length ? 'surprised' : 'proud')}${room(G.room, G.placement, 'big drag')}<div class="row"><div class="float">${[0, 1].map(i => `<i class="${i < G.hid.length ? 'on' : ''}"></i>`).join('')}</div>${btn('hid', T.hideDone, '', G.hid.length < 2 ? 'disabled' : '')}</div></div>`; },
+    log() {
+      const G = day().log, D = ses.done, typing = !ses.tiles && !D, r = ses.r;
+      const ask = ses.rung === 4 && ses.i ? T.rung4b : T['rung' + ses.rung];
+      let mid;
+      if (D) mid = r.v === 'wrong' ? `<div class="line his2" dir="ltr">${esc(ses.his)}</div><div class="line" dir="ltr">${diff(ses.his, r.fix)}</div>` : `<div class="line" dir="ltr">${esc(ses.his)}</div>`;
+      else if (ses.tiles) mid = `<div class="line build" dir="ltr">${ses.placed.map(id => `<button class="tile on" data-act="untile" data-id="${id}">${esc(ses.tiles.find(t => t.id === id).x)}</button>`).join('')}</div><div class="tiles">${ses.tiles.map(t => `<button class="tile" data-act="tile" data-id="${t.id}" ${ses.placed.includes(t.id) ? 'disabled' : ''}>${esc(t.x)}</button>`).join('')}</div>`;
+      else mid = `<div class="line ${ses.holes ? '' : 'write'}" id="write" dir="ltr">${writeHtml()}</div>${ses.rung === 4 ? `<div class="gloss">${enIn(T.secondLook)}</div>` : ''}`;
+      const html = `${top()}<div class="scene">${say(ses.say || `${T.logTitle} ${ask}`, D ? (r.v === 'wrong' ? 'proud' : 'surprised') : null)}${room(G.room, G.placement, typing ? 'small kbd' : 'mid', { labels: ses.rung === 4 })}${mid}<div class="row"><span class="gloss">${fill(T.logOf, { n: ses.i + 1 })}</span>${D ? btn('next', T.next) : btn('commit', T.commit, '', logFull() ? '' : 'disabled')}</div></div>${typing ? keyboard(!ses.holes, !ses.holes) : ''}`;
+      return html;
+    },
+    crate() {
+      const n = L.ready(S).length, k = Math.max(0, ses.k);
+      return `<div class="center"><div class="say big">${ses.open ? C.crates[k] : T.crateTitle}</div><div class="crate ${ses.open ? 'pop' : ''}">${R.crate(k, ses.open)}</div>${ses.open ? `<div class="say">${n > 1 ? fill(T.doneLine, { n }) : n ? T.doneLine1 : T.doneLine0}</div>${btn('home', T.doneBtn)}` : btn('crate', T.crateOpen, 'go')}</div>`;
+    },
+    cargo: () => `<div class="center wide"><div class="say big">${T.cratesTitle}</div><div class="cargo">${C.crates.map((t, i) => { const o = i < doneCount(); return `<div class="${o ? '' : 'shut'}">${R.crate(i, o)}${o ? `<br>${esc(t)}` : ''}</div>`; }).join('')}</div>${btn('home', T.back, 'ghost')}</div>`,
+    free: () => `${top()}<div class="scene"><div class="say">${T.freeTitle}</div>${room(ses.B.room, ses.B.placement, 'big drag')}${ses.line ? `<div class="line" dir="ltr">${esc(ses.line).replace(` ${ses.f.prep} `, ` <mark>${ses.f.prep}</mark> `)}</div>` : '<div class="line" dir="ltr" style="visibility:hidden">.</div>'}<div class="row">${btn('other', T.freeOther, 'ghost')}${btn('home', T.back, 'ghost')}</div></div>`,
+    gate: () => `<div class="center"><div class="say big">${T.parent}</div><div class="say">17 × 6 = <input id="gate" class="name" style="width:110px" inputmode="numeric" autocomplete="off"></div><div class="row">${btn('gate', T.next)}${btn('home', T.back, 'ghost')}</div></div>`,
+    parent() {
+      const D = day(), have = L.ALL.filter(c => S.cards[c]), lab = c => `${en(L.nameOf(c))} (${{ mean: 'תמונה', gap: 'השלמה', type: 'כתיבה', noun: 'חפץ', word: 'רבים', shape: 'כלל רבים', there: 'There' }[L.kindOf(c)]})`;
+      const rows = [['מילות יחס', L.isPrep], ['חפצי החדר', c => L.kindOf(c) === 'noun'], ['רבים', c => L.stackOf(c) === 'shoal'], ['There is / are', c => L.kindOf(c) === 'there']].map(([n, f]) => { const a = L.ALL.filter(f), h = a.filter(c => S.cards[c]), k = h.filter(c => S.first[c]).length; return `<tr><td>${n}</td><td>${a.filter(c => S.cards[c] && S.cards[c].box >= L.READY).length} / ${a.length}</td><td>${h.length}</td><td>${k}</td></tr>`; }).join('');
+      const slips = have.filter(c => S.cards[c].miss).sort((a, b) => S.cards[b].miss - S.cards[a].miss).slice(0, 12);
+      return `<div class="parent"><h2>מצב</h2><p>ישיבות: ${S.sittings}. בישיבה הבאה מגיעים לחזרה: ${have.filter(c => L.isDue(S.cards[c], (D.sitting && !D.done ? D.sitting : S.sittings + 1))).length}. דקות בכל ישיבה: ${Object.keys(S.days).filter(d => S.days[d].sitting).sort().map(d => (S.days[d].sec / 60).toFixed(1)).join(' · ') || '-'}</p>
+        <table><tr><th></th><th>מוכנות (שונית ומעלה)</th><th>נפתחו</th><th>נכונות במבט ראשון</th></tr>${rows}</table>
+        <h2>חומקות שוב ושוב</h2><p>${slips.map(c => `${lab(c)} ×${S.cards[c].miss}${S.cards[c].miss >= L.LEECH ? ' ⚑' : ''}`).join(' · ') || 'אין'}</p><p>⚑ = ארבע החטאות או יותר. שווה להמציא לה יחד סימן לזיכרון.</p>
+        <h2>משפטים שהמשחק לא יודע לשפוט</h2><p>${S.look.slice(-12).map(x => en(x.t)).join('<br>') || 'אין'}</p>
+        <h2>משפטים אחרונים (שלב ${S.rung} מתוך 4)</h2><p>${S.journal.slice(-8).map(x => `${x.v === 'right' ? '✓' : x.v === 'wrong' ? '✗' : '?'} ${en(x.t)}`).join('<br>') || 'אין'}</p>
+        <h2>העתקת התוצאות</h2><p>להדביק ל-Claude, כדי להריץ את המודל על המספרים שלו.</p><textarea id="dump" readonly>${esc(JSON.stringify(S))}</textarea><div class="row">${btn('copy', ses.copied ? 'הועתק' : 'העתקה', 'ghost')}${btn('home', T.back)}</div></div>`;
+    },
+  };
+  const enIn = s => esc(s).replace(/[A-Za-z][A-Za-z ,]*[A-Za-z]|\b[A-Za-z]\b/g, m => en(m));
+  const labelDo = () => (L.kindOf(ses.cid) === 'shape' || L.kindOf(ses.cid) === 'word' ? ses.I.en : L.kindOf(ses.cid) === 'there' ? 'There' : L.nameOf(ses.cid));
+  function diff(his, fix) {                       // the words that changed, lit
+    const a = his.split(' '), b = fix.split(' '), dp = Array.from({ length: a.length + 1 }, () => new Array(b.length + 1).fill(0));
+    for (let i = a.length - 1; i >= 0; i--) for (let j = b.length - 1; j >= 0; j--) dp[i][j] = a[i] === b[j] ? dp[i + 1][j + 1] + 1 : Math.max(dp[i + 1][j], dp[i][j + 1]);
+    let i = 0, j = 0; const out = [];
+    while (j < b.length) { if (i < a.length && a[i] === b[j]) { out.push(esc(b[j])); i++; j++; } else if (i < a.length && dp[i + 1][j] >= dp[i][j + 1]) i++; else out.push(`<mark>${esc(b[j++])}</mark>`); }
+    return out.join(' ');
+  }
+
+  function render() {
+    shift = false;
+    $app.className = 'app v-' + ses.view; $app.innerHTML = VIEWS[ses.view]();
+    if (ses.view === 'card' && ses.I.asked) { const g = $app.querySelector(`[data-thing="${ses.I.asked}"]`); if (g) g.classList.add('asked'); }
+    if (ses.view === 'card' && ses.I.kind === 'noun') { if (ses.sel && !ses.done) mark(ses.sel); if (ses.done) mark(ses.I.ans); }
+    if (ses.view === 'teach' && ses.kind === 'noun') mark(ses.name);
+    if (ses.view === 'gate') document.getElementById('gate').focus();
+  }
+  const find = id => $app.querySelector(`.room [data-thing="${id}"], .room [data-ref="${id}"]`);
+  function mark(id) { $app.querySelectorAll('.room .picked').forEach(g => g.classList.remove('picked')); const g = find(id); if (g) g.classList.add('picked'); }
+
+  // ---------- actions ----------
+  const ACT = {
+    none() {},
+    story() { if (ses.n < 2) { ses.n++; return render(); } S.started = true; save(); ses = { view: 'home' }; render(); },
+    go: start, next: () => step(), teach: teachNext,
+    home() { ses = { view: 'home' }; render(); },
+    pick(id) { if (ses.done) return; ses.sel = id; render(); },
+    commit() {
+      if (ses.view === 'card') return commitCard();
+      if (ses.view === 'log') return commitLog();
+      if (ses.view === 'teach' && ses.sel != null) { ses.done = true; render(); }
+    },
+    listen() { Audio.speak(ses.view === 'teach' ? ses.name : ses.I.say); },
+    way(id) { day().chosen = id; save(); step(); },
+    hid() { const G = day().log; if (G.hid.length < 2) return; G.stage = 'write'; save(); startSentence(); },
+    tile(id) { ses.placed.push(Number(id)); ses.say = null; render(); }, untile(id) { ses.placed = ses.placed.filter(x => x !== Number(id)); render(); },
+    hole(id) { if (ses.done) return; ses.at = Number(id); paint(); },
+    crate() { ses.open = true; render(); }, cargo() { ses = { view: 'cargo' }; render(); },
+    free() { ses = { view: 'free', B: newBoard('cabin') }; render(); },
+    other() { const k = Object.keys(R.rooms); ses = { view: 'free', B: newBoard(k[(k.indexOf(ses.B.room) + 1) % k.length]) }; render(); },
+    parent() { ses = { view: 'gate' }; render(); },
+    gate() { if (document.getElementById('gate').value.trim() === '102') { ses = { view: 'parent' }; render(); } else ACT.home(); },
+    copy() { const t = document.getElementById('dump'); t.select(); const ok = () => { ses.copied = true; render(); }; if (navigator.clipboard) navigator.clipboard.writeText(t.value).then(ok, () => { document.execCommand('copy'); ok(); }); else { document.execCommand('copy'); ok(); } },
+  };
+  document.addEventListener('click', e => {
+    const k = e.target.closest('[data-key]'); if (k) return press(k.dataset.key);
+    if (ses.view === 'card' && ses.I.kind === 'noun' && !ses.done) { const g = e.target.closest('.room.tap [data-thing], .room.tap [data-ref]'); if (g) { ses.sel = g.dataset.thing ? nounOf(g.dataset.thing) : g.dataset.ref; ses.selId = g.dataset.thing || g.dataset.ref; mark(ses.selId); return paint(); } }
+    const b = e.target.closest('[data-act]'); if (b && !b.disabled && ACT[b.dataset.act]) ACT[b.dataset.act](b.dataset.id);
+  });
+  document.addEventListener('keydown', e => {
+    if (e.target.tagName === 'INPUT') { if (e.key === 'Enter' && ACT[ses.view]) ACT[ses.view](); return; }
+    if (e.target.tagName === 'TEXTAREA' || e.metaKey || e.ctrlKey) return;
+    if (/^[a-zA-Z .]$/.test(e.key)) { shift = /[A-Z]/.test(e.key); press(e.key.toLowerCase()); e.preventDefault(); }
+    else if (e.key === 'Backspace') press('del');
+    else if (e.key === 'Enter') { const b = document.querySelector('.shoal') || document.querySelector('[data-act="commit"]:not([disabled]), [data-act="next"], [data-act="teach"]'); if (b) b.click(); e.preventDefault(); }
+  });
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) { lastTick = Date.now(); if (ses.view === 'home') render(); } else { tick(); save(); } });
+
+  render();
+  // for test.html and for checking by hand
+  window.__game = { get S() { return S; }, set S(v) { S = v; }, get ses() { return ses; }, L, R, K, C, ACT, save, render, step, start, day, press, Audio, startCard, startTeach, today, makeItem, ctxOf, KEY,
+    reload() { S = load(); ses = { view: S.started ? 'home' : 'story', n: 0 }; render(); },
+    // the next day: every date in the save moves back
+    nextDay(n = 1) { localStorage.setItem(KEY, JSON.stringify(S).replace(/\d{4}-\d{2}-\d{2}/g, d => addDays(d, -n))); this.reload(); } };
+})();

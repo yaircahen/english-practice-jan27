@@ -1,0 +1,189 @@
+// The rules of the game, with nothing about the screen: the boxes, what comes next, marking, and the sentence checker.
+// Works in the browser (window.LOGIC) and in Node (tests/, model.js).
+(function (root) {
+  'use strict';
+  const PREPS = ['in', 'on', 'under', 'near', 'behind', 'in front of', 'between'];
+  const GAPS = { 1: 1, 2: 1, 3: 2, 4: 3 };   // sittings until a card is due again, by box
+  const TOP = 4, READY = 3, LEECH = 4;
+  const CARDS_SEC = 10.5 * 60;               // no card starts after this, so the second goes and the log always fit
+  const RETRY_MAX = 8;                       // missed cards that come round once more at the end
+
+  // ---------- the deck and the plan: what is new at each sitting ----------
+  const both = ps => [...ps.map(p => `mean:${p}`), ...ps.map(p => `gap:${p}`)];
+  const ids = (k, a) => a.map(x => `${k}:${x}`);
+  const PLAN = {
+    1: [...ids('noun', ['bed', 'box', 'shelf', 'ball', 'pillow', 'clock']), ...both(['in', 'on']), ...both(['under', 'near']),
+      ...ids('word', ['bag', 'dress', 'table', 'box', 'home', 'dish', 'month']), ...ids('shape', ['s', 'es']), ...ids('there', ['a', 'some', 'an', 'manyS'])],
+    2: [...both(['behind', 'in front of']), ...both(['between']), ...ids('noun', ['wall', 'mat', 'book', 'sock', 'car', 'toy']),
+      ...ids('word', ['story', 'monkey', 'baby', 'potato', 'tomato']), ...ids('shape', ['ies', 'ys', 'oes']), ...ids('there', ['one', 'noS'])],
+    3: [...ids('type', ['in', 'on', 'under', 'near']), ...ids('word', ['wife', 'shelf']), 'shape:ves', ...ids('word', ['foot', 'mouse', 'child'])],
+    4: [...ids('type', ['behind', 'in front of', 'between']), ...ids('word', ['man', 'woman', 'tooth', 'goose']), ...ids('there', ['same1', 'sameMany'])],
+    5: ids('word', ['sheep', 'deer', 'fish']),
+  };
+  const ALL = Object.values(PLAN).flat();
+  const kindOf = cid => cid.slice(0, cid.indexOf(':'));
+  const nameOf = cid => cid.slice(cid.indexOf(':') + 1);
+  const STACK = { mean: 'cabin', gap: 'cabin', type: 'cabin', noun: 'cabin', word: 'shoal', shape: 'shoal', there: 'sonar' };
+  const stackOf = cid => STACK[kindOf(cid)];
+  const isPrep = cid => ['mean', 'gap', 'type'].includes(kindOf(cid));
+
+  // ---------- the save ----------
+  const fresh = () => ({ version: 1, started: false, sittings: 0, cards: {}, taught: {}, first: {}, rung: 1, journal: [], look: [], days: {} });
+  const freshDay = () => ({ sitting: null, sec: 0, done: false, pending: null, chosen: null, misses: [], retried: [], log: null });
+
+  // ---------- the boxes ----------
+  const isDue = (c, sitting) => sitting - c.last >= GAPS[c.box];
+  function firstLook(S, D, cid, ok, date) {
+    S.first[cid] = ok;
+    S.cards[cid] = { box: ok ? 2 : 1, last: D.sitting, up: date, miss: 0, seen: (S.cards[cid] || {}).seen || [] };
+    D.pending = ok ? null : cid;                     // a first look that was not right is taught straight away
+  }
+  function settle(S, D, cid, ok, date) {
+    const c = S.cards[cid], from = c.box;
+    if (ok) { if (c.up !== date) { c.box = Math.min(TOP, c.box + 1); c.up = date; } }
+    else { c.box = Math.max(1, c.box - 1); c.miss++; if (!D.misses.includes(cid)) D.misses.push(cid); }
+    c.last = D.sitting;
+    return { from, to: c.box };
+  }
+  const ready = S => ALL.filter(cid => S.cards[cid] && S.cards[cid].box >= READY);
+  const leeches = S => ALL.filter(cid => S.cards[cid] && S.cards[cid].miss >= LEECH);
+
+  // ---------- what comes next ----------
+  const newCards = (S, D) => Object.keys(PLAN).filter(n => n <= D.sitting).flatMap(n => PLAN[n]).filter(cid => !S.cards[cid]);
+  function dueCards(S, D) {
+    const order = cid => ALL.indexOf(cid) * 7919 % 71 + D.sitting * 13 % 71;   // mixed, and the same after a reload
+    const prepFirst = cid => (isPrep(cid) ? 0 : 1);
+    return Object.keys(S.cards).filter(cid => isDue(S.cards[cid], D.sitting))
+      .sort((a, b) => prepFirst(a) - prepFirst(b) || S.cards[b].box - S.cards[a].box || order(a) % 71 - order(b) % 71);
+  }
+  // Worked out from the save each time, so a reload in the middle carries on.
+  // -> { kind:'card', cid, mode:'first'|'due'|'retry' } | { kind:'teach', cid } | { kind:'choose' } | { kind:'log' } | { kind:'done' }
+  function next(S, D) {
+    if (D.done) return { kind: 'done' };
+    if (D.pending) return { kind: 'teach', cid: D.pending };
+    if (D.sec < CARDS_SEC) {
+      const fr = newCards(S, D), due = dueCards(S, D), cab = x => stackOf(x) === 'cabin';
+      const a = fr.find(cab); if (a) return { kind: 'card', cid: a, mode: 'first' };
+      const b = due.find(cab); if (b) return { kind: 'card', cid: b, mode: 'due' };
+      if (fr.length || due.length) {
+        const stacks = new Set([...fr, ...due].map(stackOf));
+        if (!D.chosen && stacks.size > 1) return { kind: 'choose' };
+        const mine = x => stackOf(x) === D.chosen;
+        // a card that has waited too long goes first, so nothing starves behind the new ones
+        const late = due.map(x => [D.sitting - S.cards[x].last - GAPS[S.cards[x].box], x]).filter(x => x[0] > 0).sort((p, q) => q[0] - p[0]);
+        if (late.length) return { kind: 'card', cid: late[0][1], mode: 'due' };
+        // the chosen stack opens; after its new cards the two stacks mix
+        const c = fr.find(mine) || fr[0]; if (c) return { kind: 'card', cid: c, mode: 'first' };
+        return { kind: 'card', cid: due[0], mode: 'due' };
+      }
+    }
+    if (D.retried.length < RETRY_MAX) { const r = D.misses.find(x => !D.retried.includes(x)); if (r) return { kind: 'card', cid: r, mode: 'retry' }; }
+    if (!D.log || D.log.res.length < 2) return { kind: 'log' };
+    return { kind: 'done' };
+  }
+
+  // ---------- marking one word ----------
+  const norm = s => s.replace(/\s+/g, ' ').trim();
+  // strict: one wrong letter is a miss. Capitals count only where a sentence opens.
+  const same = (his, target, caps) => (caps ? norm(his) === target : norm(his).toLowerCase() === target.toLowerCase());
+  // which letters of the target he got: the longest run of letters, in order, that his answer shares with it
+  function litMask(typed, target) {
+    const n = typed.length, m = target.length, dp = Array.from({ length: n + 1 }, () => new Array(m + 1).fill(0));
+    for (let i = n - 1; i >= 0; i--) for (let j = m - 1; j >= 0; j--) dp[i][j] = typed[i] === target[j] ? dp[i + 1][j + 1] + 1 : Math.max(dp[i + 1][j], dp[i][j + 1]);
+    const lit = new Array(m).fill(false); let i = 0, j = 0;
+    while (i < n && j < m) { if (typed[i] === target[j]) { lit[j] = true; i++; j++; } else if (dp[i + 1][j] >= dp[i][j + 1]) i++; else j++; }
+    return lit;
+  }
+  // the letters of a plural that are not simply carried over from the singular
+  function changed(en, pl) { let k = 0; while (k < en.length && en[k] === pl[k]) k++; let e = 0; while (e < en.length - k && en[en.length - 1 - e] === pl[pl.length - 1 - e]) e++; if (pl.length > en.length && k === en.length) e = 0; return [...pl].map((_, i) => i >= k && i < pl.length - e); }
+
+  // ---------- a room, as facts ----------
+  // rooms.js says, for each slot, the one best answer and everything else that is also true there.
+  function factsOf(R, roomId, placement) {
+    const room = R.rooms[roomId], out = [];
+    placement.forEach(({ thing, slot }) => {
+      const s = room.slots.find(x => x.id === slot), t = R.things[thing];
+      out.push({ word: t.word, noun: t.noun, plural: !!t.plural, n: t.n || 1, prep: s.prep, refs: [].concat(s.ref), best: true });
+      (s.also || []).forEach(a => out.push({ word: t.word, noun: t.noun, plural: !!t.plural, n: t.n || 1, prep: a.prep, refs: [].concat(a.ref), best: false }));
+    });
+    return out;
+  }
+  const refText = refs => refs.map(r => `the ${r}`).join(' and ');
+  const art = w => (/^[aeiou]/.test(w) ? 'an' : 'a');
+  function sentence(f, frame) {
+    const end = `${f.prep} ${refText(f.refs)}.`;
+    return frame === 'there' ? `There ${f.plural ? 'are some' : `is ${art(f.word)}`} ${f.word} ${end}` : `The ${f.word} ${f.plural ? 'are' : 'is'} ${end}`;
+  }
+
+  // ---------- the sentence checker (rung 4) ----------
+  const NUM = { one: 1, two: 2, three: 3, four: 4, five: 5, six: 6 };
+  const BASE = ['the', 'there', 'is', 'are', 'a', 'an', 'some', 'many', 'and', 'in', 'on', 'under', 'near', 'behind', 'front', 'of', 'between', ...Object.keys(NUM)];
+  function dist(a, b) {                        // edit distance, a swap of neighbours counts as one
+    const d = Array.from({ length: a.length + 1 }, (_, i) => [i, ...new Array(b.length).fill(0)]);
+    for (let j = 1; j <= b.length; j++) d[0][j] = j;
+    for (let i = 1; i <= a.length; i++) for (let j = 1; j <= b.length; j++) {
+      d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+      if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) d[i][j] = Math.min(d[i][j], d[i - 2][j - 2] + 1);
+    }
+    return d[a.length][b.length];
+  }
+  // -> { v:'right' } | { v:'wrong', why, fix } | { v:'unsure' }. What it cannot judge is never a miss.
+  // ctx = { facts, refs:[words of the furniture in the room], words:[every noun the game knows] }
+  function check(text, ctx) {
+    const raw = norm(text), unsure = { v: 'unsure' };
+    if (!raw) return unsure;
+    const body = raw.replace(/\s*\.$/, ''), low = body.toLowerCase();
+    if (/[^a-z ]/.test(low)) return unsure;
+    const lex = [...new Set([...BASE, ...ctx.words])];
+    const toks = low.split(' '), fixed = toks.slice(); let bad = false;
+    for (let i = 0; i < toks.length; i++) {
+      if (lex.includes(toks[i])) continue;
+      if (toks[i] === 'infront') { fixed[i] = 'in front'; bad = true; continue; }
+      // a slip of the pen on a word we know; short words get less room
+      const near = lex.map(w => [dist(toks[i], w), w]).filter(([d, w]) => d <= (w.length >= 6 ? 2 : 1) && w.length >= 3).sort((x, y) => x[0] - y[0]);
+      if (!near.length || (near[1] && near[1][0] === near[0][0])) return unsure;
+      fixed[i] = near[0][1]; bad = true;
+    }
+    const P = '(in front of|in|on|under|near|behind|between)', line = fixed.join(' ');
+    const REF = '(?:(the|a|an) )?([a-z]+)(?: and (?:(the|a|an) )?([a-z]+))?';
+    let m, q = null, word, be, prep, r1, r2, there = false, okArt = true;
+    if ((m = new RegExp(`^(?:(the) )?([a-z]+) (is|are) ${P} ${REF}$`).exec(line)) && m[2] !== 'there') { [, q, word, be, prep, , r1, , r2] = m; okArt = !!q && m[5] === 'the' && (!m[7] || m[7] === 'the'); }
+    else if ((m = new RegExp(`^there (is|are) (?:(the|a|an|some|many|one|two|three|four|five|six) )?([a-z]+) ${P} ${REF}$`).exec(line))) { [, be, q, word, prep, , r1, , r2] = m; there = true; okArt = m[5] === 'the' && (!m[7] || m[7] === 'the'); }
+    else return unsure;
+    const mine = ctx.facts.filter(f => f.word === word);
+    if (!mine.length) return unsure;                                   // furniture, or a thing that is not here
+    const f0 = mine[0], refs = [r1, r2].filter(Boolean);
+    if (refs.some(r => !ctx.refs.includes(r))) return unsure;          // two loose things: only the parent can judge
+    if ((prep === 'between') !== (refs.length === 2) || (r1 === r2 && refs.length === 2)) return unsure;
+    const at = f => f.prep === prep && f.refs.length === refs.length && refs.every(r => f.refs.includes(r));
+    const hit = mine.find(at);
+    if (!hit) {                                                        // "wrong place" only when the picture plainly says so
+      const own = mine.some(f => f.best && refs.length === 1 && f.refs.includes(r1));
+      const plain = own || ['in', 'on', 'under'].includes(prep);
+      if (bad || prep === 'near' || !plain || r1 === 'mat' || (r1 === 'wall' && prep !== 'on')) return unsure;
+      if (ctx.facts.some(f => f.noun && f.noun === f0.noun && f.word !== word && at(f))) return unsure;   // the sock, or the socks?
+    }
+    const f = hit ? Object.assign({}, hit, { refs }) : mine.find(x => x.best);
+    let fix = sentence(f, there ? 'there' : 'the');
+    if (there && f0.plural && q && NUM[q] === f0.n) fix = fix.replace('some', q);
+    if (there && f0.plural && q === 'many' && f0.n > 2) fix = fix.replace('some', 'many');
+    if (there && !f0.plural && q === 'one') fix = fix.replace(/is an? /, 'is one ');
+    if (there && f0.plural && !q) fix = fix.replace('some ', '');
+    const wrong = why => ({ v: 'wrong', why, fix });
+    if (!hit) return wrong('place');
+    if (bad) return wrong('spell');
+    if (be !== (f0.plural ? 'are' : 'is')) return wrong('be');
+    if (there) {
+      if (q === 'the') return unsure;
+      if (f0.plural ? ['a', 'an', 'one'].includes(q) || (q in NUM && NUM[q] !== f0.n) || (q === 'many' && f0.n < 3) : !['one', art(word)].includes(q)) return wrong(f0.plural && (q in NUM || q === 'many') ? 'number' : 'art');
+    }
+    if (!okArt) return wrong('art');
+    if (!/^[A-Z]/.test(raw)) return wrong('cap');
+    if (!/\.$/.test(raw)) return wrong('stop');
+    if (/[A-Z]/.test(raw.slice(1))) return wrong('cap');
+    return { v: 'right' };
+  }
+
+  const X = { PREPS, GAPS, TOP, READY, LEECH, CARDS_SEC, RETRY_MAX, PLAN, ALL, kindOf, nameOf, stackOf, isPrep, fresh, freshDay, isDue, firstLook, settle, ready, leeches, newCards, dueCards, next, norm, same, litMask, changed, factsOf, refText, art, sentence, check, dist };
+  if (typeof module !== 'undefined') module.exports = X; else root.LOGIC = X;
+})(typeof window !== 'undefined' ? window : globalThis);
