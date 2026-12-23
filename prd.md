@@ -18,9 +18,9 @@ is already on: a cargo ship has spilled its load on the seabed. One sitting a da
 13 minutes, with typed answers where the test asks for a written word. Four printed papers in
 the teacher's shape are separate sittings with a parent.
 
-**The plan is built for Sunday 3 Jan**, the day the dictation sheet marks as a test (§10, Q1).
-It needs the first sitting on **Friday 25 Dec**. With eight or nine sittings, about nine cards
-in ten are ready; with six, about six in ten (§5).
+**The test is on Sunday 3 Jan.** The plan needs the first sitting on **Friday 25 Dec**. With all
+nine sittings, about nine cards in ten are ready; with eight, about 85 in 100; with six, about
+six in ten (§5).
 
 ## 1. The test
 
@@ -33,8 +33,9 @@ From the teacher's example. No points are printed on it.
 | T3 | Prepositions of place, with a picture of a room | 8 | Writes one of seven, which are printed in the instruction: in, on, under, between, behind, in front of, near |
 | T4 | Sentences about the same picture | 5 | Writes five whole sentences, with no word bank |
 
-The page looks cut from a longer one: T2 is lettered "D" and the others have no letter. There
-may be sections we have not seen (§10, Q2).
+These four are the whole test (owner, 23 Dec). The level to aim for is fifth-grade ESL, so
+other words and sentences of that level are fair game, above all the plurals that follow a rule
+(`y → ies`, `f → ves` and the like).
 
 **What the filled-in example shows.** T2 is complete, the plurals table has faint pencil in
 it, and T3 and T4 are empty. All of it was done with a parent's support (owner, 23 Dec). So
@@ -128,7 +129,8 @@ Three lessons from the last two rounds shape this plan:
 | The room's nouns | 12 | The word, heard and seen | Taps that thing in the room |
 
 - **The shape cards are the guard** against twenty words learned and a twenty-first on the
-  test. A shape card is never the same word twice running.
+  test. A shape card is never the same word twice running. Its words, and the unpractised words
+  on paper, are fifth-grade ESL words; every rule has its own stock of them.
 - **The eight *There* patterns:** `a` + one · `an` + one · a number · `some` · a plural
   with an `s` and no small word · a plural with no `s` · an unchanged word, many · an
   unchanged word after `a`. Four take *is* and four take *are*.
@@ -348,7 +350,6 @@ About the cargo and the words, never about him. The words are "she", as in the e
 | Risk | What we do |
 |---|---|
 | The first sitting slips past 25 Dec | M1 is only the sitting. Everything else waits. |
-| The real test has sections we have not seen | Ask the teacher now (Q2). A new stack costs about half a day. |
 | The real test is weighted differently | No points are known. Plurals get the most cards because they have the most items and the most to learn. |
 | Typing is slow, and sittings run long | The 14-minute cap; due cards carry over. Watch the first two sittings. |
 | Typed plurals do not carry to handwriting | Four papers, half their plural words unpractised |
@@ -358,14 +359,14 @@ About the cargo and the words, never about him. The words are "she", as in the e
 ## 10. Open questions
 
 Each recommendation stands unless the owner says otherwise. Decided on 23 Dec and moved into
-the text: the game stays in the deep sea (§6.1).
+the text: the game stays in the deep sea (§6.1); the test is on 3 Jan (Q1); it has no other
+sections (Q2); the words are fifth-grade ESL (Q6).
+
+**Hoped for, not promised:** play on Saturdays and on 25 Dec (Q7). The 9-in-10 goal of §2 needs
+all nine sittings; eight is the fallback, at about 85 in 100.
 
 | # | Question | Recommendation |
 |---|---|---|
-| Q1 | Is the test on Sun 3 Jan? "Two weeks" from today is 6 Jan. | Plan for 3 Jan. A later date only adds sittings. |
-| Q2 | Are there other sections, and how many points is each? | Ask the teacher this week. |
 | Q3 | The dictation game holds lists 1 and 2 only, and both dictations are done. List 3 is due Sun 10 Jan. | Nothing to play there until it is built. Build list 3 by 3 Jan, so its screen work starts the day after the test, with paper from 7 Jan. |
 | Q5 | Does the teacher accept T4 sentences in the frame of T3? | Assume yes. P2 will show how he writes them. |
-| Q6 | Which words that go their own way has the class learned beyond the example's? | The owner checks his notebook. Until then: man, tooth, fish, tomato. |
-| Q7 | Does he play on Saturdays and on 25 Dec? | The plan needs eight of the nine days. |
 | Q8 | Is 13 minutes alone right, after six-minute dives? | Yes for two weeks. If the first two sittings say otherwise, the log moves to a second short sitting. |
