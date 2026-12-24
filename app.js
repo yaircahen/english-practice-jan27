@@ -383,7 +383,7 @@
       return `<div class="home"><h1>${C.title}</h1><div class="wreck">${R.wreck()}</div><div class="say">${D.done && D.opened !== false ? T.rest : T.home[S.sittings % T.home.length]}</div>
         ${n.length ? `<div class="gloss">${T.levels}</div><div class="levels">${lv}</div>` : ''}
         <div class="row">${D.done && D.opened !== false ? btn('free', T.play) : btn('go', D.sitting ? T.on : T.go, 'go')}${doneCount() ? btn('cargo', T.crates, 'ghost') : ''}</div>
-        <button class="iconbtn" data-act="parent">${T.parent}</button></div>`;
+        <span class="secret" aria-hidden="true">⚓\uFE0E</span></div>`;
     },
     card() {
       const I = ses.I, D = ses.done, mood = D ? (ses.ok ? 'surprised' : 'proud') : 'sneaky';
@@ -435,7 +435,6 @@
     },
     cargo: () => `<div class="center wide"><div class="say big">${T.cratesTitle}</div><div class="cargo">${C.crates.map((t, i) => { const o = i < doneCount(); return `<div class="${o ? '' : 'shut'}">${R.crate(i, o)}${o ? `<br>${esc(t)}` : ''}</div>`; }).join('')}</div>${btn('home', T.back, 'ghost')}</div>`,
     free: () => `${top()}<div class="scene"><div class="say">${T.freeTitle}</div>${room(ses.B.room, ses.B.placement, 'big drag')}${ses.line ? `<div class="line" dir="ltr">${esc(ses.line).replace(` ${ses.f.prep} `, ` <mark>${ses.f.prep}</mark> `)}</div>` : '<div class="line" dir="ltr" style="visibility:hidden">.</div>'}<div class="row">${btn('other', T.freeOther, 'ghost')}${btn('home', T.back, 'ghost')}</div></div>`,
-    gate: () => `<div class="center"><div class="say big">${T.parent}</div><div class="say">${ses.a} × ${ses.b} = <input id="gate" class="name" style="width:110px" inputmode="numeric" autocomplete="off"></div><div class="row">${btn('gate', T.next)}${btn('home', T.back, 'ghost')}</div></div>`,
     parent() {
       const D = day(), have = L.ALL.filter(c => S.cards[c]), lab = c => `${en(L.nameOf(c))} (${{ mean: 'תמונה', gap: 'השלמה', type: 'כתיבה', noun: 'חפץ', word: 'רבים', shape: 'כלל רבים', there: 'There' }[L.kindOf(c)]})`;
       const rows = [['מילות יחס', L.isPrep], ['חפצי החדר', c => L.kindOf(c) === 'noun'], ['רבים', c => L.stackOf(c) === 'shoal'], ['There is / are', c => L.kindOf(c) === 'there']].map(([n, f]) => { const a = L.ALL.filter(f), h = a.filter(c => S.cards[c]), k = h.filter(c => S.first[c]).length; return `<tr><td>${n}</td><td>${a.filter(c => S.cards[c] && S.cards[c].box >= L.READY).length} / ${a.length}</td><td>${h.length}</td><td>${k}</td></tr>`; }).join('');
@@ -467,7 +466,6 @@
     if (ses.view === 'card' && ses.I.kind === 'noun') { if (ses.sel && !ses.done) mark(ses.sel); if (ses.done) mark(ses.I.ans); }
     if (ses.view === 'teach' && ses.kind === 'noun') mark(ses.name);
     { const B = board(), svg = B && $app.querySelector('.room.drag svg'); if (svg) { const things = B.placement.map(p => p.thing).filter(t => ses.view === 'free' || B.hid.length < 2 || B.hid.includes(t)), spots = new Set(things.flatMap(t => freeSlots(B, t))), o = document.createElementNS('http://www.w3.org/2000/svg', 'g'); o.setAttribute('class', 'rest'); o.setAttribute('pointer-events', 'none'); o.innerHTML = [...spots].map(s => `<circle cx="${s.x}" cy="${s.y - 22}" r="11" fill="rgba(255,217,138,.12)" stroke="#ffd98a" stroke-opacity=".9" stroke-width="2.5" stroke-dasharray="5 5"/>`).join(''); svg.appendChild(o); } }
-    if (ses.view === 'gate') document.getElementById('gate').focus();
   }
   const find = id => $app.querySelector(`.room [data-thing="${id}"], .room [data-ref="${id}"]`);
   function mark(id) { $app.querySelectorAll('.room .picked').forEach(g => g.classList.remove('picked')); const g = find(id); if (g) g.classList.add('picked'); }
@@ -494,8 +492,6 @@
     crate() { ses.open = true; day().opened = true; save(); render(); }, cargo() { ses = { view: 'cargo' }; render(); },
     free() { ses = { view: 'free', B: newBoard('cabin') }; render(); },
     other() { const k = Object.keys(R.rooms); ses = { view: 'free', B: newBoard(k[(k.indexOf(ses.B.room) + 1) % k.length]) }; render(); },
-    parent() { const r = () => 13 + Math.floor(Math.random() * 7); ses = { view: 'gate', a: r(), b: r() }; render(); },
-    gate() { if (document.getElementById('gate').value.trim() === String(ses.a * ses.b)) { ses = { view: 'parent' }; render(); } else ACT.home(); },
     copy() { const t = document.getElementById('dump'); t.select(); const ok = () => { ses.copied = true; render(); }; if (navigator.clipboard) navigator.clipboard.writeText(t.value).then(ok, () => { document.execCommand('copy'); ok(); }); else { document.execCommand('copy'); ok(); } },
   };
   document.addEventListener('click', e => {
@@ -503,8 +499,16 @@
     if (ses.view === 'card' && ses.I.kind === 'noun' && !ses.done) { const g = e.target.closest('.room.tap [data-thing], .room.tap [data-ref]'); if (g) { ses.sel = g.dataset.thing ? nounOf(g.dataset.thing) : g.dataset.ref; ses.selId = g.dataset.thing || g.dataset.ref; mark(ses.selId); return paint(); } }
     const b = e.target.closest('[data-act]'); if (b && !b.disabled && ACT[b.dataset.act] && !tooSoon(b.dataset.act)) ACT[b.dataset.act](b.dataset.id);
   });
+  // the parent's screen: a long hold on the anchor at the foot of the home screen
+  let hold = 0;
+  const letGo = () => clearTimeout(hold);
+  document.addEventListener('pointerdown', e => {
+    letGo();
+    if (e.target.closest('.secret')) hold = setTimeout(() => { if (ses.view === 'home') { ses = { view: 'parent' }; render(); } }, 2000);
+  });
+  document.addEventListener('pointerup', letGo); document.addEventListener('pointercancel', letGo);
+  document.addEventListener('contextmenu', e => { if (e.target.closest('.secret')) e.preventDefault(); });
   document.addEventListener('keydown', e => {
-    if (e.target.tagName === 'INPUT') { if (e.key === 'Enter' && ACT[ses.view]) ACT[ses.view](); return; }
     if (e.target.tagName === 'TEXTAREA' || e.metaKey || e.ctrlKey || (e.repeat && e.key === 'Enter')) return;
     if (/^[a-zA-Z .]$/.test(e.key)) { shift = /[A-Z]/.test(e.key); press(e.key.toLowerCase()); e.preventDefault(); }
     else if (e.key === 'Backspace') press('del');

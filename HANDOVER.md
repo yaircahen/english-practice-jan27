@@ -13,6 +13,7 @@ what those do not. **This repo is public: nothing from the child's results, answ
 
 ## Changing it while it is in use
 
+- The parent's screen has no link: hold the small anchor at the bottom of the home screen for two seconds.
 - His progress is one `localStorage` save on the iPad's icon, with no reset button. "Copy results"
   on the parent's screen copies the whole save, so it is also the only backup; there is no button to put it back. **Do not change** the
   key `hey1-cargo-v1`, `version: 1`, the card ids, or the site's address: any of them loses it.
