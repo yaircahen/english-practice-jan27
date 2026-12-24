@@ -15,6 +15,7 @@ rules for working on it.
 | `test.html` | Sample saves, for local addresses only |
 | `tests/` | `node --test tests/*.test.js` |
 | `print/` | Two printable papers for the parent. Not part of the game |
+| `HANDOVER.md` | Where things stand, and how to change the game while it is in use |
 
 ## Publish (the owner, by hand)
 

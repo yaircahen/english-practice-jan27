@@ -1,0 +1,36 @@
+# Handover, 24 Dec 2026
+
+For whoever picks this up next. The design is in `prd.md` and the working rules in `CLAUDE.md`; this file holds only
+what those do not. **This repo is public: nothing from the child's results, answers or saves goes in it.**
+
+## Where it stands
+
+- Live at https://yaircahen.github.io/english-practice-jan27/, from `main`, root. **A push to `main` is a release**, so
+  it waits for the owner's go-ahead.
+- First sitting 25 Dec, print papers 1 and 2 Jan, test 3 Jan.
+- Checked on the live site on 24 Dec: every file matches the repo, and one scripted sitting ran without errors.
+- Not tested by us: a real iPad (voice, touch, keyboard, the home-screen icon). The owner checks it.
+
+## Changing it while it is in use
+
+- His progress is one `localStorage` save on the iPad's icon, with no reset button. "Copy results"
+  on the parent's screen copies the whole save, so it is also the only backup; there is no button to put it back. **Do not change** the
+  key `hey1-cargo-v1`, `version: 1`, the card ids, or the site's address: any of them loses it.
+- Take a card or a word away only with a plan for saves that already hold it.
+- Run the tests, bump every `?v=` in `index.html`, then release between sittings, not during one.
+- `test.html` overwrites the save, so it works on local addresses only. Keep that.
+
+## What comes next
+
+1. After about three sittings the owner pastes "copy results" from the parent's screen into the chat.
+2. Put the real rates by box into `P` in `tests/logic.test.js`, the first-look rate into the `play` calls, and the
+   seconds per card into `SEC`. Keep the real numbers out of commits.
+3. Compare with the prediction in `prd.md` §4.5. If time is the limit, the place words stay first.
+
+## Decided; not worth reopening without new evidence
+
+- Three taps an answer (choose, commit, go on): the commit protects him from a stray tap.
+- "Near" is never a miss where it is true; the closer word is shown beside it.
+- No time held back for plurals and There is / are: tried, and it cost the place words more than it gave.
+- Nothing is read as "behind the bed": in the picture it looked like "on".
+- `model.py` is gone; the tests simulate with the game's real rules.
