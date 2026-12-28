@@ -85,14 +85,34 @@ test('his own case: three short sittings, then five long ones. Place words hold 
 test('one rest halfway, only while cards wait', () => {
   const S = L.fresh(), D = sit(S, 1); D.sec = L.HALF_SEC; A.equal(L.next(S, D).kind, 'break'); D.half = true; A.equal(L.next(S, D).kind, 'card');
   D.half = false; D.sec = L.CARDS_SEC; A.equal(L.next(S, D).kind, 'log');
+  D.sec = L.CARDS_SEC - 5; A.equal(L.next(S, D).kind, 'card', 'no rest just before the end');
 });
-test('the net: ten right answers bring up a find, none twice, and the next one is kept in the save', () => {
+test('the net: twelve right answers bring up a find, none twice, and the next one is kept in the save', () => {
   let S = L.fresh(); const ids = ['a', 'b', 'c'], got = [];
   for (let i = 1; i <= 40; i++) { const x = L.light(S, ids, () => .5); if (x) got.push([i, x]); const n = S.nextFind; S = JSON.parse(JSON.stringify(S)); A.equal(L.nextFind(S, ids, () => .9), n); }
-  A.deepEqual(got.map(x => x[0]), [10, 20, 30]); A.deepEqual(got.map(x => x[1]).sort(), ids); A.deepEqual(S.show, S.finds); A.equal(S.net, 0);
+  A.deepEqual(got.map(x => x[0]), [12, 24, 36]); A.deepEqual(got.map(x => x[1]).sort(), ids); A.deepEqual(S.show, S.finds); A.equal(S.net, 0);
+});
+test('a find that spells the answer of a waiting card lets the others go first', () => {
+  const S = L.fresh(), hides = id => L.waiting(S, 3, 'word:' + id);
+  A.ok(hides('goose')); S.cards['word:goose'] = { box: 1, last: 3 }; A.ok(!hides('goose')); S.cards['word:goose'].last = 2; A.ok(hides('goose')); A.ok(!hides('witch'));
+  for (let i = 0; i < 20; i++) { S.nextFind = 'goose'; A.equal(L.nextFind(S, ['goose', 'witch'], Math.random, hides), 'witch'); }
+  S.finds = ['witch']; A.equal(L.nextFind(S, ['goose', 'witch'], Math.random, hides), 'goose');
+});
+test('once the log is open no card comes back, even in a sitting begun under the old limit', () => {
+  const S = L.fresh(), D = sit(S, 3); D.sec = 646; D.log = { res: [1, 1] }; A.equal(L.next(S, D).kind, 'done');
 });
 test('a miss leaves the net alone', () => {
   const S = L.fresh(); L.light(S, ['a'], () => 0); L.firstLook(S, sit(S, 1), 'gap:in', false, 'a'); L.settle(S, sit(S, 2), 'gap:in', false, 'b'); A.equal(S.net, 1);
+});
+test('his cabin: a word from the octopus first, the visit and the sentences last, and never past 40 minutes', () => {
+  const S = L.fresh(), D = sit(S, 4), end = { log: { res: [1, 1] }, sec: L.CARDS_SEC, half: true }; S.finds = ['a']; S.cabin = { room: 'cabin', at: { cabin: [] }, since: 3 };
+  A.equal(L.next(S, D).kind, 'card', 'an empty cabin has nothing to move');
+  S.cabin.at.cabin.push({ thing: 'a', slot: 's' }); A.equal(L.next(S, D).kind, 'moved');
+  D.moved = { done: false }; A.equal(L.next(S, D).kind, 'moved'); D.moved.done = true; A.equal(L.next(S, D).kind, 'card');
+  Object.assign(D, end); A.equal(L.next(S, D).kind, 'cabin'); D.visit = true; A.equal(L.next(S, D).kind, 'mine');
+  D.mine = { hid: ['a', 'b', 'c'], res: [1, 0] }; A.equal(L.next(S, D).kind, 'mine');
+  D.sec = L.LAST_SEC; A.equal(L.next(S, D).kind, 'done'); D.sec = 0; D.sec = L.CARDS_SEC; D.mine.over = true; A.equal(L.next(S, D).kind, 'done');
+  A.equal(L.next(Object.assign(S, { cabin: { room: 'cabin', at: { cabin: [1] }, since: 4 } }), sit(S, 4)).kind, 'card', 'not on the day he moved in');
 });
 test('a save from before the net carries on', () => {
   const { S } = play(3, .3, P, 5); ['mute', 'net', 'finds', 'nextFind', 'show'].forEach(k => delete S[k]); Object.values(S.cards).forEach(c => { c.last = 3; });

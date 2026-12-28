@@ -40,6 +40,7 @@ goes. He finds where things are, reports them, and hides things himself.
 | *There is / are* | The sonar: one, or many? |
 | Sentences | The ship's log |
 | The four boxes | How high a thing has floated: seabed, cave, reef, surface. Reef is ready |
+| The finds | His own cabin on the ship: he places them, colours the walls, writes where they are |
 | End of a sitting | One crate opens, nine in all |
 
 Jokes land on the octopus and the words. Nothing runs out and nothing chases.
@@ -79,10 +80,11 @@ Jokes land on the octopus and the words. Nothing runs out and nothing chases.
 
 ### 4.3 A sitting
 
-New preposition and noun cards, those that are due, then the shoal and the sonar (he picks which leads), the second
-goes, the log, a crate. A card that has waited past its turn goes ahead of new ones. No card starts after 28
-minutes, so the whole sitting fits in 45; what is left opens the next one. If cards still wait at 14 minutes, a rest comes
-first. When the cards run out it ends sooner: repeating them the same day moves nothing. One sitting a day.
+If his cabin has things in it, the octopus has moved one overnight and he finds the word for where it is. Then new preposition
+and noun cards, those that are due, then the shoal and the sonar (he picks which leads), the second
+goes, the log, his cabin, a crate. A card that has waited past its turn goes ahead of new ones. No card starts after 28
+minutes, so the whole sitting fits in 45; what is left opens the next one. If cards still wait at 14 minutes, a rest in
+his cabin comes first. When the cards run out it ends sooner: repeating them the same day moves nothing. One sitting a day.
 
 | Sitting | New |
 |---|---|
@@ -96,8 +98,9 @@ Boxes count sittings, not dates, so a missed day breaks nothing.
 
 ### 4.3a What a right answer sets off
 
+- A find never spells the plural of a card still waiting, while there is another; at the rest such a word is not shown or said.
 - **At once:** a sound, and the thing asked about moves. A card that floats up shows it. The next tap never waits.
-- **The net:** each right answer lights one lamp. Ten bring up a find: one of 24, his own plural words in diving helmets.
+- **The net:** each right answer, but not the one that ends a lesson, lights one lamp. Twelve bring up a find: one of 24, his own plural words in diving helmets.
   That a find comes is certain, which one is a surprise, and none comes twice. The count carries over to the next sitting.
 - **A miss** has no sound and takes nothing away. No streaks, points or countdowns: a broken streak punishes a miss.
 - The bell turns the sounds off. The English voice stays.
@@ -115,6 +118,13 @@ with *There is/are*. One rung up after two right sentences, at most once a day.
 | 4 | The room with names on its things; he types two whole sentences of his own |
 
 The checker answers right, wrong, or cannot tell. What it cannot tell goes to the parent's screen and is never a miss.
+
+### 4.4a His cabin
+
+One of the three rooms, in one of four colours, with up to eight finds. Each time he puts one down the game says and shows the sentence.
+After the log he writes about it: one sentence for each thing, up to six, at the rung of the day, *The …* and *There …* in turn. From
+the third he may close the log. No sentence starts after 40 minutes. The checker is the same. Nothing here moves a card or the rung.
+Three finds wait inside the first time. Nothing in it is ever lost: what the octopus moved goes back if he wants it back.
 
 ### 4.5 The model
 
