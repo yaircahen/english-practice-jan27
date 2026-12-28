@@ -181,6 +181,45 @@
       + Array.from({ length: 12 }, (_, i) => { const a = i * Math.PI / 6, q = i % 3 ? 25 : 22; return `M${r1(q * Math.sin(a))} ${r1(-q * Math.cos(a))}L${r1(28 * Math.sin(a))} ${r1(-28 * Math.cos(a))}`; }).map((d, i) => g.l(d, '#4a3010', i % 3 ? 1.4 : 3)).join('')
       + g.l('M0 0L-11 -9', '#3a2410', 4) + g.l('M0 0L8 -20', '#3a2410', 3) + g.c(0, 0, 3.5, '#e4452f', { w: 1 }) + g.se(-16, -28, 11, 4, '#fff', .6, -30));
 
+  // ---------- finds: what comes up from the deep, each in a diving helmet ----------
+  // Rewards for his own cabin. They stay out of `things` and out of every `fits`: those feed the test cards.
+  const Q = (id, noun, word, n, he) => ({ ['f-' + id]: { id: 'f-' + id, noun, word, n, plural: n > 1, he } });
+  const finds = Object.assign({},
+    Q('sheep', 'sheep', 'sheep', 3, 'שלוש כבשים'), Q('geese', 'goose', 'geese', 2, 'שני אווזים'), Q('children', 'child', 'children', 3, 'שלושה ילדים'),
+    Q('men', 'man', 'men', 2, 'שני גברים'), Q('women', 'woman', 'women', 3, 'שלוש נשים'), Q('teeth', 'tooth', 'teeth', 4, 'ארבע שיניים'),
+    Q('feet', 'foot', 'feet', 2, 'שתי כפות רגליים'), Q('monkeys', 'monkey', 'monkeys', 3, 'שלושה קופים'), Q('babies', 'baby', 'babies', 4, 'ארבעה תינוקות'),
+    Q('tomatoes', 'tomato', 'tomatoes', 3, 'שלוש עגבניות'), Q('potatoes', 'potato', 'potatoes', 4, 'ארבעה תפוחי אדמה'), Q('foxes', 'fox', 'foxes', 2, 'שני שועלים'),
+    Q('deer', 'deer', 'deer', 1, 'אייל'), Q('crab', 'crab', 'crab', 1, 'סרטן'), Q('turkey', 'turkey', 'turkey', 1, 'תרנגול הודו'),
+    Q('princess', 'princess', 'princess', 1, 'נסיכה'), Q('bunny', 'bunny', 'bunny', 1, 'ארנבון'), Q('hero', 'hero', 'hero', 1, 'גיבור'),
+    Q('witch', 'witch', 'witch', 1, 'מכשפה'), Q('wolf', 'wolf', 'wolf', 1, 'זאב'), Q('butterfly', 'butterfly', 'butterfly', 1, 'פרפר'),
+    Q('cowboy', 'cowboy', 'cowboy', 1, 'קאובוי'), Q('sandwich', 'sandwich', 'sandwich', 1, 'כריך'), Q('pony', 'pony', 'pony', 1, 'פוני'));
+  // the emoji are the ones in stock.js; the goose is our own drawing
+  const FACE = { sheep: '🐑', children: '🧒', men: '👨', women: '👩', teeth: '🦷', feet: '🦶', monkeys: '🐒', babies: '👶', tomatoes: '🍅', potatoes: '🥔', foxes: '🦊', deer: '🦌', crab: '🦀', turkey: '🦃',
+    princess: '👸', bunny: '🐰', hero: '🦸', witch: '🧙‍♀️', wolf: '🐺', butterfly: '🦋', cowboy: '🤠', sandwich: '🥪', pony: '🐴' };
+  const look = t => things[t] || finds[t];
+  // by how many: the radius of a helmet, and where each one stands, the ones at the back first
+  const PACK = { 1: [38, [[0, 0]]], 2: [27, [[-27.5, 0], [27.5, 0]]], 3: [26, [[0, -40], [-26.5, 0], [26.5, 0]]], 4: [24.5, [[-25, -43], [25, -43], [-25, 0], [25, 0]]] };
+  const PACK_SIZE = { 1: [78, 84], 2: [110, 62], 3: [106, 98], 4: [100, 98] }, LIFT = 26;
+  Object.values(finds).forEach(f => { const z = PACK_SIZE[f.n]; SIZE[f.id] = z; SIZE_IN[f.id] = [z[0], z[1] + LIFT]; });
+  function helmet(g, r, face, dark) { // stands on (0,0)
+    const k = r / 38, y = -46, brass = dark ? ['#3d4a4e', '#17242b'] : ['#ffd884', '#9a5c18'], edge = { s: dark ? '#0a151c' : '#4a2b0a', w: 2 };
+    const pic = dark ? `<text x="0" y="${y + 14}" text-anchor="middle" font-family="Verdana, sans-serif" font-size="38" font-weight="700" fill="#8fb4bd" opacity=".55">?</text>`
+      : face === 'goose' ? at(-29, y - 30, .58, A.goose(g).replace(/<ellipse[^>]*\/>/, ''))
+        : `<text x="0" y="${y + 16.5}" text-anchor="middle" direction="ltr" font-family="'Apple Color Emoji', 'Segoe UI Emoji', 'Noto Color Emoji', sans-serif" font-size="46">${face}</text>`;
+    return at(0, 0, Math.round(k * 1000) / 1000, g.c(0, y, 38, brass, edge) + g.c(0, y, 32, dark ? ['#1d3a46', '#0a1c27', 'r'] : ['#5cc0cc', '#0d4a5e', 'r'], { s: edge.s, w: 1.6 }) + pic
+      + g.p(`M-23 -17Q0 -7 23 -17L28 -5Q28 0 22 0H-22Q-28 0 -28 -5Z`, brass, edge) + (dark ? '' : [-17, 0, 17].map(x => g.c(x, x ? -7.5 : -5.5, 2.2, '#fff0bd', { w: .8, s: '#6b3d08' })).join(''))
+      + g.l(`M-27 ${y - 6}Q-24 ${y - 22} -9 ${y - 27}`, '#ffffff', 4.5, dark ? .12 : .7) + (dark ? '' : g.l(`M27 ${y + 8}Q24 ${y + 18} 17 ${y + 23}`, '#d8fbff', 2.6, .5)));
+  }
+  const drawFind = (g, id, m, dark) => {
+    const f = finds[id], p = PACK[f.n], s = p[1].map(q => at(q[0], q[1], 1, helmet(g, p[0], FACE[id.slice(2)] || 'goose', dark))).join('');
+    return m === 'in' ? at(0, -LIFT, 1, s) : s;
+  };
+  function find(id, opts) {
+    if (!finds[id]) return '';
+    const g = Pen(), dark = !!(opts && opts.dark), z = SIZE[id], k = Math.min(112 / z[0], 98 / z[1]);
+    return svg(120, 106, g, at(60, 102, r1(k * 100) / 100, g.shadow(0, -1, z[0] * .46, 5, .4) + drawFind(g, id, '', dark)), dark ? '' : finds[id].word);
+  }
+
   // ---------- furniture ----------
   const WOOD = '#b9743c';
   const R = {};
@@ -278,8 +317,15 @@
     galley: { wall: ['#2a6a5e', '#0d3640'], line: '#082a2e', floor: ['#454a48', '#1c2528'], lamp: [440, 92], glowFloor: 440 },
     hold: { wall: ['#34516b', '#101f3a'], line: '#0a1730', floor: ['#4b3f41', '#1e1a26'], lamp: [560, 92], glowFloor: 520 }
   };
-  function backdrop(g, id) {
-    const L = LOOK[id]; let s = g.r(0, 0, 1000, FLOOR, 0, L.wall, { w: 0 });
+  // Other colours for the same rooms. The first one is the room as it is.
+  const TINT = {
+    plum: { wall: ['#6b4586', '#24143f'], line: '#180b2c', floor: ['#493a52', '#1f1828'], bed: '#d19a2e' },
+    coral: { wall: ['#96503f', '#381a24'], line: '#260f17', floor: ['#54403a', '#261a1e'], bed: '#2f8f9a' },
+    kelp: { wall: ['#6d7a34', '#1f2f1a'], line: '#152010', floor: ['#4a4634', '#20221a'], bed: '#8a4fa0' }
+  };
+  const tints = [{ id: 'sea', he: 'צבע הים' }, { id: 'plum', he: 'סגול עמוק' }, { id: 'coral', he: 'אלמוגים' }, { id: 'kelp', he: 'אצות' }];
+  function backdrop(g, id, tint) {
+    const L = tint ? Object.assign({}, LOOK[id], tint) : LOOK[id]; let s = g.r(0, 0, 1000, FLOOR, 0, L.wall, { w: 0 });
     if (g.bw) s = `<rect width="1000" height="620" fill="#fff"/>`;
     const wl = (d, w, op) => g.bw ? `<path d="${d}" fill="none" stroke="#ccc" stroke-width="1.2"/>` : g.l(d, L.line, w || 3, op || .7);
     if (id === 'cabin') { let d = ''; for (let y = 56; y < FLOOR - 30; y += 56) d += `M0 ${y}H1000`; for (let i = 0; i < 12; i++) { const y = (i % 7) * 56; d += `M${(i * 263 + 90) % 1000} ${y}v${Math.min(56, FLOOR - y)}`; } s += wl(d); }
@@ -388,11 +434,14 @@
   const sizeOf = (t, sl) => (modeOf(sl) === 'in' && SIZE_IN[t]) || SIZE[t];
   const thingBox = (t, sl) => { const z = sizeOf(t, sl); return [sl.x - z[0] / 2 * sl.s, sl.y - z[1] * sl.s, sl.x + z[0] / 2 * sl.s, sl.y]; };
 
+  // Behind something, a find leans out a little more, so that its face shows.
+  const stand = (t, sl) => finds[t] && sl.prep === 'behind' ? Object.assign({}, sl, { x: sl.x + 14, y: sl.y - 14 }) : sl;
+
   function drawThing(g, t, sl) {
     const z = sizeOf(t, sl), m = modeOf(sl), pad = 14;
     const sh = m ? '' : g.shadow(0, -1, z[0] * .47, 6.5, sl.prep === 'on' && sl.ref !== 'mat' ? .28 : .5);
     const hit = `<rect x="${-z[0] / 2 - pad}" y="${-z[1] - pad}" width="${z[0] + pad * 2}" height="${z[1] + pad * 1.6}" fill="#fff" fill-opacity="0" pointer-events="all"/>`;
-    return `<g data-thing="${t}" data-slot="${sl.id}"><g transform="translate(${sl.x} ${sl.y}) scale(${sl.s})">${sh}${A[t](g, m)}${hit}</g></g>`;
+    return `<g data-thing="${t}" data-slot="${sl.id}"><g transform="translate(${sl.x} ${sl.y}) scale(${sl.s})">${sh}${finds[t] ? drawFind(g, t, m) : A[t](g, m)}${hit}</g></g>`;
   }
 
   // ---------- names on the picture ----------
@@ -426,33 +475,40 @@
       put(r, c, -1, true);
     }
     placed.forEach((p, i) => {
-      const b = boxes[i], cx = (b[0] + b[2]) / 2, my = (b[1] + b[3]) / 2 - H / 2, w = W(things[p.thing].word) / 2 + 5, pr = p.sl.prep;
+      const b = boxes[i], cx = (b[0] + b[2]) / 2, my = (b[1] + b[3]) / 2 - H / 2, w = W(look(p.thing).word) / 2 + 5, pr = p.sl.prep;
       const rb = pr === 'behind' ? BOXES[p.sl.ref](geo[p.sl.ref]) : [0, 0, 0, 0], out1 = cx > (rb[0] + rb[2]) / 2 ? 1 : -1;
       const top = [cx, b[1] - H - 3], bot = [cx, b[3] + 4], L = [b[0] - w, my], Rr = [b[2] + w, my], low = [cx, b[3] - H * .6];
-      put(things[p.thing].word, pr === 'under' ? [bot, low, L, Rr, top] : pr === 'behind' ? [[cx + out1 * 34, b[1] - H - 3], [cx + out1 * 50, b[1] - H - 3], out1 > 0 ? Rr : L, bot] : pr === 'in' || pr === 'on' ? [top, Rr, L, low] : [bot, top, low, Rr, L], i, false);
+      put(look(p.thing).word, pr === 'under' ? [bot, low, L, Rr, top] : pr === 'behind' ? [[cx + out1 * 34, b[1] - H - 3], [cx + out1 * 50, b[1] - H - 3], out1 > 0 ? Rr : L, bot] : pr === 'in' || pr === 'on' ? [top, Rr, L, low] : [bot, top, low, Rr, L], i, false);
     });
     return out.join('');
   }
 
   function render(roomId, placement, opts) {
     opts = opts || {};
-    const room = rooms[roomId], geo = GEO[roomId], g = Pen(opts.bw);
-    const placed = (placement || []).map(p => ({ thing: p.thing, sl: room.slots.concat(room.row ? room.row.slots : []).find(s => s.id === p.slot) })).filter(p => p.sl && things[p.thing]).map(p => {
+    const room = rooms[roomId], geo = GEO[roomId], g = Pen(opts.bw), tint = TINT[opts.tint];
+    const placed = (placement || []).map(p => ({ thing: p.thing, sl: room.slots.concat(room.row ? room.row.slots : []).find(s => s.id === p.slot) })).filter(p => p.sl && look(p.thing)).map(p => ({ thing: p.thing, sl: stand(p.thing, p.sl) })).map(p => {
       const a = APART[roomId + '/' + p.sl.id];
       return a && placement.some(q => q.slot === a[0]) ? { thing: p.thing, sl: Object.assign({}, p.sl, { x: p.sl.x + a[1] }) } : p;
     });
     const pick = f => placed.filter(p => f(p.sl)).sort((a, b) => a.sl.y - b.sl.y).map(p => drawThing(g, p.thing, p.sl)).join('');
     const hit = (b, m) => `<rect x="${b[0] - m}" y="${b[1] - m}" width="${b[2] - b[0] + m * 2}" height="${b[3] - b[1] + m * 2}" fill="#fff" fill-opacity="0" pointer-events="all"/>`;
     const ref = (r, body, m) => `<g data-ref="${r}">${hit(BOXES[r](geo[r]), m === undefined ? 6 : m)}${body}</g>`;
-    let s = `<g data-ref="wall">${backdrop(g, roomId)}${vignette(g)}</g>`;
+    let s = `<g data-ref="wall">${backdrop(g, roomId, tint)}${vignette(g)}</g>`;
     if (geo.shelf) s += ref('shelf', R.shelf(g, geo.shelf), 10);
     s += pick(q => q.ref === 'shelf' || q.ref === 'wall') + pick(q => q.prep === 'behind');
-    for (const r of ['bed', 'table', 'chair']) if (geo[r]) s += ref(r, R[r](g, geo[r]));
+    for (const r of ['bed', 'table', 'chair']) if (geo[r]) s += ref(r, R[r](g, tint && r === 'bed' ? Object.assign({}, geo.bed, { c: tint.bed }) : geo[r]));
     s += `<g pointer-events="none">${R.boxBack(g, geo.box)}</g>` + pick(q => q.prep === 'in') + ref('box', R.boxFront(g, geo.box), 3);
     if (geo.mat) s += ref('mat', R.mat(g, geo.mat));
     s += pick(q => q.ref !== 'shelf' && q.ref !== 'wall' && q.prep !== 'behind' && q.prep !== 'in');
     if (opts.labels) s += tags(g, geo, room, placed);
     return framed(1000, 620, g, s);
+  }
+
+  // Does a find look right in this place? Nothing hangs on the wall; where the place hides half of it, or shows it very big or very small, only one helmet.
+  function fitsFind(roomId, slotId, id) {
+    const s = rooms[roomId] && rooms[roomId].slots.find(x => x.id === slotId), f = finds[id];
+    if (!s || !f || s.ref === 'wall') return false;
+    return f.n === 1 || !(s.prep === 'behind' || s.s > 1.5 || s.s < .75 || (s.id === 'front-box' && f.n > 2)); // three or four would cover the box
   }
 
   // ---------- small pictures of one preposition ----------
@@ -659,6 +715,6 @@
     return framed(800, 420, g, s);
   }
 
-  const X = { things, refs, rooms, render, mini, octopus, icon, wreck, crate, thingBox, kit: { Pen, at, A, R, BASE, SIZE, dk, lt } };
+  const X = { things, finds, refs, rooms, tints, render, find, fitsFind, mini, octopus, icon, wreck, crate, thingBox: (t, sl) => thingBox(t, stand(t, sl)), kit: { Pen, at, A, R, BASE, SIZE, dk, lt } };
   if (typeof module !== 'undefined') module.exports = X; else root.ROOMS = X;
 })(typeof window !== 'undefined' ? window : globalThis);

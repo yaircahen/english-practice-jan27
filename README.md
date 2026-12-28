@@ -9,7 +9,8 @@ rules for working on it.
 | `index.html`, `styles.css`, `manifest.webmanifest`, `icons/` | The shell and the look |
 | `app.js` | The screens and the save |
 | `logic.js` | The rules: boxes, what comes next, marking, the sentence checker |
-| `rooms.js` | The pictures: rooms, things, octopus, crates |
+| `rooms.js` | The pictures: rooms, things, octopus, crates, finds |
+| `sound.js`, `fx.js` | The sounds, made in code, and the movement of a right answer |
 | `stock.js` | English words and sentences |
 | `content.js` | Every Hebrew line |
 | `test.html` | Sample saves, for local addresses only |

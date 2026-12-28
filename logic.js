@@ -5,8 +5,11 @@
   const PREPS = ['in', 'on', 'under', 'near', 'behind', 'in front of', 'between'];
   const GAPS = { 1: 1, 2: 1, 3: 2, 4: 3 };   // sittings until a card is due again, by box
   const TOP = 4, READY = 3, LEECH = 4;
-  const CARDS_SEC = 10.5 * 60;               // no card starts after this, so the second goes and the log always fit
-  const RETRY_MAX = 8;                       // missed cards that come round once more at the end
+  const CARDS_SEC = 28 * 60;                 // no card starts after this, so the second goes and the log always fit in 45 minutes
+  const HALF_SEC = 14 * 60;                  // a rest halfway, if cards are still waiting
+  const LAST_SEC = 40 * 60;                  // no sentence about his cabin starts after this
+  const NET = 12;                            // right answers until a find surfaces
+  const RETRY_MAX = 12;                      // missed cards that come round once more at the end
 
   // ---------- the deck and the plan: what is new at each sitting ----------
   const both = ps => [...ps.map(p => `mean:${p}`), ...ps.map(p => `gap:${p}`)];
@@ -30,8 +33,8 @@
   const isPrep = cid => ['mean', 'gap', 'type'].includes(kindOf(cid));
 
   // ---------- the save ----------
-  const fresh = () => ({ version: 1, started: false, sittings: 0, cards: {}, taught: {}, first: {}, rung: 1, journal: [], look: [], days: {} });
-  const freshDay = () => ({ sitting: null, sec: 0, done: false, pending: null, chosen: null, opening: 0, run: 0, opened: false, mix: {}, misses: [], retried: [], log: null });
+  const fresh = () => ({ version: 1, started: false, sittings: 0, cards: {}, taught: {}, first: {}, rung: 1, journal: [], look: [], days: {}, mute: false, net: 0, finds: [], nextFind: null, show: [], cabin: null });
+  const freshDay = () => ({ sitting: null, sec: 0, done: false, pending: null, chosen: null, opening: 0, run: 0, half: false, moved: null, visit: false, mine: null, opened: false, mix: {}, misses: [], retried: [], log: null });
 
   // ---------- the boxes ----------
   const isDue = (c, sitting) => sitting - c.last >= GAPS[c.box];
@@ -51,6 +54,22 @@
   const ready = S => ALL.filter(cid => S.cards[cid] && S.cards[cid].box >= READY);
   const leeches = S => ALL.filter(cid => S.cards[cid] && S.cards[cid].miss >= LEECH);
 
+  // ---------- the net: a right answer lights one lamp, twelve bring up a find. A miss takes nothing away ----------
+  // ids: every find there is; rnd is passed in so the tests can fix it. The next find is chosen ahead and kept in the save.
+  // hides(id): the find spells the answer of a card still waiting. Such a find lets another go first, as long as there is one
+  function nextFind(S, ids, rnd, hides) {
+    const all = ids.filter(x => !S.finds.includes(x)), ok = hides ? all.filter(x => !hides(x)) : all, left = ok.length ? ok : all;
+    if (!left.includes(S.nextFind)) S.nextFind = left.length ? left[Math.floor(rnd() * left.length)] : null;
+    return S.nextFind;
+  }
+  const waiting = (S, sitting, cid) => ALL.includes(cid) && (!S.cards[cid] || (sitting != null && isDue(S.cards[cid], sitting)));
+  function light(S, ids, rnd, hides) {
+    if (!nextFind(S, ids, rnd, hides)) return null;         // all of them are aboard
+    if (++S.net < NET) return null;
+    const got = S.nextFind; S.net = 0; S.finds.push(got); S.show.push(got); nextFind(S, ids, rnd, hides);
+    return got;
+  }
+
   // ---------- what comes next ----------
   function newCards(S, D) {
     const a = Object.keys(PLAN).filter(n => n <= D.sitting).flatMap(n => PLAN[n]).filter(cid => !S.cards[cid]);
@@ -63,12 +82,15 @@
       .sort((a, b) => prepFirst(a) - prepFirst(b) || S.cards[b].box - S.cards[a].box || order(a) % ALL.length - order(b) % ALL.length);
   }
   // Worked out from the save each time, so a reload in the middle carries on.
-  // -> { kind:'card', cid, mode:'first'|'due'|'retry' } | { kind:'teach', cid } | { kind:'choose' } | { kind:'log' } | { kind:'done' }
+  // -> { kind:'card', cid, mode:'first'|'due'|'retry' } | { kind:'teach', cid } | { kind:'choose' } | { kind:'break' } | { kind:'log' }
+  //  | { kind:'moved' } | { kind:'cabin' } | { kind:'mine' } (his own cabin; none of the three moves a card) | { kind:'done' }
   function next(S, D) {
     if (D.done) return { kind: 'done' };
     if (D.pending) return { kind: 'teach', cid: D.pending };
-    if (D.sec < CARDS_SEC) {
+    if (D.moved ? !D.moved.done : S.cabin && S.cabin.since < D.sitting && S.cabin.at[S.cabin.room].length) return { kind: 'moved' };
+    if (D.sec < CARDS_SEC && !D.log) {               // once the log is open, no more cards
       const fr = newCards(S, D), due = dueCards(S, D), cab = x => stackOf(x) === 'cabin';
+      if (!D.half && D.sec >= HALF_SEC && D.sec < HALF_SEC + 6 * 60 && (fr.length || due.length)) return { kind: 'break' };
       const a = fr.find(cab); if (a) return { kind: 'card', cid: a, mode: 'first' };
       const b = due.find(cab); if (b) return { kind: 'card', cid: b, mode: 'due' };
       if (fr.length || due.length) {
@@ -89,6 +111,10 @@
     }
     if (D.retried.length < RETRY_MAX) { const r = D.misses.find(x => !D.retried.includes(x)); if (r) return { kind: 'card', cid: r, mode: 'retry' }; }
     if (!D.log || D.log.res.length < 2) return { kind: 'log' };
+    if (S.finds.length && D.sec < LAST_SEC) {
+      if (!D.visit) return { kind: 'cabin' };
+      if (!D.mine || (!D.mine.over && D.mine.res.length < D.mine.hid.length)) return { kind: 'mine' };
+    }
     return { kind: 'done' };
   }
 
@@ -112,7 +138,7 @@
   function factsOf(R, roomId, placement) {
     const room = R.rooms[roomId], out = [];
     placement.forEach(({ thing, slot }) => {
-      const s = room.slots.find(x => x.id === slot), t = R.things[thing];
+      const s = room.slots.find(x => x.id === slot), t = R.things[thing] || R.finds[thing];
       out.push({ word: t.word, noun: t.noun, plural: !!t.plural, n: t.n || 1, prep: s.prep, refs: [].concat(s.ref), best: true });
       (s.also || []).forEach(a => out.push({ word: t.word, noun: t.noun, plural: !!t.plural, n: t.n || 1, prep: a.prep, refs: [].concat(a.ref), best: false }));
     });
@@ -138,6 +164,7 @@
     }
     return d[a.length][b.length];
   }
+  const plain = n => [n, n + 's', n + 'es', n.replace(/y$/, 'ies')];
   // -> { v:'right' } | { v:'wrong', why, fix } | { v:'unsure' }. What it cannot judge is never a miss.
   // ctx = { facts, refs:[words of the furniture in the room], words:[every noun the game knows] }
   function check(text, ctx) {
@@ -148,6 +175,8 @@
     const lex = [...new Set([...BASE, ...ctx.words])];
     const toks = low.split(' '), fixed = toks.slice(); let bad = false;
     for (let i = 0; i < toks.length; i++) {
+      const o = (ctx.own || []).find(f => f.plural && toks[i] !== f.word && plain(f.noun).includes(toks[i]));      // childs, gooses, babys: a plural made the plain way
+      if (o) { fixed[i] = o.word; bad = true; continue; }
       if (lex.includes(toks[i])) continue;
       if (toks[i] === 'infront') { fixed[i] = 'in front'; bad = true; continue; }
       // a slip of the pen on a word we know; short words get less room
@@ -202,6 +231,6 @@
     return { v: 'right' };
   }
 
-  const X = { PREPS, GAPS, TOP, READY, LEECH, CARDS_SEC, RETRY_MAX, PLAN, SOON, ALL, kindOf, nameOf, stackOf, isPrep, fresh, freshDay, isDue, firstLook, settle, ready, leeches, newCards, dueCards, next, norm, same, litMask, changed, factsOf, refText, art, sentence, check, dist };
+  const X = { PREPS, GAPS, TOP, READY, LEECH, CARDS_SEC, HALF_SEC, LAST_SEC, NET, RETRY_MAX, PLAN, SOON, ALL, kindOf, nameOf, stackOf, isPrep, fresh, freshDay, isDue, firstLook, settle, light, nextFind, waiting, ready, leeches, newCards, dueCards, next, norm, same, litMask, changed, factsOf, refText, art, sentence, check, dist };
   if (typeof module !== 'undefined') module.exports = X; else root.LOGIC = X;
 })(typeof window !== 'undefined' ? window : globalThis);
