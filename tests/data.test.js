@@ -6,8 +6,14 @@ test('stock: every card has its words, and is/are fit the pattern', () => {
   L.ALL.forEach(c => { const n = L.nameOf(c), k = L.kindOf(c); if (k === 'word') A.ok(K.words[n], n); if (k === 'shape') A.ok(K.shapes[n].length >= 3, n); if (k === 'there') A.ok(K.there[n].length >= 14, n); });
   Object.entries(K.there).forEach(([g, a]) => a.forEach(x => { A.equal(x.be, ['a', 'an', 'one', 'same1'].includes(g) ? 'is' : 'are', x.t); A.match(x.t, /^___ .*\.$/); }));
 });
+test('stock: a / an / some, each with the one word that fits', () => {
+  A.deepEqual(Object.keys(K.art).sort(), L.ALL.filter(c => L.kindOf(c) === 'art').map(L.nameOf).sort());
+  Object.entries(K.art).forEach(([g, a]) => { A.ok(a.length >= 14, g); A.equal(new Set(a.map(x => x.t)).size, a.length); a.forEach(x => {
+    A.match(x.t, /^___ [a-z ]+$/); A.ok(x.he); A.equal(x.ans, g === 'mass' ? 'some' : g); if (g === 'a' || g === 'an') A.equal(L.art(x.t.slice(4)), g, x.t);
+    A.ok(!/\b(fish|sheep|deer|cake|coffee|ice cream|onion|lemon|banana)\b/.test(x.t), x.t); }); });
+});
 test('stock: print-only words never appear in the game', () => {
-  const game = JSON.stringify([K.words, K.shapes, K.there]).toLowerCase();
+  const game = JSON.stringify([K.words, K.shapes, K.there, K.art]).toLowerCase();
   Object.values(K.printOnly).flat().forEach(w => [w.en, w.pl].forEach(x => A.ok(!new RegExp(`\\b${x}\\b`).test(game), x)));
 });
 test('rooms: all seven prepositions in each room, valid slots, everything draws', () => {

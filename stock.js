@@ -4,6 +4,8 @@
   // Rows are [t, e, n, he].
   const say = (be, rows) => rows.map(([t, e, n, he]) => ({ t, be, e, n, he }));
 
+  const art = (ans, rows) => rows.map(([w, he, e]) => ({ t: `___ ${w}`, ans, he, e }));
+
   const STOCK = {
     words: {
       bag: { pl: 'bags', shape: 's', he: 'תיק', e: '🎒' },
@@ -206,6 +208,35 @@
         ['___ many deer near the ship.', '🦌', 8, 'יש הרבה איילים ליד הספינה.'],
         ['___ seven fish between the pillows.', '🐟', 7, 'יש שבעה דגים בין הכריות.'],
         ['___ three sheep in the kitchen.', '🐑', 3, 'יש שלוש כבשים במטבח.']
+      ])
+    },
+
+    // a / an / some: rows are [what comes after the gap, he, emoji]. mass: things nobody counts, also with some.
+    // Nothing here is true with two answers, so no fish, sheep, deer or coffee, and no single food that also comes as some.
+    art: {
+      a: art('a', [
+        ['door', 'דלת', '🚪'], ['hat', 'כובע', '🎩'], ['robot', 'רובוט', '🤖'], ['ship', 'ספינה', '🚢'],
+        ['key', 'מפתח', '🔑'], ['whale', 'לווייתן', '🐳'], ['spoon', 'כפית', '🥄'], ['drum', 'תוף', '🥁'],
+        ['mouse', 'עכבר', '🐭'], ['goose', 'אווז', 'goose'], ['boat', 'סירה', '⛵'], ['big egg', 'ביצה גדולה', '🥚'],
+        ['red apple', 'תפוח אדום', '🍎'], ['small octopus', 'תמנון קטן', '🐙'], ['wet umbrella', 'מטרייה רטובה', '☂️']
+      ]),
+      an: art('an', [
+        ['orange', 'תפוז', '🍊'], ['arm', 'זרוע', '💪'], ['anchor', 'עוגן', '⚓'], ['elephant', 'פיל', '🐘'],
+        ['ant', 'נמלה', '🐜'], ['owl', 'ינשוף', '🦉'], ['envelope', 'מעטפה', '✉️'], ['insect', 'חרק', '🐞'],
+        ['island', 'אי', '🏝️'], ['eye', 'עין', '👁️'], ['orange hat', 'כובע כתום', ''], ['old map', 'מפה ישנה', '🗺️'],
+        ['empty box', 'קופסה ריקה', '📦'], ['ugly sock', 'גרב מכוערת', '🧦'], ['angry crab', 'סרטן כועס', '🦀']
+      ]),
+      some: art('some', [
+        ['keys', 'מפתחות', '🔑'], ['bananas', 'בננות', '🍌'], ['eggs', 'ביצים', '🥚'], ['ants', 'נמלים', '🐜'],
+        ['boxes', 'קופסאות', '📦'], ['babies', 'תינוקות', '👶'], ['potatoes', 'תפוחי אדמה', '🥔'], ['leaves', 'עלים', '🍃'],
+        ['women', 'נשים', '👩'], ['geese', 'אווזים', 'goose'], ['feet', 'כפות רגליים', '🦶'], ['onions', 'בצלים', '🧅'],
+        ['old maps', 'מפות ישנות', '🗺️'], ['elephants', 'פילים', '🐘'], ['big spoons', 'כפיות גדולות', '🥄']
+      ]),
+      mass: art('some', [
+        ['water', 'מים', '💧'], ['milk', 'חלב', '🥛'], ['sand', 'חול', '🏖️'], ['money', 'כסף', '💰'],
+        ['juice', 'מיץ', '🧃'], ['rice', 'אורז', '🍚'], ['bread', 'לחם', '🍞'], ['sugar', 'סוכר', ''],
+        ['salt', 'מלח', '🧂'], ['butter', 'חמאה', '🧈'], ['honey', 'דבש', '🍯'], ['music', 'מוזיקה', '🎵'],
+        ['orange juice', 'מיץ תפוזים', '🧃'], ['ice', 'קרח', '🧊'], ['old bread', 'לחם ישן', '🍞']
       ])
     },
 

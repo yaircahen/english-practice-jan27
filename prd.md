@@ -14,6 +14,8 @@ Sunday 3 Jan 2027. From the teacher's example, which has these four tasks and no
 | T3 | Prepositions, with a picture of a room | 8 | Writes one of seven, printed in the instruction: in, on, under, between, behind, in front of, near |
 | T4 | Sentences about the same picture | 5 | Writes whole sentences, no word bank |
 
+- *a / an / some* is on the test too (the owner, 28 Dec), though not in the example. The class pages print a noun with a gap
+  before it, and the three words in the instruction.
 - The level is fifth-grade ESL. The real test may use other words of the same shapes.
 - T2 has no picture. One T3 item is about the page and the reader.
 - T4's frame and nouns are printed in T3, just above it.
@@ -44,7 +46,7 @@ Jokes land on the octopus and the words. Nothing runs out and nothing chases.
 
 ## 4. Learning design
 
-### 4.1 The cards: 71
+### 4.1 The cards: 75
 
 | Stack | Cards | He does |
 |---|---|---|
@@ -55,6 +57,7 @@ Jokes land on the octopus and the words. Nothing runs out and nothing chases.
 | Plurals: words | 24: the example's twenty, and man, tooth, fish, tomato | Types the plural |
 | Plurals: shapes | 6: s, es, oes, ies, ys, ves | Types the plural of a word new to that card |
 | *There is / are* | 8 patterns, a new sentence each time | Picks; from Box 2, types both words, capital included |
+| *a / an / some* | 4: *a*, *an*, *some* with many, *some* with what nobody counts | Picks one of the three, a new noun each time |
 
 - *There* patterns, four and four, balanced after every sitting. *is*: `a`, `an`, `one`, `a` + a word that does not
   change. *are*: `some`, a plural with `s`, a plural with no `s`, a word that does not change, many.
@@ -84,7 +87,7 @@ half minutes; what is left opens the next sitting. One sitting a day.
 |---|---|
 | 1 | in, on, under, near · six nouns · plain `s`, `es` · four *There* patterns |
 | 2 | behind, in front of, between · six nouns · `ies`, `ys`, `oes` · two *There* patterns |
-| 3 | Typing in, on, under, near · mouse, child, sheep, deer, ahead of any plural still waiting · `ves` · foot |
+| 3 | Typing in, on, under, near · mouse, child, sheep, deer, then *a / an / some*, ahead of anything still waiting but place words and nouns · `ves` · foot |
 | 4 | Typing the other three · man, woman, tooth, goose · *a sheep* against *three sheep* |
 | 5 | fish |
 

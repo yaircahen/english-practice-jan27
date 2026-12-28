@@ -116,6 +116,7 @@
     }
     if (kind === 'word') { const w = K.words[name]; return { kind, en: name, ans: w.pl, he: w.he, e: w.e, key: name, say: w.pl, blanks: help }; }
     if (kind === 'shape') { const w = freshest(cid, K.shapes[name], o => o.en); return { kind, en: w.en, ans: w.pl, he: w.he, e: w.e, key: w.en, say: w.pl, blanks: help }; }
+    if (kind === 'art') { const x = freshest(cid, K.art[name], o => o.t); return { kind, t: x.t, he: x.he, e: x.e, ans: x.ans, key: x.t, say: x.t.replace('___', x.ans), opts: ['a', 'an', 'some'].filter(o => !help || o === x.ans || o === C.artFoe[name]) }; }
     const x = freshest(cid, K.there[name], o => o.t), ans = x.be === 'is' ? 'There is' : 'There are';
     return { kind, t: x.t, he: x.he, e: x.e, n: x.n, ans, key: x.t, say: x.t.replace('___', ans), typed: box >= 2 && !help, sonarFirst: box === 1 || help, opts: ['There is', 'There are'] };
   }
@@ -167,9 +168,9 @@
   }
   function tipOf(cid) {
     const k = L.kindOf(cid), n = L.nameOf(cid);
-    return k === 'noun' ? '' : L.isPrep(cid) ? `${en(n)} · ${esc(C.prepHe[n])}. ${enIn(C.prepTip[n])}` : enIn(k === 'there' ? C.thereTip[n] : C.shapeTip[SHAPE_OF(cid)]);
+    return k === 'noun' ? '' : L.isPrep(cid) ? `${en(n)} · ${esc(C.prepHe[n])}. ${enIn(C.prepTip[n])}` : enIn(k === 'there' ? C.thereTip[n] : k === 'art' ? C.artTip[n] : C.shapeTip[SHAPE_OF(cid)]);
   }
-  const labelOf = (cid, I) => (L.kindOf(cid) === 'there' ? I.ans : ['word', 'shape'].includes(L.kindOf(cid)) ? I.ans : L.nameOf(cid));
+  const labelOf = (cid, I) => (L.kindOf(cid) === 'there' ? I.ans : ['word', 'shape', 'art'].includes(L.kindOf(cid)) ? I.ans : L.nameOf(cid));
 
   // the shoal: the whole lot of them swims through
   function shoal(I) {
@@ -184,12 +185,13 @@
   // ---------- teaching: see, spot, do ----------
   function startTeach(cid) {
     const mix = (day().mix || {})[cid] || null;            // what he took it for: another place, or only a slip of a letter
-    const kind = L.kindOf(cid), name = L.nameOf(cid), other = mix && mix !== 'spell' && mix !== name ? mix : C.pairs[name], key = L.isPrep(cid) ? 'pair:' + [name, other].sort().join('/') : kind === 'there' ? cid : kind === 'noun' ? null : 'shape:' + SHAPE_OF(cid);
+    const kind = L.kindOf(cid), name = L.nameOf(cid), other = mix && mix !== 'spell' && mix !== name ? mix : C.pairs[name], key = L.isPrep(cid) ? 'pair:' + [name, other].sort().join('/') : kind === 'there' || kind === 'art' ? cid : kind === 'noun' ? null : 'shape:' + SHAPE_OF(cid);
     const known = key && S.taught[key] === day().sitting;      // taught a moment ago: only a short look
     ses = { view: 'teach', cid, kind, name, stage: 'see', other, short: !key || mix === 'spell' || known || ['own', 'same'].includes(name) || (kind === 'word' && ['own', 'same'].includes(K.words[name].shape)), key };
     if (kind === 'noun') ses.I = makeItem(cid, 'first');
     else if (L.isPrep(cid)) { ses.k = 0; ses.spot = { ans: name, k: 1 + Math.floor(Math.random() * 2), opts: shuffle([name, other]) }; }
     else if (kind === 'there') { const p = shuffle(K.there[name]); ses.three = p.slice(0, 3); ses.spot = { x: p[3], ans: p[3].be, opts: ['is', 'are'] }; }
+    else if (kind === 'art') { const p = shuffle(K.art[name]); ses.three = p.slice(0, 3); ses.spot = { x: p[3], ans: p[3].ans, opts: ['a', 'an', 'some'].filter(o => o === p[3].ans || o === C.artFoe[name]) }; }
     else {
       const sh = SHAPE_OF(cid); ses.shape = sh;
       if (!ses.short) {
@@ -413,6 +415,7 @@
       else if (I.kind === 'gap') mid = `${I.you ? `<div class="octo">${octo('sneaky')}</div>` : room(I.room, I.placement, 'mid')}${lineHtml(I.t, D ? esc(I.ans) : ses.sel ? esc(ses.sel) : '', D ? 'yes' : 'cur')}${picksHtml(I.opts, I.ans)}`;
       else if (I.kind === 'type') mid = `${room(I.room, I.placement, D ? 'mid' : 'small kbd')}${D ? lineHtml(I.t, esc(I.ans), 'yes') + (ses.ok ? '' : beamDiv()) : lineType(I.t)}`;
       else if (I.kind === 'there') mid = `${D || I.sonarFirst ? sonarHtml(I, true) : I.typed ? '' : sonarHtml(I, false)}${I.typed ? (D ? lineHtml(I.t, esc(I.ans), 'yes') + (ses.ok ? '' : beamDiv()) : lineType(I.t)) : lineHtml(I.t, D ? esc(I.ans) : ses.sel ? esc(ses.sel) : '', D ? 'yes' : 'cur') + picksHtml(I.opts, I.ans)}${D ? `<div class="gloss">${esc(I.he)}</div>` : ''}`;
+      else if (I.kind === 'art') mid = `${I.e ? `<div class="pic">${picOf(I.e, '')}</div>` : ''}${lineHtml(I.t, D ? esc(I.ans) : ses.sel ? esc(ses.sel) : '', D ? 'yes' : 'cur')}<div class="gloss">${esc(I.he)}</div>${picksHtml(I.opts, I.ans)}`;
       else mid = `<div class="pic">${picOf(I.e, '')}</div><div class="oneword">${esc(I.en)}</div><div class="gloss">${esc(I.he)}</div><div class="beam" id="beam" dir="ltr">${beam()}</div>`;
       const his = ses.input && D && !ses.ok ? `<div class="his" dir="ltr">${ses.input.extra ? strike(ses.input.his, I.ans) : esc(ses.input.his)}</div>` : '';
       return `${top()}<div class="scene">${line}${mid}${his}${foot(I.tapSay || D)}</div>${ses.input && !D ? keyboard(I.kind === 'there') : ''}`;
@@ -427,6 +430,9 @@
       } else if (ses.kind === 'there') {
         if (ses.stage === 'see') mid = `<div class="see">${ses.three.map(x => `<div class="r t"><span class="e">${x.e ? picOf(x.e) : ''}</span><span>${clue(x)}</span></div>`).join('')}</div><div class="tip">${enIn(C.thereTip[p])}</div>`;
         else { head = T.spot; mid = `${lineHtml(ses.spot.x.t.replace('___', 'There ___'), ses.done ? ses.spot.ans : ses.sel || '', ses.done ? 'yes' : 'cur')}${picksHtml(ses.spot.opts, ses.spot.ans)}`; }
+      } else if (ses.kind === 'art') {
+        if (ses.stage === 'see') mid = `<div class="see">${ses.three.map(x => `<div class="r t"><span class="e">${x.e ? picOf(x.e) : ''}</span><span><mark>${x.ans}</mark> ${esc(x.t.replace('___ ', ''))}</span></div>`).join('')}</div><div class="tip">${enIn(C.artTip[p])}</div>`;
+        else { head = T.spot; mid = `${lineHtml(ses.spot.x.t, ses.done ? ses.spot.ans : ses.sel || '', ses.done ? 'yes' : 'cur')}<div class="gloss">${esc(ses.spot.x.he)}</div>${picksHtml(ses.spot.opts, ses.spot.ans)}`; }
       } else if (ses.stage === 'see') { if (ses.three.length === 1) head = ''; mid = `<div class="see">${ses.three.map(w => `<div class="r"><span class="e">${w.e ? picOf(w.e) : ''}</span><span>${esc(w.en)}</span><span class="ar">→</span><span>${litPl(w)}</span></div>`).join('')}</div><div class="tip">${enIn(C.shapeTip[ses.shape])}</div>`; }
       else { head = T.spot; mid = `<div class="pic">${picOf(ses.spot.x.e, '')}</div><div class="oneword">${esc(ses.spot.x.en)}</div>${picksHtml(ses.spot.opts, ses.spot.ans)}`; }
       if (ses.stage === 'spot' && ses.done) head = ses.sel === ses.spot.ans ? T.spotRight : T.missPick;
@@ -455,8 +461,8 @@
     cargo: () => `<div class="center wide"><div class="say big">${T.cratesTitle}</div><div class="cargo">${C.crates.map((t, i) => { const o = i < doneCount(); return `<div class="${o ? '' : 'shut'}">${R.crate(i, o)}${o ? `<br>${esc(t)}` : ''}</div>`; }).join('')}</div>${btn('home', T.back, 'ghost')}</div>`,
     free: () => `${top()}<div class="scene"><div class="say">${T.freeTitle}</div>${room(ses.B.room, ses.B.placement, 'big drag')}${ses.line ? `<div class="line" dir="ltr">${esc(ses.line).replace(` ${ses.f.prep} `, ` <mark>${ses.f.prep}</mark> `)}</div>` : '<div class="line" dir="ltr" style="visibility:hidden">.</div>'}<div class="row">${btn('other', T.freeOther, 'ghost')}${btn('home', T.back, 'ghost')}</div></div>`,
     parent() {
-      const D = day(), have = L.ALL.filter(c => S.cards[c]), lab = c => `${en(L.nameOf(c))} (${{ mean: 'תמונה', gap: 'השלמה', type: 'כתיבה', noun: 'חפץ', word: 'רבים', shape: 'כלל רבים', there: 'There' }[L.kindOf(c)]})`;
-      const rows = [['מילות יחס', L.isPrep], ['חפצי החדר', c => L.kindOf(c) === 'noun'], ['רבים', c => L.stackOf(c) === 'shoal'], ['There is / are', c => L.kindOf(c) === 'there']].map(([n, f]) => { const a = L.ALL.filter(f), h = a.filter(c => S.cards[c]), k = h.filter(c => S.first[c]).length; return `<tr><td>${n}</td><td>${a.filter(c => S.cards[c] && S.cards[c].box >= L.READY).length} / ${a.length}</td><td>${h.length}</td><td>${k}</td></tr>`; }).join('');
+      const D = day(), have = L.ALL.filter(c => S.cards[c]), lab = c => `${en(L.nameOf(c))} (${{ mean: 'תמונה', gap: 'השלמה', type: 'כתיבה', noun: 'חפץ', word: 'רבים', shape: 'כלל רבים', there: 'There', art: 'a / an / some' }[L.kindOf(c)]})`;
+      const rows = [['מילות יחס', L.isPrep], ['חפצי החדר', c => L.kindOf(c) === 'noun'], ['רבים', c => L.stackOf(c) === 'shoal'], ['There is / are', c => L.kindOf(c) === 'there'], ['a / an / some', c => L.kindOf(c) === 'art']].map(([n, f]) => { const a = L.ALL.filter(f), h = a.filter(c => S.cards[c]), k = h.filter(c => S.first[c]).length; return `<tr><td>${n}</td><td>${a.filter(c => S.cards[c] && S.cards[c].box >= L.READY).length} / ${a.length}</td><td>${h.length}</td><td>${k}</td></tr>`; }).join('');
       const slips = have.filter(c => S.cards[c].miss).sort((a, b) => S.cards[b].miss - S.cards[a].miss).slice(0, 12);
       return `<div class="parent"><h2>מצב</h2><p>ישיבות: ${S.sittings}. בישיבה הבאה מגיעים לחזרה: ${have.filter(c => L.isDue(S.cards[c], (D.sitting && !D.done ? D.sitting : S.sittings + 1))).length}. דקות בכל ישיבה: ${Object.keys(S.days).filter(d => S.days[d].sitting).sort().map(d => (S.days[d].sec / 60).toFixed(1)).join(' · ') || '-'}</p>
         <table><tr><th></th><th>מוכנות (שונית ומעלה)</th><th>נפתחו</th><th>נכונות במבט ראשון</th></tr>${rows}</table>

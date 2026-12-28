@@ -5,7 +5,7 @@ const sit = (S, n) => Object.assign(L.freshDay(), { sitting: n });
 function play(sittings, known, p, seed = 1, slow = 1) {
   let r = seed; const rnd = () => (r = (r * 48271) % 2147483647) / 2147483647;
   const S = L.fresh(), log = [];
-  const SEC = { mean: 8, gap: 10, type: 13, noun: 6, word: 15, shape: 15, there: 11 };
+  const SEC = { mean: 8, gap: 10, type: 13, noun: 6, word: 15, shape: 15, there: 11, art: 9 };
   for (let d = 1; d <= sittings; d++) {
     const D = sit(S, d), date = 'd' + d; let guard = 0;
     for (;;) {
@@ -27,15 +27,15 @@ function play(sittings, known, p, seed = 1, slow = 1) {
 module.exports = { play };
 const P = { 1: .7, 2: .8, 3: .88, 4: .92 };
 
-test('the deck: 71 cards, each once', () => { A.equal(L.ALL.length, 71); A.equal(new Set(L.ALL).size, 71); });
+test('the deck: 75 cards, each once', () => { A.equal(L.ALL.length, 75); A.equal(new Set(L.ALL).size, 75); });
 test('is and are stay balanced after every sitting', () => {
   const is = ['a', 'an', 'one', 'same1']; let n = 0;
   Object.values(L.PLAN).forEach(ids => { ids.filter(c => L.kindOf(c) === 'there').forEach(c => { n += is.includes(L.nameOf(c)) ? 1 : -1; }); A.equal(n, 0); });
 });
-test('from sitting 3, mouse, child, sheep and deer go ahead of every plural still waiting, but not of place words', () => {
+test('from sitting 3, four plurals and a / an / some go ahead of all else still waiting, but not of place words', () => {
   const S = L.fresh(); A.ok(!L.newCards(S, sit(S, 2)).some(c => L.SOON.includes(c)));
-  const D = sit(S, 3); A.deepEqual(L.newCards(S, D).slice(0, 4), L.SOON); A.equal(L.stackOf(L.next(S, D).cid), 'cabin');
-  A.deepEqual(L.newCards(S, D).filter(c => L.stackOf(c) === 'shoal').slice(0, 4), L.SOON);
+  const D = sit(S, 3); A.deepEqual(L.newCards(S, D).slice(0, 8), L.SOON); A.equal(L.stackOf(L.next(S, D).cid), 'cabin');
+  A.deepEqual(L.newCards(S, D).filter(c => L.stackOf(c) === 'shoal').slice(0, 4), L.SOON.slice(0, 4));
   L.SOON.forEach(c => { S.cards[c] = { box: 1, last: 2, up: 'a', miss: 0 }; }); A.ok(!L.newCards(S, D).some(c => L.SOON.includes(c)));
 });
 test('all seven prepositions are met by sitting 2', () => {
@@ -62,14 +62,14 @@ test('no card starts after the stop, and what is left opens the next sitting', (
 });
 test('nine sittings end, and most cards are ready', () => {
   let all = 0, prep = 0, worst = 0; const N = 300;
-  for (let i = 1; i <= N; i++) { const { S, log } = play(9, .3, P, i * 7919); const r = L.ready(S); all += r.length / 71; prep += r.filter(L.isPrep).length / 21; worst = Math.max(worst, ...log.map(d => d.sec)); }
+  for (let i = 1; i <= N; i++) { const { S, log } = play(9, .3, P, i * 7919); const r = L.ready(S); all += r.length / 75; prep += r.filter(L.isPrep).length / 21; worst = Math.max(worst, ...log.map(d => d.sec)); }
   console.log('nine sittings: all', (all / N).toFixed(2), 'prepositions', (prep / N).toFixed(2), 'longest', (worst / 60).toFixed(1));
   A.ok(all / N > .82); A.ok(prep / N > .9); A.ok(worst <= 16 * 60);
 });
 test('at half the pace it still works, place words first', () => {
   for (const slow of [1.5, 2]) {
     let prep = 0, rest = 0, seen = 0; const N = 200;
-    for (let i = 1; i <= N; i++) { const { S } = play(9, .3, P, i * 7919, slow), r = L.ready(S); prep += r.filter(L.isPrep).length / 21; rest += r.filter(c => !L.isPrep(c)).length / 50; seen += Object.keys(S.cards).length / 71; }
+    for (let i = 1; i <= N; i++) { const { S } = play(9, .3, P, i * 7919, slow), r = L.ready(S); prep += r.filter(L.isPrep).length / 21; rest += r.filter(c => !L.isPrep(c)).length / 54; seen += Object.keys(S.cards).length / 75; }
     console.log('pace x' + slow, 'prepositions', (prep / N).toFixed(2), 'rest', (rest / N).toFixed(2), 'met', (seen / N).toFixed(2));
   }
 });

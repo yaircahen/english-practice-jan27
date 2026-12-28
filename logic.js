@@ -16,16 +16,16 @@
       ...ids('word', ['bag', 'dress', 'table', 'box', 'home', 'dish', 'month']), ...ids('shape', ['s', 'es']), ...ids('there', ['a', 'some', 'an', 'manyS'])],
     2: [...both(['behind', 'in front of']), ...both(['between']), ...ids('noun', ['wall', 'mat', 'book', 'sock', 'car', 'toy']),
       ...ids('word', ['story', 'monkey', 'baby', 'potato', 'tomato']), ...ids('shape', ['ies', 'ys', 'oes']), ...ids('there', ['one', 'noS'])],
-    3: [...ids('type', ['in', 'on', 'under', 'near']), ...ids('word', ['wife', 'shelf']), 'shape:ves', ...ids('word', ['mouse', 'child', 'sheep', 'deer', 'foot'])],
+    3: [...ids('type', ['in', 'on', 'under', 'near']), ...ids('word', ['wife', 'shelf']), 'shape:ves', ...ids('word', ['mouse', 'child', 'sheep', 'deer', 'foot']), ...ids('art', ['a', 'an', 'some', 'mass'])],
     4: [...ids('type', ['behind', 'in front of', 'between']), ...ids('word', ['man', 'woman', 'tooth', 'goose']), ...ids('there', ['same1', 'sameMany'])],
     5: ids('word', ['fish']),
   };
-  // from sitting 3 these go ahead of any plural still waiting from before: with no rule to lean on, they need the most returns
-  const SOON = ids('word', ['mouse', 'child', 'sheep', 'deer']);
+  // from sitting 3 these go ahead of any plural or There card still waiting from before: four plurals with no rule to lean on, and a / an / some
+  const SOON = [...ids('word', ['mouse', 'child', 'sheep', 'deer']), ...ids('art', ['a', 'an', 'some', 'mass'])];
   const ALL = Object.values(PLAN).flat();
   const kindOf = cid => cid.slice(0, cid.indexOf(':'));
   const nameOf = cid => cid.slice(cid.indexOf(':') + 1);
-  const STACK = { mean: 'cabin', gap: 'cabin', type: 'cabin', noun: 'cabin', word: 'shoal', shape: 'shoal', there: 'sonar' };
+  const STACK = { mean: 'cabin', gap: 'cabin', type: 'cabin', noun: 'cabin', word: 'shoal', shape: 'shoal', there: 'sonar', art: 'sonar' };
   const stackOf = cid => STACK[kindOf(cid)];
   const isPrep = cid => ['mean', 'gap', 'type'].includes(kindOf(cid));
 
@@ -57,10 +57,10 @@
     return [...a.filter(c => SOON.includes(c)), ...a.filter(c => !SOON.includes(c))];
   }
   function dueCards(S, D) {
-    const order = cid => ALL.indexOf(cid) * 7919 % 71 + D.sitting * 13 % 71;   // mixed, and the same after a reload
+    const order = cid => ALL.indexOf(cid) * 7919 % ALL.length + D.sitting * 13 % ALL.length;   // mixed, and the same after a reload
     const prepFirst = cid => (isPrep(cid) ? 0 : 1);
     return Object.keys(S.cards).filter(cid => isDue(S.cards[cid], D.sitting))
-      .sort((a, b) => prepFirst(a) - prepFirst(b) || S.cards[b].box - S.cards[a].box || order(a) % 71 - order(b) % 71);
+      .sort((a, b) => prepFirst(a) - prepFirst(b) || S.cards[b].box - S.cards[a].box || order(a) % ALL.length - order(b) % ALL.length);
   }
   // Worked out from the save each time, so a reload in the middle carries on.
   // -> { kind:'card', cid, mode:'first'|'due'|'retry' } | { kind:'teach', cid } | { kind:'choose' } | { kind:'log' } | { kind:'done' }
