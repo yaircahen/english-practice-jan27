@@ -164,6 +164,7 @@
     }
     return d[a.length][b.length];
   }
+  const plain = n => [n, n + 's', n + 'es', n.replace(/y$/, 'ies')];
   // -> { v:'right' } | { v:'wrong', why, fix } | { v:'unsure' }. What it cannot judge is never a miss.
   // ctx = { facts, refs:[words of the furniture in the room], words:[every noun the game knows] }
   function check(text, ctx) {
@@ -174,6 +175,8 @@
     const lex = [...new Set([...BASE, ...ctx.words])];
     const toks = low.split(' '), fixed = toks.slice(); let bad = false;
     for (let i = 0; i < toks.length; i++) {
+      const o = (ctx.own || []).find(f => f.plural && toks[i] !== f.word && plain(f.noun).includes(toks[i]));      // childs, gooses, babys: a plural made the plain way
+      if (o) { fixed[i] = o.word; bad = true; continue; }
       if (lex.includes(toks[i])) continue;
       if (toks[i] === 'infront') { fixed[i] = 'in front'; bad = true; continue; }
       // a slip of the pen on a word we know; short words get less room

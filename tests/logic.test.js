@@ -101,6 +101,12 @@ test('a find that spells the answer of a waiting card lets the others go first',
 test('once the log is open no card comes back, even in a sitting begun under the old limit', () => {
   const S = L.fresh(), D = sit(S, 3); D.sec = 646; D.log = { res: [1, 1] }; A.equal(L.next(S, D).kind, 'done');
 });
+test('his cabin: a plural made the plain way comes back right, and is never a mystery', () => {
+  const own = [{ word: 'geese', noun: 'goose', plural: true }, { word: 'babies', noun: 'baby', plural: true }, { word: 'children', noun: 'child', plural: true }, { word: 'tomatoes', noun: 'tomato', plural: true }, { word: 'sheep', noun: 'sheep', plural: true }];
+  const c = { own, refs: ['bed'], words: ['bed', ...own.flatMap(f => [f.word, f.noun])], facts: own.map(f => ({ word: f.word, noun: f.noun, plural: true, n: 2, prep: 'on', refs: ['bed'], best: true })) };
+  [['gooses', 'geese'], ['goose', 'geese'], ['babys', 'babies'], ['childs', 'children'], ['tomatos', 'tomatoes'], ['sheeps', 'sheep']].forEach(([a, b]) => { const r = L.check(`The ${a} are on the bed.`, c); A.equal(r.v, 'wrong', a); A.equal(r.fix, `The ${b} are on the bed.`); });
+  own.forEach(f => A.equal(L.check(`There are two ${f.word} on the bed.`, c).v, 'right', f.word));
+});
 test('a miss leaves the net alone', () => {
   const S = L.fresh(); L.light(S, ['a'], () => 0); L.firstLook(S, sit(S, 1), 'gap:in', false, 'a'); L.settle(S, sit(S, 2), 'gap:in', false, 'b'); A.equal(S.net, 1);
 });

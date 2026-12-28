@@ -68,7 +68,7 @@
     }
     return placement;
   }
-  const ctxOf = (room, placement, mine) => ({ facts: L.factsOf(R, room, placement), refs: R.rooms[room].refs.map(r => R.refs[r].word), words: [...new Set([...Object.values(R.things), ...(mine ? Object.values(R.finds) : [])].flatMap(t => [t.word, t.noun]).concat(Object.values(R.refs).map(r => r.word)))] });
+  const ctxOf = (room, placement, mine) => ({ own: mine ? placement.map(p => R.finds[p.thing]) : [], facts: L.factsOf(R, room, placement), refs: R.rooms[room].refs.map(r => R.refs[r].word), words: [...new Set([...Object.values(R.things), ...(mine ? Object.values(R.finds) : [])].flatMap(t => [t.word, t.noun]).concat(Object.values(R.refs).map(r => r.word)))] });
   const factOf = (room, p) => L.factsOf(R, room, [p])[0];
   // the other two shapes of a place question: where a piece of furniture is, and one loose thing between two others
   const otherPlaces = name => Object.values(R.rooms).flatMap(r => [
@@ -187,7 +187,7 @@
   function netLight(from) {                       // the lamp lights when the spark gets there
     const on = $app.querySelectorAll('.net .on'), to = on[on.length - 1], mine = ses; if (!to) return;
     to.classList.remove('on'); FX.light(from, to);
-    setTimeout(() => { to.classList.add('on'); if (ses === mine) SOUND.play('light', { n: Math.min(10, on.length) }); }, 520);
+    setTimeout(() => { to.classList.add('on'); if (ses === mine) SOUND.play('light', { n: Math.ceil(on.length * 10 / L.NET) }); }, 520);
   }
   function tipOf(cid) {
     const k = L.kindOf(cid), n = L.nameOf(cid);
@@ -243,6 +243,9 @@
     if (D.sitting == null) {
       S.sittings++; D.sitting = S.sittings;
       const owed = Object.values(S.days).find(d => d !== D && d.pending);       // a lesson left open when the day turned
+      const left = Object.values(S.days).find(d => d !== D && d.moved && !d.moved.done);       // the octopus was never answered: the thing goes home
+      if (left) { left.moved.done = true; const at = S.cabin.at[S.cabin.room], p = at.find(x => x.thing === left.moved.thing); if (p && !at.some(x => x.slot === left.moved.from)) p.slot = left.moved.from; }
+      if (!S.cabin || !mine().placement.length) D.moved = { done: true };       // nothing there this morning, so nothing was moved in the night
       if (owed) { D.pending = owed.pending; owed.pending = null; S.cards[D.pending].last = D.sitting; }
     }
     lastTick = Date.now(); Audio.pick(); save(); step();
@@ -384,7 +387,7 @@
   const freeSlots = (B, thing) => R.rooms[B.room].slots.filter(s => (R.finds[thing] ? R.fitsFind(B.room, s.id, thing) : s.fits.includes(thing)) && !B.placement.some(p => p.slot === s.id));
   document.addEventListener('pointerdown', e => {
     const tray = ses.view === 'cabin' && !drag && !trayDrag && e.target.closest('[data-tray]');
-    if (tray) { trayDrag = { thing: tray.dataset.tray, id: e.pointerId, x: e.clientX, y: e.clientY, src: tray }; return; }
+    if (tray) { trayDrag = { thing: tray.dataset.tray, id: e.pointerId, x: e.clientX, y: e.clientY, bar: tray.parentElement, left: tray.parentElement.scrollLeft }; return; }
     const B = board(); if (!B || drag || e.target.closest('[data-act="put"]') || !e.target.closest('.room.drag')) return;
     // a thing in the box or behind the bed is partly covered: a touch reaches through to it
     const g = document.elementsFromPoint(e.clientX, e.clientY).map(x => x.closest('.room.drag [data-thing]')).find(Boolean); if (!g) return;
@@ -399,7 +402,10 @@
   });
   document.addEventListener('pointermove', e => {
     if (trayDrag && e.pointerId === trayDrag.id) {
-      const d = trayDrag; if (!d.g) { if (Math.hypot(e.clientX - d.x, e.clientY - d.y) < 10) return; d.g = document.createElement('div'); d.g.className = 'carry'; d.g.innerHTML = R.find(d.thing); document.body.appendChild(d.g); ses.held = d.thing; holdDots(); }
+      const d = trayDrag; if (!d.g) {
+        if (Math.hypot(e.clientX - d.x, e.clientY - d.y) < 10) return;
+        if (e.clientY > d.bar.getBoundingClientRect().top) { d.slid = true; d.bar.scrollLeft = d.left - (e.clientX - d.x); return; }   // along the tray: it scrolls. Up and out: he carries it
+        d.g = document.createElement('div'); d.g.className = 'carry'; d.g.innerHTML = R.find(d.thing); document.body.appendChild(d.g); ses.held = d.thing; holdDots(); }
       d.g.style.transform = `translate(${e.clientX}px, ${e.clientY}px) translate(-50%, -75%)`; return;
     }
     if (!drag || e.pointerId !== drag.id) return;
@@ -409,10 +415,11 @@
   function dropTray(e) {
     const d = trayDrag; trayDrag = null; if (d.g) d.g.remove();
     if (ses.view !== 'cabin') return;
-    if (e.type === 'pointercancel') { ses.held = null; return render(); }
+    if (e.type === 'pointercancel') { ses.held = d.thing; return render(); }        // the circles stay, a tap finishes it
+    if (!d.g && d.slid) return;
     if (!d.g) { ses.held = ses.held === d.thing ? null : d.thing; ses.say = null; return render(); }     // a tap: now he taps a circle
-    const svg = $app.querySelector('.room svg'), r = svg.getBoundingClientRect();
-    if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) { ses.held = null; return render(); }
+    const svg = $app.querySelector('.room svg');
+    if (e.clientY > $app.querySelector('.tray').getBoundingClientRect().top) { ses.held = null; return render(); }     // put back down in the tray
     const p = point(svg, e), s = freeSlots(mine(), d.thing).sort((a, b) => Math.hypot(a.x - p.x, a.y - p.y) - Math.hypot(b.x - p.x, b.y - p.y))[0];
     if (s) putFind(d.thing, s.id); else { ses.held = null; render(); }
   }
@@ -506,7 +513,7 @@
     home() {
       const D = day(), n = L.ALL.filter(c => S.cards[c]);
       const lv = C.boxNames.map((b, i) => `<span>${C.boxIcons[i]} ${b} <b>${n.filter(c => S.cards[c].box === i + 1).length}</b></span>`).join('');
-      return `<div class="top"><div></div><div class="topside">${net()}${mute()}</div></div><div class="home"><h1>${C.title}</h1><div class="wreck">${S.finds.length ? R.wreck().replace(/<\/svg>\s*$/, R.find(S.finds[S.finds.length - 1]).replace('<svg ', '<svg x="582" y="152" width="60" height="60" ') + '</svg>') : R.wreck()}</div><div class="say">${D.done && D.opened !== false ? T.rest : T.home[S.sittings % T.home.length]}</div>
+      return `<div class="top"><div></div><div class="topside">${net()}${mute()}</div></div><div class="home"><h1>${C.title}</h1><div class="wreck">${S.finds.length > S.show.length ? R.wreck().replace(/<\/svg>\s*$/, R.find(S.finds[S.finds.length - 1 - S.show.length]).replace('<svg ', '<svg x="582" y="152" width="60" height="60" ') + '</svg>') : R.wreck()}</div><div class="say">${D.done && D.opened !== false ? T.rest : T.home[S.sittings % T.home.length]}</div>
         ${n.length ? `<div class="gloss">${T.levels}</div><div class="levels">${lv}</div>` : ''}
         <div class="row">${D.done && D.opened !== false ? btn('cabin', T.cabin, 'go') + btn('free', T.play, 'ghost') : btn('go', D.sitting ? T.on : T.go, 'go')}${doneCount() ? btn('cargo', T.crates, 'ghost') : ''}</div>
         <span class="secret" aria-hidden="true">⚓\uFE0E</span></div>`;
@@ -553,7 +560,7 @@
       return `${top()}<div class="scene cabin"><div class="say">${ses.say || (held ? T.cabinPut : ses.go === 'half' ? T.half : B.placement.length ? T.cabinTitle : T.cabinHow)}</div>${room(B.room, B.placement, 'big drag', { tint: B.tint })}
         ${ses.line ? `<div class="line" dir="ltr">${esc(ses.line).replace(` ${ses.f.prep} `, ` <mark>${ses.f.prep}</mark> `)}</div>` : ''}
         <div class="tray">${rest.map(id => `<div class="t ${id === held ? 'held' : ''}" data-tray="${id}">${R.find(id)}${hides(id) ? '' : `<span class="en" dir="ltr">${esc(R.finds[id].word)}</span>`}</div>`).join('')}${S.nextFind ? `<div class="t dark">${R.find(S.nextFind, { dark: true })}</div>` : ''}</div>
-        <div class="row">${R.tints.map(t => `<button class="tint ${t.id === B.tint ? 'on' : ''} ${t.id}" data-act="tint" data-id="${t.id}" aria-label="${T.tint}: ${esc(t.he)}"></button>`).join('')}${inRoom ? btn('chest', T.toChest, 'ghost') : btn('room', T.freeOther, 'ghost')}${btn('leave', ses.go === 'half' ? T.on : ses.go ? T.cabinDone : T.back)}</div></div>`;
+        <div class="row">${R.tints.map(t => `<button class="tint ${t.id === B.tint ? 'on' : ''} ${t.id}" data-act="tint" data-id="${t.id}" aria-label="${T.tint}: ${esc(t.he)}"></button>`).join('')}${btn('chest', T.toChest, 'ghost', inRoom ? '' : 'disabled')}${btn('room', T.freeOther, 'ghost')}${btn('leave', ses.go === 'half' ? T.on : ses.go ? T.cabinDone : T.back)}</div></div>`;
     },
     moved() {
       const B = mine(), D = ses.done;
@@ -566,7 +573,7 @@
       if (D) mid = r.v === 'wrong' ? `<div class="line his2" dir="ltr">${esc(ses.his)}</div><div class="line" dir="ltr">${diff(ses.his, r.fix)}</div>` : r.v === 'unsure' ? `<div class="line his2" dir="ltr">${esc(ses.his)}</div><div class="line" dir="ltr">${esc(ses.model)}</div>` : `<div class="line" dir="ltr">${esc(ses.his)}</div>`;
       else if (ses.tiles) mid = `<div class="line build" dir="ltr">${ses.placed.map(id => `<button class="tile on" data-act="untile" data-id="${id}">${esc(ses.tiles.find(t => t.id === id).x)}</button>`).join('')}</div><div class="tiles">${ses.tiles.map(t => `<button class="tile" data-act="tile" data-id="${t.id}" ${ses.placed.includes(t.id) ? 'disabled' : ''}>${esc(t.x)}</button>`).join('')}</div>`;
       else mid = `<div class="line ${ses.holes ? '' : 'write'}" id="write" dir="ltr">${writeHtml()}</div>${ses.rung === 4 ? `<div class="gloss">${enIn(T.secondLook)}</div>` : ''}`;
-      const html = `${top()}<div class="scene">${say(ses.say || `${ses.mine ? T.mineTitle : T.logTitle} ${ask}`, D ? (r.v === 'wrong' ? 'proud' : 'surprised') : null)}${room(G.room, G.placement, typing ? 'small kbd' : 'mid', { labels: ses.rung === 4, tint: G.tint })}${mid}<div class="row"><span class="gloss">${fill(T.logOf, { n: ses.i + 1, of: ses.mine ? G.hid.length : 2 })}</span>${ses.mine && (D ? G.res.length >= 2 && G.res.length < G.hid.length : ses.i >= 2) ? btn('stop', T.mineStop, 'ghost') : ''}${D ? btn('next', T.next) : btn('commit', T.commit, '', canCommit() ? '' : 'disabled')}</div></div>${typing ? keyboard(!ses.holes, !ses.holes) : ''}`;
+      const html = `${top()}<div class="scene">${say(ses.say || `${ses.mine ? T.mineTitle : T.logTitle} ${ask}`, D ? (r.v === 'wrong' ? 'proud' : 'surprised') : null)}${room(G.room, G.placement, typing ? 'small kbd' : 'mid', { labels: ses.rung === 4 || (ses.mine && ses.rung === 3), tint: G.tint })}${mid}<div class="row"><span class="gloss">${fill(T.logOf, { n: ses.i + 1, of: ses.mine ? G.hid.length : 2 })}</span>${ses.mine && (D ? G.res.length >= 2 && G.res.length < G.hid.length : ses.i >= 2) ? btn('stop', T.mineStop, 'ghost') : ''}${D ? btn('next', T.next) : btn('commit', T.commit, '', canCommit() ? '' : 'disabled')}</div></div>${typing ? keyboard(!ses.holes, !ses.holes) : ''}`;
       return html;
     },
     seek() { const G = day().log; return `${top()}<div class="scene"><div class="say big">${T.seek[S.sittings % T.seek.length]}</div><div class="seek">${room(G.room, G.placement, 'mid')}<div class="looker">${octo('surprised')}</div></div><div class="row">${btn('next', T.next)}</div></div>`; },

@@ -201,7 +201,7 @@ button { font: inherit; }
 /* his cabin */
 .scene.cabin { gap: 8px; } .cabin .room.big > svg { max-height: 50dvh; } .cabin .line { font-size: 21px; padding: 6px 18px; }
 .tray { display: flex; gap: 8px; max-width: 100%; overflow-x: auto; padding: 4px 6px; flex: none; }
-.tray .t { flex: none; width: 92px; display: grid; justify-items: center; gap: 2px; padding: 5px; border-radius: 14px; background: rgba(8, 44, 62, .8); box-shadow: inset 0 0 0 2px #1f5a70; font-size: 14px; cursor: grab; touch-action: pan-x; }
+.tray .t { flex: none; width: 92px; display: grid; justify-items: center; gap: 2px; padding: 5px; border-radius: 14px; background: rgba(8, 44, 62, .8); box-shadow: inset 0 0 0 2px #1f5a70; font-size: 14px; cursor: grab; touch-action: none; }
 .tray .t svg { width: 58px; height: 58px; pointer-events: none; } .tray .t.held { box-shadow: 0 0 0 3px var(--gold), 0 0 18px rgba(255, 201, 92, .5); } .tray .t.dark { opacity: .6; cursor: default; place-content: center; }
 .carry { position: fixed; left: 0; top: 0; z-index: 30; width: 110px; pointer-events: none; filter: drop-shadow(0 12px 10px rgba(0, 0, 0, .5)); } .carry svg { width: 100%; height: auto; }
 .tint { width: 44px; height: 44px; border-radius: 50%; border: 0; box-shadow: inset 0 0 0 2px #2c6d80; cursor: pointer; } .tint.sea { background: #1d5a6b; } .tint.plum { background: #5b3a72; } .tint.coral { background: #9a4a44; } .tint.kelp { background: #3f6b3a; }
