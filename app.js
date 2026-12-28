@@ -2,7 +2,7 @@
 // State is in localStorage. What comes next is worked out from the save each time, so a reload carries on.
 (function () {
   'use strict';
-  const L = window.LOGIC, R = window.ROOMS, K = window.STOCK, C = window.CONTENT, T = C.copy;
+  const L = window.LOGIC, R = window.ROOMS, K = window.STOCK, C = window.CONTENT, T = C.copy, SOUND = window.SOUND, FX = window.FX;
   const KEY = 'hey1-cargo-v1';
   const $app = document.getElementById('app');
 
@@ -27,20 +27,23 @@
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { /* keep playing */ } };
   const day = () => (S.days[today()] = S.days[today()] || L.freshDay());
   const doneCount = () => Object.values(S.days).filter(d => d.done).length;
+  const FINDS = Object.keys(R.finds);
+  SOUND.mute = S.mute; L.nextFind(S, FINDS, Math.random);
   let ses = { view: S.started ? 'home' : 'story', n: 0 };
   let lastTick = Date.now();
   function tick() { const now = Date.now(); if (day().sitting != null && !day().done) day().sec += Math.min(45, (now - lastTick) / 1000); lastTick = now; }
 
   // ---------- the voice ----------
   const Audio = {
-    voice: null,
+    voice: null, timer: 0,
     pick() {
       if (!('speechSynthesis' in window)) return;
       const vs = speechSynthesis.getVoices(); if (!vs.length) return;
       const pref = ['Samantha', 'Google US English', 'Alex', 'Ava', 'Allison'];
       this.voice = vs.find(v => pref.includes(v.name) && v.lang.startsWith('en')) || vs.find(v => v.lang === 'en-US') || vs.find(v => v.lang.startsWith('en')) || null;
     },
-    speak(text, rate = 0.85) {
+    speak(text, wait = 0, rate = 0.85) {          // wait: the sound of a right answer ends first
+      clearTimeout(this.timer); if (wait) { this.timer = setTimeout(() => this.speak(text, 0, rate), wait); return; }
       if (!('speechSynthesis' in window) || !text) return;
       try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(text); u.lang = 'en-US'; u.rate = rate; if (!this.voice) this.pick(); if (this.voice) u.voice = this.voice; speechSynthesis.speak(u); } catch (e) { /* silent */ }
     },
@@ -148,11 +151,11 @@
     else { if (ses.sel == null) return; ok = ses.sel === I.ans; }
     if (!ok && N && I.kind === 'there' && L.same(his, I.ans)) { ses.say = T.capital; N.done = false; return render(); }
     if (!ok && I.slotNear && (N ? his.toLowerCase() : ses.sel) === 'near') { ses.say = enIn(T.nearToo); if (N) { N.done = false; N.typed = ''; } else ses.sel = null; Audio.speak('near'); return render(); }
-    ses.done = true; ses.ok = ok;
+    ses.done = true; ses.ok = ok; let up = 0;
     if (!ok && L.isPrep(ses.cid)) { const h = N ? his.toLowerCase() : ses.sel; ses.mix = L.PREPS.includes(h) ? h : N && N.lit.filter(x => x).length >= N.lit.length / 2 ? 'spell' : null; (day().mix = day().mix || {})[ses.cid] = ses.mix; }
     const D = day(), stack = L.stackOf(ses.cid), label = labelOf(ses.cid, I);
     if (ses.mode === 'first') L.firstLook(S, D, ses.cid, ok, today());
-    else if (ses.mode === 'due') { const m = L.settle(S, D, ses.cid, ok, today()); if (!ok && ses.mix === 'spell') D.pending = null; if (ok && m.to > m.from) ses.sub = fill(m.to === L.READY ? T.ready : m.to === L.TOP ? T.top : T.up, { word: I.kind === 'there' ? fill(T.opening, { word: en(label) }) : en(label), to: C.boxNames[m.to - 1] }); }
+    else if (ses.mode === 'due') { const m = L.settle(S, D, ses.cid, ok, today()); if (!ok && ses.mix === 'spell') D.pending = null; if (ok && m.to > m.from) up = m.to; if (up) ses.sub = fill(m.to === L.READY ? T.ready : m.to === L.TOP ? T.top : T.up, { word: I.kind === 'there' ? fill(T.opening, { word: en(label) }) : en(label), to: C.boxNames[m.to - 1] }); }
     else if (ses.mode === 'retry') D.retried.push(ses.cid);
     else { D.pending = null; if (!ok && !D.misses.includes(ses.cid)) D.misses.push(ses.cid); }   // the "do" that ends a lesson moves nothing; missed, it comes round once more
     if (D.opening && stack === D.chosen) D.opening--;
@@ -162,9 +165,25 @@
     else if (N && !(I.kind === 'type' && L.PREPS.includes(his.toLowerCase())) && !(I.kind === 'there' && /^there (is|are)$/i.test(his))) { const k = N.lit.filter(x => !x).length; ses.say = k === N.lit.length ? T.missPick : k === 0 ? T.missExtra : k === 1 ? T.miss1 : T.missN; N.extra = k === 0; }
     else ses.say = I.kind === 'noun' ? T.missNoun : T.missPick;
     if (!ok) ses.sub = tipOf(ses.cid);       // and why
+    if (ok) L.light(S, FINDS, Math.random);
     tick(); save(); render();
-    if (ok && (I.kind === 'word' || I.kind === 'shape') && ses.mode !== 'retry') shoal(I);
-    Audio.speak(I.say);
+    Audio.speak(I.say, ok ? cheer(I, stack, up) : 0);
+  }
+  // a right answer is seen and heard: the thing asked about moves, a lamp in the net lights, a card that floated up shows it.
+  // Nothing here is waited for: the next tap always works. Returns how long the voice holds back.
+  function cheer(I, stack, up) {
+    const mine = ses, later = (ms, f) => setTimeout(() => { if (ses === mine) f(); }, ms), q = s => $app.querySelector(s);
+    const swim = (I.kind === 'word' || I.kind === 'shape') && ses.mode !== 'retry';
+    const el = I.room ? find(I.asked || ses.selId || I.ans) : q('.mini.yes, .sonar, .pic, .line') || q('.scene');
+    let wait = SOUND.play(stack === 'shoal' ? 'shoal' : stack === 'sonar' ? 'ping' : 'place');
+    if (stack === 'sonar') FX.ring(el); else if (!swim) { FX.hop(el); FX.bubbles(el); }
+    const after = () => { if (up) { FX.rise(q('.float'), up >= L.READY); SOUND.play(up === L.TOP ? 'surface' : up === L.READY ? 'reef' : 'rise'); } netLight(el); };
+    if (swim) shoal(I, () => { if (ses === mine) after(); }); else later(wait, after);
+    return swim ? wait : wait + (up && !SOUND.mute ? (up >= L.READY ? 900 : 400) : 0);
+  }
+  function netLight(from) {
+    const on = $app.querySelectorAll('.net .on'), to = on[on.length - 1]; if (!to) return;
+    FX.light(from, to); if (!ses.sub || ses.view !== 'card') SOUND.play('light', { n: on.length });
   }
   function tipOf(cid) {
     const k = L.kindOf(cid), n = L.nameOf(cid);
@@ -173,12 +192,12 @@
   const labelOf = (cid, I) => (L.kindOf(cid) === 'there' ? I.ans : ['word', 'shape', 'art'].includes(L.kindOf(cid)) ? I.ans : L.nameOf(cid));
 
   // the shoal: the whole lot of them swims through
-  function shoal(I) {
+  function shoal(I, then) {
     const d = document.createElement('div'); d.className = 'shoal';
     const pic = picOf(I.e, I.en), h = innerHeight; let s = '';
     for (let i = 0; i < 16; i++) { const z = .6 + Math.random() * .9; s += `<div class="f" style="top:${Math.round(Math.random() * (h - 100))}px;scale:${z.toFixed(2)};animation-duration:${(1.5 + Math.random() * .9).toFixed(2)}s;animation-delay:${(Math.random() * .6).toFixed(2)}s"><div class="helmet">${pic}</div></div>`; }
     d.innerHTML = s + `<div class="w">${esc(I.ans)}</div>`;
-    const end = () => d.remove(); d.addEventListener('click', end); setTimeout(end, 2300); document.body.appendChild(d);
+    let over = false; const end = () => { if (over) return; over = true; d.remove(); then(); }; d.addEventListener('click', end); setTimeout(end, 2300); document.body.appendChild(d);
   }
   const picOf = (e, word) => { if (!e) return `<span class="en" style="font-size:17px">${esc(word || '')}</span>`; return /^[a-z]+$/.test(e) ? R.icon(e) : esc(e); };
 
@@ -227,7 +246,9 @@
   function step() {
     const D = day(); tick(); save();
     if (D.sitting == null) { ses = { view: 'home' }; return render(); }        // midnight passed
+    if (S.show.length) { ses = { view: 'found', id: S.show[0] }; render(); const w = SOUND.play('find'); return Audio.speak(R.finds[ses.id].word, w || 500); }
     const x = L.next(S, D);
+    if (x.kind === 'break') { D.half = true; save(); ses = { view: 'chest', half: true }; return render(); }
     if (x.kind === 'card') return startCard(x.cid, x.mode);
     if (x.kind === 'teach') return startTeach(x.cid);
     if (x.kind === 'choose') { ses = { view: 'choose' }; return render(); }
@@ -295,7 +316,11 @@
     if (r.v === 'unsure') { S.look.push({ d: today(), t: text }); const F = L.factsOf(R, G.room, G.placement).filter(x => x.best); ses.model = L.sentence(one(F.filter(x => !text.toLowerCase().includes(x.word)).concat(ses.rung < 4 ? [f] : []).slice(ses.rung < 4 ? -1 : 0)) || F[0], 'the'); }
     if (G.res.length === 2 && G.res.every(x => x === 1)) S.rung = Math.min(4, G.rung + 1);
     ses.say = r.v === 'right' ? one(T.logRight) : r.v === 'unsure' ? T.logUnsure : T.why[r.why];
-    tick(); save(); render(); if (r.v !== 'unsure') Audio.speak(r.fix || text);
+    if (r.v === 'right') L.light(S, FINDS, Math.random);
+    tick(); save(); render();
+    let wait = 0;
+    if (r.v === 'right') { const el = ses.rung < 4 && find(G.hid[ses.i]) || $app.querySelector('.line'); wait = SOUND.play('place'); FX.hop(el); FX.bubbles(el); netLight(el); }
+    if (r.v !== 'unsure') Audio.speak(r.fix || text, wait);
   }
 
   // ---------- dragging ----------
@@ -332,7 +357,7 @@
       if (ses.view === 'hide') { if (!B.hid.includes(d.thing)) B.hid.push(d.thing); save(); }
       else { ses.f = f; ses.line = s; Audio.speak(s); }
     }
-    render();
+    render(); SOUND.play('drop');
   }
   document.addEventListener('pointerup', drop); document.addEventListener('pointercancel', drop);
   const newBoard = room => ({ room, placement: furnish(room, null, 6) });
@@ -376,8 +401,11 @@
   const keyboard = (caps, stop) => `<div class="kb" dir="ltr">${['qwertyuiop', 'asdfghjkl', 'zxcvbnm'].map((row, r) => `<div class="r">${r === 2 && caps ? '<button class="key side" data-key="shift">⇧</button>' : ''}${[...row].map(k => `<button class="key let" data-key="${k}">${k}</button>`).join('')}${r === 2 ? `<button class="key del" data-key="del" aria-label="${T.del}">⌫</button>` : ''}</div>`).join('')}<div class="r"><button class="key wide" data-key=" ">${T.space}</button>${stop ? '<button class="key side" data-key=".">.</button>' : ''}</div></div>`;
   function top() {
     const c = S.cards[ses.cid], box = c ? c.box : 0;
-    return `<div class="top"><div><b>${C.title}</b></div>${ses.cid && ses.mode !== 'first' && ses.view === 'card' ? `<div class="float" aria-hidden="true">${C.boxIcons.map((ic, i) => `<i class="${i < box ? 'on' : ''}"></i>`).join('')}</div>` : ''}</div>`;
+    return `<div class="top"><div><b>${C.title}</b></div><div class="topside">${ses.cid && ses.mode !== 'first' && ses.view === 'card' ? `<div class="float card" aria-hidden="true">${box ? `<span>${C.boxIcons[box - 1]}</span>` : ''}${C.boxIcons.map((ic, i) => `<i class="${i < box ? 'on' : ''}"></i>`).join('')}</div>` : ''}${net()}${mute()}</div></div>`;
   }
+  // the lamp that completes the net stays lit until its find is shown
+  const net = () => { const n = S.show.length ? L.NET : S.net; return S.nextFind || S.show.length ? `<div class="net" aria-hidden="true">${Array.from({ length: L.NET }, (_, i) => `<i class="${i < n ? 'on' : ''}"></i>`).join('')}</div>` : ''; };
+  const mute = () => `<button class="mute" data-act="mute" aria-label="${T.mute}" aria-pressed="${!S.mute}">${S.mute ? '🔇' : '🔔'}</button>`;
   const octo = mood => R.octopus(mood);
   const say = (text, mood) => `<div class="sayrow">${mood ? octo(mood) : ''}<div class="say">${text}</div></div>${ses.sub ? `<div class="tip">${ses.sub}</div>` : ''}`;
   const room = (roomId, placement, cls, opts) => `<div class="room ${cls || ''}">${R.render(roomId, placement, opts || {})}</div>`;
@@ -401,9 +429,9 @@
     home() {
       const D = day(), n = L.ALL.filter(c => S.cards[c]);
       const lv = C.boxNames.map((b, i) => `<span>${C.boxIcons[i]} ${b} <b>${n.filter(c => S.cards[c].box === i + 1).length}</b></span>`).join('');
-      return `<div class="home"><h1>${C.title}</h1><div class="wreck">${R.wreck()}</div><div class="say">${D.done && D.opened !== false ? T.rest : T.home[S.sittings % T.home.length]}</div>
+      return `<div class="top"><div></div><div class="topside">${net()}${mute()}</div></div><div class="home"><h1>${C.title}</h1><div class="wreck">${R.wreck()}</div><div class="say">${D.done && D.opened !== false ? T.rest : T.home[S.sittings % T.home.length]}</div>
         ${n.length ? `<div class="gloss">${T.levels}</div><div class="levels">${lv}</div>` : ''}
-        <div class="row">${D.done && D.opened !== false ? btn('free', T.play) : btn('go', D.sitting ? T.on : T.go, 'go')}${doneCount() ? btn('cargo', T.crates, 'ghost') : ''}</div>
+        <div class="row">${D.done && D.opened !== false ? btn('free', T.play) : btn('go', D.sitting ? T.on : T.go, 'go')}${doneCount() ? btn('cargo', T.crates, 'ghost') : ''}${S.finds.length ? btn('chest', T.chest, 'ghost') : ''}</div>
         <span class="secret" aria-hidden="true">⚓\uFE0E</span></div>`;
     },
     card() {
@@ -456,8 +484,10 @@
     seek() { const G = day().log; return `${top()}<div class="scene"><div class="say big">${T.seek[S.sittings % T.seek.length]}</div><div class="seek">${room(G.room, G.placement, 'mid')}<div class="looker">${octo('surprised')}</div></div><div class="row">${btn('next', T.next)}</div></div>`; },
     crate() {
       const n = L.ready(S).length, k = Math.max(0, ses.k);
-      return `<div class="center"><div class="say big">${ses.open ? C.crates[k] : T.crateTitle}</div><div class="crate ${ses.open ? 'pop' : ''}">${R.crate(k, ses.open)}</div>${ses.open ? `<div class="say">${n > 1 ? fill(T.doneLine, { n }) : n ? T.doneLine1 : T.doneLine0}</div>${btn('home', T.doneBtn)}` : btn('crate', T.crateOpen, 'go')}</div>`;
+      return `<div class="center"><div class="say big">${ses.open ? C.crates[k] : T.crateTitle}</div><div class="crate ${ses.open ? 'pop' : ''}">${R.crate(k, ses.open)}</div>${ses.open ? `<div class="say">${n > 1 ? fill(T.doneLine, { n }) : n ? T.doneLine1 : T.doneLine0}</div>${S.nextFind ? `<div class="coming">${R.find(S.nextFind, { dark: true })}<div class="gloss">${T.coming}</div></div>` : ''}${btn('home', T.doneBtn)}` : btn('crate', T.crateOpen, 'go')}</div>`;
     },
+    found: () => { const f = R.finds[ses.id]; return `<div class="center found"><div class="say big">${T.found[FINDS.indexOf(f.id) % T.found.length]}</div><div class="findpic">${R.find(f.id)}</div><div class="bigword">${esc(f.word)}</div><div class="gloss">${esc(f.he)}</div>${btn('stow', T.stow)}</div>`; },
+    chest: () => `<div class="center wide">${ses.half ? `<div class="octo">${octo('surprised')}</div><div class="say">${T.half}</div>` : `<div class="say big">${T.chestTitle}</div>`}<div class="chest">${S.finds.map(id => `<div>${R.find(id)}${en(R.finds[id].word)}</div>`).join('')}${S.nextFind ? `<div class="dark">${R.find(S.nextFind, { dark: true })}<span>?</span></div>` : ''}</div>${ses.half ? btn('next', T.on) : btn('home', T.back, 'ghost')}</div>`,
     cargo: () => `<div class="center wide"><div class="say big">${T.cratesTitle}</div><div class="cargo">${C.crates.map((t, i) => { const o = i < doneCount(); return `<div class="${o ? '' : 'shut'}">${R.crate(i, o)}${o ? `<br>${esc(t)}` : ''}</div>`; }).join('')}</div>${btn('home', T.back, 'ghost')}</div>`,
     free: () => `${top()}<div class="scene"><div class="say">${T.freeTitle}</div>${room(ses.B.room, ses.B.placement, 'big drag')}${ses.line ? `<div class="line" dir="ltr">${esc(ses.line).replace(` ${ses.f.prep} `, ` <mark>${ses.f.prep}</mark> `)}</div>` : '<div class="line" dir="ltr" style="visibility:hidden">.</div>'}<div class="row">${btn('other', T.freeOther, 'ghost')}${btn('home', T.back, 'ghost')}</div></div>`,
     parent() {
@@ -483,7 +513,7 @@
 
   let lastKey = '';
   function render() {
-    const k = [ses.view, ses.cid, ses.stage, ses.done, ses.i, ses.n, ses.open].join(); if (k !== lastKey) { lastKey = k; shownAt = Date.now(); }
+    const k = [ses.view, ses.cid, ses.stage, ses.done, ses.i, ses.n, ses.open].join(); if (k !== lastKey) { lastKey = k; shownAt = Date.now(); document.querySelectorAll('.fx').forEach(x => x.remove()); }   // no effect outlives its screen
     shift = false;
     $app.className = 'app v-' + ses.view; $app.innerHTML = VIEWS[ses.view]();
     if (ses.view === 'card' && ses.I.asked) { const g = find(ses.I.asked); if (g) g.classList.add('asked'); }
@@ -497,7 +527,7 @@
 
   // ---------- actions ----------
   let shownAt = 0;                               // a double tap must not run past the answer that has just appeared
-  const tooSoon = act => ['next', 'teach', 'home', 'story', 'crate', 'hid'].includes(act) && Date.now() - shownAt < 450;
+  const tooSoon = act => ['next', 'teach', 'home', 'story', 'crate', 'hid', 'stow'].includes(act) && Date.now() - shownAt < 450;
   const ACT = {
     none() {},
     story() { if (ses.n < 2) { ses.n++; return render(); } S.started = true; save(); ses = { view: 'home' }; render(); },
@@ -514,11 +544,14 @@
     hid() { if (stale()) return; const G = day().log; if (G.hid.length < 2) return; G.stage = 'write'; save(); startSentence(); },
     tile(id) { ses.placed.push(Number(id)); ses.say = null; render(); }, untile(id) { ses.placed = ses.placed.filter(x => x !== Number(id)); render(); },
     hole(id) { if (ses.done) return; ses.at = Number(id); paint(); },
-    crate() { ses.open = true; day().opened = true; save(); render(); }, cargo() { ses = { view: 'cargo' }; render(); },
+    crate() { ses.open = true; day().opened = true; save(); render(); SOUND.play('crate'); },
+    stow() { S.show.shift(); save(); step(); }, chest() { ses = { view: 'chest' }; render(); },
+    mute() { S.mute = SOUND.mute = !S.mute; save(); document.querySelectorAll('.mute').forEach(b => { b.textContent = S.mute ? '🔇' : '🔔'; b.setAttribute('aria-pressed', String(!S.mute)); }); if (!S.mute) SOUND.play('light', { n: 5 }); }, cargo() { ses = { view: 'cargo' }; render(); },
     free() { ses = { view: 'free', B: newBoard('cabin') }; render(); },
     other() { const k = Object.keys(R.rooms); ses = { view: 'free', B: newBoard(k[(k.indexOf(ses.B.room) + 1) % k.length]) }; render(); },
     copy() { const t = document.getElementById('dump'); t.select(); const ok = () => { ses.copied = true; render(); }; if (navigator.clipboard) navigator.clipboard.writeText(t.value).then(ok, () => { document.execCommand('copy'); ok(); }); else { document.execCommand('copy'); ok(); } },
   };
+  ['pointerdown', 'touchend', 'click'].forEach(t => document.addEventListener(t, () => SOUND.unlock(), true));   // the iPad allows sound only from a touch
   document.addEventListener('click', e => {
     const k = e.target.closest('[data-key]'); if (k) return press(k.dataset.key);
     if (ses.view === 'card' && ses.I.kind === 'noun' && !ses.done) { const g = e.target.closest('.room.tap [data-thing], .room.tap [data-ref]'); if (g) { ses.sel = g.dataset.thing ? nounOf(g.dataset.thing) : g.dataset.ref; ses.selId = g.dataset.thing || g.dataset.ref; mark(ses.selId); return paint(); } }
@@ -537,14 +570,14 @@
     if (e.target.tagName === 'TEXTAREA' || e.metaKey || e.ctrlKey || (e.repeat && e.key === 'Enter')) return;
     if (/^[a-zA-Z .]$/.test(e.key)) { shift = /[A-Z]/.test(e.key); press(e.key.toLowerCase()); e.preventDefault(); }
     else if (e.key === 'Backspace') press('del');
-    else if (e.key === 'Enter') { const b = document.querySelector('.shoal') || document.querySelector('[data-act="commit"]:not([disabled]), [data-act="next"], [data-act="teach"]'); if (b) b.click(); e.preventDefault(); }
+    else if (e.key === 'Enter') { const b = document.querySelector('.shoal') || document.querySelector('[data-act="commit"]:not([disabled]), [data-act="next"], [data-act="teach"], [data-act="stow"]'); if (b) b.click(); e.preventDefault(); }
   });
   document.addEventListener('visibilitychange', () => { if (!document.hidden) { lastTick = Date.now(); if (!stale() && ses.view === 'home') render(); } else { tick(); save(); } });
 
   render();
   // for test.html and for checking by hand
-  window.__game = { get S() { return S; }, set S(v) { S = v; }, get ses() { return ses; }, L, R, K, C, ACT, save, render, step, start, day, press, Audio, startCard, startTeach, today, makeItem, ctxOf, KEY,
-    reload() { S = load(); ses = { view: S.started ? 'home' : 'story', n: 0 }; render(); },
+  window.__game = { get S() { return S; }, set S(v) { S = v; }, get ses() { return ses; }, L, R, K, C, ACT, SOUND, FX, FINDS, save, render, step, start, day, press, Audio, startCard, startTeach, today, makeItem, ctxOf, KEY,
+    reload() { S = load(); SOUND.mute = S.mute; L.nextFind(S, FINDS, Math.random); ses = { view: S.started ? 'home' : 'story', n: 0 }; render(); },
     // the next day: every date in the save moves back
     nextDay(n = 1) { localStorage.setItem(KEY, JSON.stringify(S).replace(/\d{4}-\d{2}-\d{2}/g, d => addDays(d, -n))); this.reload(); } };
 })();

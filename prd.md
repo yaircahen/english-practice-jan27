@@ -1,6 +1,6 @@
 # The January test game: PRD
 
-Version 3, 24 Dec 2026. Agreed by the owner on 23 Dec; it replaces the side-dive drafts. A fresh game: it has no
+Version 4, 28 Dec 2026: a livelier game, for a 45-minute sitting, at the owner's request. Version 3, 24 Dec. Agreed by the owner on 23 Dec; it replaces the side-dive drafts. A fresh game: it has no
 link in story, copy or save to any earlier one.
 
 ## 1. The test
@@ -74,14 +74,15 @@ Jokes land on the octopus and the words. Nothing runs out and nothing chases.
 - **A place word missed on a later day** is taught again at once too, against the word he took it for. Only a slip of a letter is not. "Near", where it is also true, is never a miss: he looks again.
 - **Teaching:** see, spot, do. Look-alikes come as pairs: in/on, under/on, behind/in front of, near/between.
 - Nothing is marked until he commits. One wrong letter is a miss. Capitals count only where a sentence opens.
-- A missed card comes once more at the end with help, which moves nothing (eight a sitting at most).
+- A missed card comes once more at the end with help, which moves nothing (twelve a sitting at most).
 - Free practice never moves a card.
 
 ### 4.3 A sitting
 
 New preposition and noun cards, those that are due, then the shoal and the sonar (he picks which leads), the second
-goes, the log, a crate. A card that has waited past its turn goes ahead of new ones. No card starts after ten and a
-half minutes; what is left opens the next sitting. One sitting a day.
+goes, the log, a crate. A card that has waited past its turn goes ahead of new ones. No card starts after 28
+minutes, so the whole sitting fits in 45; what is left opens the next one. If cards still wait at 14 minutes, a rest comes
+first. When the cards run out it ends sooner: repeating them the same day moves nothing. One sitting a day.
 
 | Sitting | New |
 |---|---|
@@ -92,6 +93,14 @@ half minutes; what is left opens the next sitting. One sitting a day.
 | 5 | fish |
 
 Boxes count sittings, not dates, so a missed day breaks nothing.
+
+### 4.3a What a right answer sets off
+
+- **At once:** a sound, and the thing asked about moves. A card that floats up shows it. The next tap never waits.
+- **The net:** each right answer lights one lamp. Ten bring up a find: one of 24, his own plural words in diving helmets.
+  That a find comes is certain, which one is a surprise, and none comes twice. The count carries over to the next sitting.
+- **A miss** has no sound and takes nothing away. No streaks, points or countdowns: a broken streak punishes a miss.
+- The bell turns the sounds off. The English voice stays.
 
 ### 4.4 The log
 
@@ -110,11 +119,12 @@ The checker answers right, wrong, or cannot tell. What it cannot tell goes to th
 ### 4.5 The model
 
 `tests/logic.test.js` plays the real rules hundreds of times. With a third known at first look and the guesses of
-70, 80, 88 and 92% by box, nine sittings give about 89% of all cards ready and 95% of the prepositions. The guesses
+70, 80, 88 and 92% by box, nine sittings give about 89% of all cards ready and 95% of the prepositions. With three short sittings and then five long
+ones, it gives 80 to 90% of all cards and over 90% of the prepositions, even at twice the guessed time. The guesses
 are replaced by his own numbers after three sittings: parent's screen, "copy results".
 
-The order protects the place words: if his cards take twice the guessed time, they still reach about 93%, and the
-plurals and There is / are drop to about 26%. Holding time back for those was tried; it cost the place words more than
+With the old limit of ten and a half minutes, if his cards take twice the guessed time, the place words still reached about 93%, and the
+plurals and There is / are dropped to about 26%; that is what the longer sitting is for. Holding time back for those was tried; it cost the place words more than
 it gave. The minutes on the parent's screen and "copy results" show which case it is.
 
 ## 5. Print copies: a supplement, outside the game

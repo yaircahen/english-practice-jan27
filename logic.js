@@ -5,8 +5,10 @@
   const PREPS = ['in', 'on', 'under', 'near', 'behind', 'in front of', 'between'];
   const GAPS = { 1: 1, 2: 1, 3: 2, 4: 3 };   // sittings until a card is due again, by box
   const TOP = 4, READY = 3, LEECH = 4;
-  const CARDS_SEC = 10.5 * 60;               // no card starts after this, so the second goes and the log always fit
-  const RETRY_MAX = 8;                       // missed cards that come round once more at the end
+  const CARDS_SEC = 28 * 60;                 // no card starts after this, so the second goes and the log always fit in 45 minutes
+  const HALF_SEC = 14 * 60;                  // a rest halfway, if cards are still waiting
+  const NET = 10;                            // right answers until a find surfaces
+  const RETRY_MAX = 12;                      // missed cards that come round once more at the end
 
   // ---------- the deck and the plan: what is new at each sitting ----------
   const both = ps => [...ps.map(p => `mean:${p}`), ...ps.map(p => `gap:${p}`)];
@@ -30,8 +32,8 @@
   const isPrep = cid => ['mean', 'gap', 'type'].includes(kindOf(cid));
 
   // ---------- the save ----------
-  const fresh = () => ({ version: 1, started: false, sittings: 0, cards: {}, taught: {}, first: {}, rung: 1, journal: [], look: [], days: {} });
-  const freshDay = () => ({ sitting: null, sec: 0, done: false, pending: null, chosen: null, opening: 0, run: 0, opened: false, mix: {}, misses: [], retried: [], log: null });
+  const fresh = () => ({ version: 1, started: false, sittings: 0, cards: {}, taught: {}, first: {}, rung: 1, journal: [], look: [], days: {}, mute: false, net: 0, finds: [], nextFind: null, show: [] });
+  const freshDay = () => ({ sitting: null, sec: 0, done: false, pending: null, chosen: null, opening: 0, run: 0, half: false, opened: false, mix: {}, misses: [], retried: [], log: null });
 
   // ---------- the boxes ----------
   const isDue = (c, sitting) => sitting - c.last >= GAPS[c.box];
@@ -51,6 +53,20 @@
   const ready = S => ALL.filter(cid => S.cards[cid] && S.cards[cid].box >= READY);
   const leeches = S => ALL.filter(cid => S.cards[cid] && S.cards[cid].miss >= LEECH);
 
+  // ---------- the net: a right answer lights one lamp, ten bring up a find. A miss takes nothing away ----------
+  // ids: every find there is; rnd is passed in so the tests can fix it. The next find is chosen ahead and kept in the save.
+  function nextFind(S, ids, rnd) {
+    const left = ids.filter(x => !S.finds.includes(x));
+    if (!left.includes(S.nextFind)) S.nextFind = left.length ? left[Math.floor(rnd() * left.length)] : null;
+    return S.nextFind;
+  }
+  function light(S, ids, rnd) {
+    if (!nextFind(S, ids, rnd)) return null;         // all of them are aboard
+    if (++S.net < NET) return null;
+    const got = S.nextFind; S.net = 0; S.finds.push(got); S.show.push(got); nextFind(S, ids, rnd);
+    return got;
+  }
+
   // ---------- what comes next ----------
   function newCards(S, D) {
     const a = Object.keys(PLAN).filter(n => n <= D.sitting).flatMap(n => PLAN[n]).filter(cid => !S.cards[cid]);
@@ -63,12 +79,13 @@
       .sort((a, b) => prepFirst(a) - prepFirst(b) || S.cards[b].box - S.cards[a].box || order(a) % ALL.length - order(b) % ALL.length);
   }
   // Worked out from the save each time, so a reload in the middle carries on.
-  // -> { kind:'card', cid, mode:'first'|'due'|'retry' } | { kind:'teach', cid } | { kind:'choose' } | { kind:'log' } | { kind:'done' }
+  // -> { kind:'card', cid, mode:'first'|'due'|'retry' } | { kind:'teach', cid } | { kind:'choose' } | { kind:'break' } | { kind:'log' } | { kind:'done' }
   function next(S, D) {
     if (D.done) return { kind: 'done' };
     if (D.pending) return { kind: 'teach', cid: D.pending };
     if (D.sec < CARDS_SEC) {
       const fr = newCards(S, D), due = dueCards(S, D), cab = x => stackOf(x) === 'cabin';
+      if (!D.half && D.sec >= HALF_SEC && (fr.length || due.length)) return { kind: 'break' };
       const a = fr.find(cab); if (a) return { kind: 'card', cid: a, mode: 'first' };
       const b = due.find(cab); if (b) return { kind: 'card', cid: b, mode: 'due' };
       if (fr.length || due.length) {
@@ -202,6 +219,6 @@
     return { v: 'right' };
   }
 
-  const X = { PREPS, GAPS, TOP, READY, LEECH, CARDS_SEC, RETRY_MAX, PLAN, SOON, ALL, kindOf, nameOf, stackOf, isPrep, fresh, freshDay, isDue, firstLook, settle, ready, leeches, newCards, dueCards, next, norm, same, litMask, changed, factsOf, refText, art, sentence, check, dist };
+  const X = { PREPS, GAPS, TOP, READY, LEECH, CARDS_SEC, HALF_SEC, NET, RETRY_MAX, PLAN, SOON, ALL, kindOf, nameOf, stackOf, isPrep, fresh, freshDay, isDue, firstLook, settle, light, nextFind, ready, leeches, newCards, dueCards, next, norm, same, litMask, changed, factsOf, refText, art, sentence, check, dist };
   if (typeof module !== 'undefined') module.exports = X; else root.LOGIC = X;
 })(typeof window !== 'undefined' ? window : globalThis);

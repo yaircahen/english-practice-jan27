@@ -137,3 +137,63 @@ button { font: inherit; }
 .seek { position: relative; width: 100%; display: flex; justify-content: center; min-height: 0; }
 .looker { position: absolute; bottom: 2%; left: 50%; width: 150px; margin-left: -75px; pointer-events: none; animation: look 5s ease-in-out both; } .looker svg { width: 100%; height: auto; }
 @keyframes look { 0% { transform: translate(-210px, 0); } 18% { transform: translate(-210px, 0) rotate(-12deg); } 38% { transform: translate(190px, -10px) scaleX(-1); } 55% { transform: translate(190px, -10px) scaleX(-1) rotate(-12deg); } 75% { transform: translate(-60px, -120px) rotate(180deg); } 88%, 100% { transform: translate(0, 0) rotate(0); } }
+
+/* ---------- celebrations (fx.js) ---------- */
+.fx { position: fixed; z-index: 40; pointer-events: none; opacity: 0; }
+.fx-glow { border-radius: 50%; mix-blend-mode: screen; background: radial-gradient(closest-side, rgba(255, 217, 138, .75), rgba(255, 201, 92, .38) 55%, transparent); }
+.fx-bubble { border-radius: 50%; box-shadow: inset 0 0 0 1.5px rgba(190, 255, 245, .85), 0 0 8px rgba(125, 243, 225, .6); background: radial-gradient(circle at 32% 28%, rgba(255, 255, 255, .85) 0 12%, rgba(125, 243, 225, .14) 40%); }
+.fx-ring { border-radius: 50%; border: 3px solid var(--glow); box-shadow: 0 0 14px rgba(125, 243, 225, .7), inset 0 0 12px rgba(125, 243, 225, .4); }
+.fx-light { opacity: 1; border-radius: 50%; background: #fff6d6; box-shadow: 0 0 10px 4px var(--gold), 0 0 28px 10px rgba(255, 201, 92, .5); }
+.fx-lamp { inset: 0; background: radial-gradient(80% 70% at 50% 38%, rgba(255, 217, 138, .16), rgba(255, 217, 138, .06) 55%, transparent 80%); }
+
+/* ---------- the top bar: ten little lights and the sound button ---------- */
+.topside { display: flex; align-items: center; gap: 14px; }
+.net { display: flex; gap: 5px; align-items: center; flex: none; }
+.net i { width: 10px; height: 10px; border-radius: 50%; box-shadow: inset 0 0 0 1.5px #6aaebd; }
+.net i.on { background: radial-gradient(circle at 40% 35%, #fff6d6, var(--gold) 60%, #e2a93b); box-shadow: 0 0 9px 1px rgba(255, 201, 92, .8); }
+.mute { position: relative; z-index: 2; flex: none; width: 44px; height: 44px; margin: -9px 0; padding: 0; border: 0; background: transparent; color: #9fd0d6; font-size: 22px; display: grid; place-items: center; cursor: pointer; }
+.mute svg { width: 24px; height: 24px; }
+.mute:active { color: var(--glow); }
+.mute[aria-pressed="false"] { opacity: .65; }
+
+/* ---------- a treasure surfaces ---------- */
+.center.found { gap: 18px; }
+.findpic { position: relative; width: min(300px, 50vw); height: min(300px, 50vw); max-height: 36vh; flex: 0 1 auto; display: grid; place-items: center; }
+.findpic::before { content: ""; position: absolute; top: -20%; right: -20%; bottom: -20%; left: -20%; border-radius: 50%; pointer-events: none;
+  background: repeating-conic-gradient(rgba(255, 217, 138, .2) 0 9deg, transparent 9deg 30deg);
+  -webkit-mask-image: radial-gradient(closest-side, #000 25%, transparent); mask-image: radial-gradient(closest-side, #000 25%, transparent);
+  animation: findrays .9s ease-out both, findturn 40s linear .9s infinite; }
+.findpic::after { content: ""; position: absolute; top: 0; right: 0; bottom: 0; left: 0; pointer-events: none; z-index: 2; opacity: 0;
+  background:
+    radial-gradient(circle at 18% 78%, transparent 0 6px, rgba(190, 255, 245, .8) 7px, transparent 9px),
+    radial-gradient(circle at 30% 92%, transparent 0 3px, rgba(190, 255, 245, .8) 4px, transparent 6px),
+    radial-gradient(circle at 72% 86%, transparent 0 8px, rgba(190, 255, 245, .7) 9px, transparent 11px),
+    radial-gradient(circle at 84% 66%, transparent 0 4px, rgba(190, 255, 245, .8) 5px, transparent 7px),
+    radial-gradient(circle at 56% 96%, transparent 0 4px, rgba(190, 255, 245, .8) 5px, transparent 7px),
+    radial-gradient(circle at 9% 56%, transparent 0 2px, rgba(190, 255, 245, .8) 3px, transparent 5px);
+  animation: findbubbles 1.4s ease-out both; }
+.findpic > svg { position: relative; z-index: 1; width: 100%; height: 100%; filter: drop-shadow(0 0 18px rgba(255, 217, 138, .55)); animation: findup .9s cubic-bezier(.2, .8, .3, 1.15) both; }
+.found .bigword, .found .gloss { animation: findword .4s ease-out .6s both; }
+@keyframes findup { from { transform: translateY(45%) scale(.55); opacity: 0; filter: brightness(.15); } 40% { opacity: 1; } to { transform: none; opacity: 1; } }
+@keyframes findrays { from { opacity: 0; transform: scale(.3); } to { opacity: 1; transform: none; } }
+@keyframes findturn { to { transform: rotate(360deg); } }
+@keyframes findbubbles { 0% { opacity: 0; transform: translateY(30%); } 30% { opacity: 1; } 100% { opacity: 0; transform: translateY(-35%); } }
+@keyframes findword { from { opacity: 0; transform: translateY(14px); } }
+
+/* ---------- the chest of small finds ---------- */
+.chest { display: grid; flex: 0 1 auto; grid-template-columns: repeat(auto-fit, minmax(116px, 150px)); justify-content: center; gap: 12px; width: 100%; max-width: 900px; min-height: 0; overflow-y: auto; align-content: start; direction: ltr; padding: 4px; }
+.chest > div { display: grid; justify-items: center; gap: 6px; padding: 10px 8px; border-radius: 14px; background: rgba(8, 44, 62, .75); box-shadow: inset 0 0 0 2px #1f5a70; }
+.chest > div > svg { width: 100%; height: 76px; }
+.chest .en { font-size: 18px; font-weight: 700; color: #fff; }
+/* rooms.js draws the locked find's own dark shape; here its tile is only a dim outline */
+.chest > .dark { background: rgba(4, 21, 35, .45); box-shadow: none; border: 2px dashed #2c6d80; }
+.chest > .dark span { font-size: 18px; font-weight: 700; color: var(--dim); }
+
+@media (prefers-reduced-motion: reduce) {
+  .findpic::before { animation: none; }
+  .findpic::after { display: none; }
+  .findpic > svg, .found .bigword, .found .gloss { animation: findglow .6s ease-out both; }
+}
+@keyframes findglow { from { filter: brightness(1.8); } }
+.float.card { padding-inline-end: 16px; border-inline-end: 2px solid #1c4a5e; } .float.card span { font-size: 18px; margin-inline-end: 3px; }
+.coming { display: flex; align-items: center; justify-content: center; gap: 14px; } .coming svg { width: 84px; height: auto; } .crate.pop svg { max-height: 40dvh; }
