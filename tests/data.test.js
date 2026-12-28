@@ -16,6 +16,12 @@ test('stock: print-only words never appear in the game', () => {
   const game = JSON.stringify([K.words, K.shapes, K.there, K.art]).toLowerCase();
   Object.values(K.printOnly).flat().forEach(w => [w.en, w.pl].forEach(x => A.ok(!new RegExp(`\\b${x}\\b`).test(game), x)));
 });
+test('print: a / an / some has one right answer, and no noun from the game cards', () => {
+  const P = require('../print/papers.js'), game = Object.values(K.art).flat().map(x => x.t.slice(4)), all = [1, 2].flatMap(n => P[n].E);
+  A.equal(new Set(all.map(x => x[0])).size, 24);
+  [1, 2].forEach(n => { A.equal(P[n].E.length, 12); ['a', 'an'].forEach(w => A.equal(P[n].E.filter(x => x[1] === w).length, 3)); });
+  all.forEach(([w, a]) => { A.ok(!game.includes(w), w); A.ok(['a', 'an', 'some'].includes(a), w); if (a !== 'some') A.equal(L.art(w), a, w); });
+});
 test('rooms: all seven prepositions in each room, valid slots, everything draws', () => {
   Object.values(R.rooms).forEach(r => L.PREPS.forEach(p => A.ok(r.slots.some(s => s.prep === p), `${r.id} ${p}`)));
   slots.forEach(({ r, s }) => {
