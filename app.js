@@ -65,6 +65,19 @@
   }
   const ctxOf = (room, placement) => ({ facts: L.factsOf(R, room, placement), refs: R.rooms[room].refs.map(r => R.refs[r].word), words: [...new Set([...Object.values(R.things).flatMap(t => [t.word, t.noun]), ...Object.values(R.refs).map(r => r.word)])] });
   const factOf = (room, p) => L.factsOf(R, room, [p])[0];
+  // the other two shapes of a place question: where a piece of furniture is, and one loose thing between two others
+  const otherPlaces = name => Object.values(R.rooms).flatMap(r => [
+    ...r.fixed.filter(x => x.prep === name).map(x => ({ room: r.id, fixed: x, key: r.id + '-fixed-' + x.word })),
+    ...(name === 'between' && r.row ? r.row.slots[1].fits.map(t => ({ room: r.id, mid: t, key: r.id + '-row-' + t })) : [])]);
+  function otherItem(x) {
+    if (x.fixed) {
+      const refs = [].concat(x.fixed.ref);
+      return { f: { word: x.fixed.word, plural: false, prep: x.fixed.prep, refs }, near: x.fixed.also.some(a => a.prep === 'near'), asked: x.fixed.word, placement: furnish(x.room, null, 4, [x.fixed.word, ...refs]) };
+    }
+    const row = R.rooms[x.room].row, [a, b] = shuffle(row.slots[1].fits.filter(t => t !== x.mid)), three = [a, x.mid, b];
+    return { f: { word: x.mid, plural: false, prep: 'between', refs: [a, b] }, near: true, asked: x.mid,
+      placement: [...three.map((thing, i) => ({ thing, slot: 'row-' + i })), ...furnish(x.room, null, 3, [row.ref]).filter(p => !three.includes(nounOf(p.thing)))] };
+  }
 
   // ---------- one question for a card ----------
   const SHAPE_OF = cid => (L.kindOf(cid) === 'word' ? K.words[L.nameOf(cid)].shape : L.nameOf(cid));
@@ -84,11 +97,17 @@
       const took = (day().mix || {})[cid], pick = kind === 'gap' || (help && took !== 'spell'), foe = L.PREPS.includes(took) && took !== name ? took : C.pairs[name];
       const seenYou = ((S.cards[cid] || {}).seen || []).some(x => x.startsWith('you'));
       if (name === 'in front of' && kind === 'gap' && box >= 2 && !seenYou) { const y = one(C.you); return { kind, you: true, ans: name, t: y.t, key: 'you', opts: L.PREPS.filter(p => p !== 'near'), say: y.t.replace('___', name) }; }
+      const frame = box > 0 && !help && Math.random() < .5 ? 'there' : 'the', optsOf = () => (help ? L.PREPS.filter(p => p === name || p === foe) : L.PREPS);
+      const more = box > 0 && !help && Math.random() < .4 ? otherPlaces(name) : [];
+      if (more.length) {
+        const x = freshest(cid, more, o => o.key), o = otherItem(x), full = L.sentence(o.f, x.fixed ? 'the' : frame);
+        return { kind: pick ? 'gap' : 'type', room: x.room, placement: o.placement, asked: o.asked, slotNear: o.near, ans: name, t: full.replace(` ${name} `, ' ___ '), key: x.key, say: full, opts: optsOf() };
+      }
       const all = [];
       Object.keys(R.rooms).forEach(r => R.rooms[r].slots.filter(s => s.prep === name).forEach(s => s.fits.filter(t => NOUNS.includes(nounOf(t)) && !R.rooms[r].refs.includes(nounOf(t))).forEach(t => all.push({ room: r, slot: s.id, thing: t }))));
       const early = all.filter(x => x.room === 'cabin'), x = freshest(cid, box === 0 && early.length ? early : all, o => o.room + o.slot + o.thing);
-      const f = factOf(x.room, x), placement = furnish(x.room, { thing: x.thing, slot: x.slot }, 5, [].concat(slotOf(x.room, x.slot).ref)), full = L.sentence(f, 'the');
-      return { kind: pick ? 'gap' : 'type', room: x.room, placement, asked: x.thing, slotNear: L.factsOf(R, x.room, [x]).some(q => !q.best && q.prep === 'near' && q.refs.length === 1 && f.refs.includes(q.refs[0])), ans: name, t: full.replace(` ${name} `, ' ___ '), key: x.room + x.slot + x.thing, say: full, opts: help ? L.PREPS.filter(p => p === name || p === foe) : L.PREPS };
+      const f = factOf(x.room, x), placement = furnish(x.room, { thing: x.thing, slot: x.slot }, 5, [].concat(slotOf(x.room, x.slot).ref)), full = L.sentence(f, frame);
+      return { kind: pick ? 'gap' : 'type', room: x.room, placement, asked: x.thing, slotNear: L.factsOf(R, x.room, [x]).some(q => !q.best && q.prep === 'near' && q.refs.length === 1 && f.refs.includes(q.refs[0])), ans: name, t: full.replace(` ${name} `, ' ___ '), key: x.room + x.slot + x.thing, say: full, opts: optsOf() };
     }
     if (kind === 'noun') {
       if (R.refs[name]) { const r = freshest(cid, Object.keys(R.rooms).filter(q => R.rooms[q].refs.includes(name)), q => q); return { kind, room: r, placement: furnish(r, null, 5, [name]), ans: name, key: r, say: name, tapSay: true }; }
@@ -189,7 +208,7 @@
   const litPl = w => { const c = L.changed(w.en, w.pl); return [...w.pl].map((ch, i) => (c[i] ? `<mark>${ch}</mark>` : ch)).join(''); };
   function clue(x) {                              // the words that say one or many, lit
     const body = x.t.replace(/^___ /, ''), w = body.split(' '), g = ses.name;
-    const n = ['a', 'an', 'one', 'some'].includes(g) ? 1 : /^(a|an|one|two|three|four|five|six|seven|eight|many)$/.test(w[0]) ? 2 : 1;
+    const n = ['a', 'an', 'one'].includes(g) ? 1 : /^(a|an|one|two|three|four|five|six|seven|eight|many|some)$/.test(w[0]) ? 2 : 1;
     return `There ${x.be} <mark>${esc(w.slice(0, n).join(' '))}</mark> ${esc(w.slice(n).join(' '))}`;
   }
 
@@ -461,7 +480,7 @@
     const k = [ses.view, ses.cid, ses.stage, ses.done, ses.i, ses.n, ses.open].join(); if (k !== lastKey) { lastKey = k; shownAt = Date.now(); }
     shift = false;
     $app.className = 'app v-' + ses.view; $app.innerHTML = VIEWS[ses.view]();
-    if (ses.view === 'card' && ses.I.asked) { const g = $app.querySelector(`[data-thing="${ses.I.asked}"]`); if (g) g.classList.add('asked'); }
+    if (ses.view === 'card' && ses.I.asked) { const g = find(ses.I.asked); if (g) g.classList.add('asked'); }
     if (ses.view === 'log' && ses.rung < 4) { const g = $app.querySelector(`[data-thing="${day().log.hid[ses.i]}"]`); if (g) g.classList.add('asked'); }
     if (ses.view === 'card' && ses.I.kind === 'noun') { if (ses.sel && !ses.done) mark(ses.sel); if (ses.done) mark(ses.I.ans); }
     if (ses.view === 'teach' && ses.kind === 'noun') mark(ses.name);

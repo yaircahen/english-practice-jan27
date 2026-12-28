@@ -372,6 +372,16 @@
     ] }
   };
 
+  // What is true of the furniture itself, for questions like "The mat is ___ the bed". Same rule as the slots: one best, the rest in `also`.
+  const Fx = (word, prep, ref, also) => ({ word, prep, ref, also: (also || []).map(a => ({ prep: a[0], ref: a[1] })) });
+  rooms.cabin.fixed = [Fx('mat', 'in front of', 'bed', [N('bed')]), Fx('box', 'under', 'shelf', [N('shelf')])];
+  rooms.galley.fixed = [Fx('box', 'under', 'shelf', [N('shelf')]), Fx('box', 'near', 'table'), Fx('table', 'between', ['box', 'chair'], [N('box'), N('chair')])];
+  rooms.hold.fixed = [Fx('mat', 'in front of', 'table', [N('table')]), Fx('box', 'between', ['table', 'bed'], [N('table'), N('bed')]), Fx('box', 'near', 'bed')];
+  // Three loose things in a row, for "The ball is ___ the book and the car". Kept apart from the slots, so nothing is hidden or dragged there.
+  const row = (ref, y, s, xs) => ({ ref, slots: xs.map((x, i) => S('row-' + i, 'on', ref, x, y, s, ['clock', 'ball', 'book', 'sock', 'toy'])) });
+  rooms.cabin.row = row('shelf', 213, .9, [684, 782, 880]);
+  rooms.galley.row = row('table', BASE - 128, .95, [355, 450, 545]);
+
   // The two places in the middle of the galley table share that middle; when both are taken they step apart.
   const APART = { 'galley/under-table': ['front-table', -70], 'galley/front-table': ['under-table', 58] };
   const modeOf = sl => sl.prep === 'in' ? 'in' : sl.ref === 'wall' ? 'wall' : '';
@@ -427,7 +437,7 @@
   function render(roomId, placement, opts) {
     opts = opts || {};
     const room = rooms[roomId], geo = GEO[roomId], g = Pen(opts.bw);
-    const placed = (placement || []).map(p => ({ thing: p.thing, sl: room.slots.find(s => s.id === p.slot) })).filter(p => p.sl && things[p.thing]).map(p => {
+    const placed = (placement || []).map(p => ({ thing: p.thing, sl: room.slots.concat(room.row ? room.row.slots : []).find(s => s.id === p.slot) })).filter(p => p.sl && things[p.thing]).map(p => {
       const a = APART[roomId + '/' + p.sl.id];
       return a && placement.some(q => q.slot === a[0]) ? { thing: p.thing, sl: Object.assign({}, p.sl, { x: p.sl.x + a[1] }) } : p;
     });

@@ -58,6 +58,8 @@ Jokes land on the octopus and the words. Nothing runs out and nothing chases.
 
 - *There* patterns, four and four, balanced after every sitting. *is*: `a`, `an`, `one`, `a` + a word that does not
   change. *are*: `some`, a plural with `s`, a plural with no `s`, a word that does not change, many.
+- After its first look, a place question also comes as *There is/are …*, about the furniture itself (the mat and the
+  bed), or, for *between*, about three loose things in a row.
 - From Box 2 the sonar shows its answer only after he commits, since T2 has no picture.
 - Every room question has one best answer. Everything else that is also true is listed with it, so the log's checker
   accepts it.
@@ -82,9 +84,9 @@ half minutes; what is left opens the next sitting. One sitting a day.
 |---|---|
 | 1 | in, on, under, near · six nouns · plain `s`, `es` · four *There* patterns |
 | 2 | behind, in front of, between · six nouns · `ies`, `ys`, `oes` · two *There* patterns |
-| 3 | Typing in, on, under, near · `ves` · foot, mouse, child |
+| 3 | Typing in, on, under, near · mouse, child, sheep, deer, ahead of any plural still waiting · `ves` · foot |
 | 4 | Typing the other three · man, woman, tooth, goose · *a sheep* against *three sheep* |
-| 5 | sheep, deer, fish |
+| 5 | fish |
 
 Boxes count sittings, not dates, so a missed day breaks nothing.
 

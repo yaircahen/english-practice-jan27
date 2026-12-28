@@ -70,6 +70,7 @@
       ]),
       ves: list([
         ['knife', 'knives', 'סכין', '🔪'], ['leaf', 'leaves', 'עלה', '🍃'], ['wolf', 'wolves', 'זאב', '🐺'],
+        ['scarf', 'scarves', 'צעיף', '🧣'],
         ['loaf', 'loaves', 'כיכר לחם', '🍞'], ['thief', 'thieves', 'גנב', ''], ['elf', 'elves', 'שדון', '🧝'],
         ['calf', 'calves', 'עגל', ''], ['half', 'halves', 'חצי', ''], ['life', 'lives', 'חיים', ''],
         ['bookshelf', 'bookshelves', 'כוננית ספרים', '']

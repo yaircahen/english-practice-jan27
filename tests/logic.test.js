@@ -32,6 +32,12 @@ test('is and are stay balanced after every sitting', () => {
   const is = ['a', 'an', 'one', 'same1']; let n = 0;
   Object.values(L.PLAN).forEach(ids => { ids.filter(c => L.kindOf(c) === 'there').forEach(c => { n += is.includes(L.nameOf(c)) ? 1 : -1; }); A.equal(n, 0); });
 });
+test('from sitting 3, mouse, child, sheep and deer go ahead of every plural still waiting, but not of place words', () => {
+  const S = L.fresh(); A.ok(!L.newCards(S, sit(S, 2)).some(c => L.SOON.includes(c)));
+  const D = sit(S, 3); A.deepEqual(L.newCards(S, D).slice(0, 4), L.SOON); A.equal(L.stackOf(L.next(S, D).cid), 'cabin');
+  A.deepEqual(L.newCards(S, D).filter(c => L.stackOf(c) === 'shoal').slice(0, 4), L.SOON);
+  L.SOON.forEach(c => { S.cards[c] = { box: 1, last: 2, up: 'a', miss: 0 }; }); A.ok(!L.newCards(S, D).some(c => L.SOON.includes(c)));
+});
 test('all seven prepositions are met by sitting 2', () => {
   const met = [...L.PLAN[1], ...L.PLAN[2]]; L.PREPS.forEach(p => { A.ok(met.includes('mean:' + p)); A.ok(met.includes('gap:' + p)); });
 });

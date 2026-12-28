@@ -24,6 +24,15 @@ test('rooms: the best sentence of every place is judged right, in both frames', 
     facts.forEach(f => ['the', 'there'].forEach(fr => A.equal(L.check(L.sentence(f, fr), ctx).v, 'right', L.sentence(f, fr))));
   }));
 });
+test('rooms: furniture facts and rows are valid, and rows draw without crowding', () => {
+  Object.values(R.rooms).forEach(r => {
+    r.fixed.forEach(f => { A.ok(r.refs.includes(f.word)); [f, ...f.also].forEach(a => { A.ok(L.PREPS.includes(a.prep)); [].concat(a.ref).forEach(x => A.ok(r.refs.includes(x) && x !== f.word)); A.equal([].concat(a.ref).length, a.prep === 'between' ? 2 : 1); }); });
+    if (!r.row) return;
+    A.ok(r.refs.includes(r.row.ref)); A.equal(r.row.slots.length, 3);
+    const T = r.row.slots[0].fits; T.forEach(a => T.filter(b => b !== a).forEach(b => { for (const i of [0, 1]) A.ok(R.thingBox(a, r.row.slots[i])[2] + 6 < R.thingBox(b, r.row.slots[i + 1])[0], `${r.id} ${a} ${b}`); }));
+    const svg = R.render(r.id, T.slice(0, 3).map((t, i) => ({ thing: t, slot: 'row-' + i }))); T.slice(0, 3).forEach(t => A.ok(svg.includes(`data-thing="${t}"`)));
+  });
+});
 test('minis, moods, crates and icons draw', () => {
   L.PREPS.forEach(p => [0, 1, 2].forEach(k => A.match(R.mini(p, k), /^<svg/)));
   ['proud', 'surprised', 'sulky', 'sneaky'].forEach(m => A.match(R.octopus(m), /^<svg/)); ['shelf', 'table', 'goose', 'dish'].forEach(w => A.match(R.icon(w), /^<svg/));
