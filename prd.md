@@ -119,8 +119,8 @@ it gave. The minutes on the parent's screen and "copy results" show which case i
 
 ## 5. Print copies: a supplement, outside the game
 
-`print/` holds two papers for the parent to use on 1 and 2 Jan, in the shape of the test, each with a key and a page
-for the parent. The game does not mention them and gets nothing from them. Their rooms, sentences and half of their
+`print/` holds two papers for the parent to use on 1 and 2 Jan, in the shape of the test, with *a / an / some* on
+a page of its own, each with a key and a page for the parent. The game does not mention them and gets nothing from them. Their rooms, sentences and half of their
 plural words are not in the game.
 
 ## 6. Product

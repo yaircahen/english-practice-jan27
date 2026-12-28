@@ -36,6 +36,7 @@
   ol { margin: 0; padding-left: 9mm; }
   .b li { height: 9.6mm; }
   .c li { height: 8.8mm; }
+  .e li { height: 14mm; }
   .gap { display: inline-block; border-bottom: 1.5px solid #111; width: 44mm; height: 1em; margin: 0 1.5mm; }
   .picture { width: 160mm; margin: 0 auto 4mm; }
   .picture svg { display: block; width: 100%; height: auto; max-height: 104mm; }
@@ -66,7 +67,7 @@
 <main id="out"></main>
 <script src="../rooms.js"></script>
 <script src="rooms-print.js"></script>
-<script src="papers.js"></script>
+<script src="papers.js?v=1.0.3"></script>
 <script>
 (function () {
   const qs = new URLSearchParams(location.search);
@@ -115,7 +116,10 @@
       <div class="picture">${R.svg()}</div>
       <ol class="c">${items.map(x => `<li>${x.before} ${gap} ${x.after}</li>`).join('')}</ol>
       ${task('D', 'Write sentences about the picture.', 'כתוב משפטים על התמונה')}
-      ${[1, 2, 3, 4, 5].map(i => `<div class="line">${i}.<i></i></div>`).join('')}`),
+      ${[1, 2, 3, 4, 5].map(i => `<div class="line">${i}.<i></i></div>`).join('')}`)
+    + page(3, `
+      ${task('E', 'Complete with <i>a</i> / <i>an</i> / <i>some</i>:', 'השלם')}
+      <ol class="e">${P.E.map(([w]) => `<li>${gap} ${w}</li>`).join('')}</ol>`),
 
     key: () => page(0, `
       <h1>Quiz (${n}): answers</h1>
@@ -123,6 +127,7 @@
       <h2>B</h2><ol class="cols2">${P.B.map(([rest, v]) => `<li><b>There ${v}</b> ${rest}</li>`).join('')}</ol>
       <h2>C</h2><ol>${items.map(x => `<li>${x.before} <b>${x.answer}</b> ${x.after}${x.also.length ? ` (also true: ${x.also.join('; ')})` : ''}</li>`).join('')}</ol>
       <h2>D: sample sentences</h2><ol>${samples.map(s => `<li>${s}</li>`).join('')}</ol>
+      <h2>E</h2><div class="cols">${P.E.map(([w, a], i) => `<div>${i + 1}. <b>${a}</b> ${w}</div>`).join('')}</div>
       <div class="he"><h2>מה נחשב ב-D</h2>כל משפט נכון על התמונה, גם אם אינו ברשימה. בודקים: אות גדולה בתחילת המשפט, <span class="en">is</span> או <span class="en">are</span> לפי יחיד או רבים, מילת המקום הנכונה, ונקודה בסוף.</div>`, 'plain'),
 
     parent: () => page(0, `
@@ -136,6 +141,7 @@
       <ul>
         <li>בתמונה: לפני שכותבים, שמים אצבע על שני הדברים שבמשפט.</li>
         <li>הדף הוא מחסן המילים: המשפטים ב-<span class="en">C</span> מראים את מבנה המשפט ואת שמות הדברים, ואפשר להיעזר בהם ב-<span class="en">D</span>.</li>
+        <li>ב-<span class="en">E</span>: לפני שכותבים, מסתכלים על המילה שבאה מיד אחרי הקו.</li>
         <li>בבדיקה בסוף מסתכלים על: אות גדולה, <span class="en">is</span> או <span class="en">are</span>, נקודה בסוף.</li>
       </ul>`, 'plain parent')
   };

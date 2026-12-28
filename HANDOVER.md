@@ -33,7 +33,6 @@ what those do not. **This repo is public: nothing from the child's results, answ
 
 Open since 28 Dec:
 
-- The print papers have no *a / an / some* section. Offered; the owner has not decided.
 - Page 6 of the class pages was not seen; it may hold something the game lacks.
 - The class page asks for eight sentences about a picture and the log for two. Left to paper on purpose.
 
