@@ -1,4 +1,4 @@
-# Handover, 24 Dec 2026
+# Handover, 28 Dec 2026
 
 For whoever picks this up next. The design is in `prd.md` and the working rules in `CLAUDE.md`; this file holds only
 what those do not. **This repo is public: nothing from the child's results, answers or saves goes in it.**
@@ -9,6 +9,9 @@ what those do not. **This repo is public: nothing from the child's results, answ
   it waits for the owner's go-ahead.
 - First sitting 25 Dec, print papers 1 and 2 Jan, test 3 Jan.
 - Checked on the live site on 24 Dec: every file matches the repo, and one scripted sitting ran without errors.
+- Released on 28 Dec, version 1.0.3, after the owner shared the class pages: *mouse, child, sheep, deer* sooner; place
+  questions with *There is/are*, about the furniture, and between two loose things; four *a / an / some* cards; the hint
+  for *some*; *scarf*. The live files were checked against `main`; the new screens only in a desktop browser.
 - Not tested by us: a real iPad (voice, touch, keyboard, the home-screen icon). The owner checks it.
 
 ## Changing it while it is in use
@@ -28,10 +31,17 @@ what those do not. **This repo is public: nothing from the child's results, answ
    seconds per card into `SEC`. Keep the real numbers out of commits.
 3. Compare with the prediction in `prd.md` §4.5. If time is the limit, the place words stay first.
 
+Open since 28 Dec:
+
+- The print papers have no *a / an / some* section. Offered; the owner has not decided.
+- Page 6 of the class pages was not seen; it may hold something the game lacks.
+- The class page asks for eight sentences about a picture and the log for two. Left to paper on purpose.
+
 ## Decided; not worth reopening without new evidence
 
 - Three taps an answer (choose, commit, go on): the commit protects him from a stray tap.
 - "Near" is never a miss where it is true; the closer word is shown beside it.
 - No time held back for plurals and There is / are: tried, and it cost the place words more than it gave.
+- *a / an / some* uses no noun that is right with two answers (fish, ice cream, onion); a test guards the known ones.
 - Nothing is read as "behind the bed": in the picture it looked like "on".
 - `model.py` is gone; the tests simulate with the game's real rules.

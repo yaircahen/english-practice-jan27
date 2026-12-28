@@ -28,10 +28,11 @@ JS, no build step, no backend. State is in `localStorage`. The UI copy is Hebrew
 - After an edit, bump every `?v=` in `index.html`, or the iPad keeps the old file.
 - `window.__game`: `S` (save), `ses` (screen now), `ACT`, `press(letter)`, `startCard(cid, mode)`, `startTeach(cid)`,
   `day()`, `nextDay()` (moves the save one day back). Card ids: `mean|gap|type:<prep>`, `noun|word:<word>`,
-  `shape|there:<pattern>`.
+  `shape|there:<pattern>`, `art:<a|an|some|mass>`.
 - `logic.js` has no screen code and `rooms.js` builds strings only; keep it so, the tests load them in Node.
 - In `rooms.js` a slot's `prep` is the one best answer; `also` lists what else is true there. A true sentence missing
-  from `also` could be marked wrong: be generous.
+  from `also` could be marked wrong: be generous. The same goes for `fixed`, the facts about the furniture. `row` holds
+  three loose things side by side, for questions only.
 
 ## Before design or study-plan work
 The frameworks are `actionable-gamification-reference.md` (Octalysis) and
