@@ -50,13 +50,13 @@
   const bubbles = (k, at, n, gap, f, v) => { for (let i = 0; i < n; i++) blip(k, at + i * gap, f * (1 + i * .16) * (i % 2 ? 1.12 : 1), v); };
   const chord = (k, at, fs, dur, v) => fs.forEach((f, i) => tone(k, { at: at + i * .018, f, dur: dur - i * .018, v, a: .02 }));
 
-  const PENTA = [0, 2, 4, 7, 9, 12, 14, 16, 19, 21];
+  const PENTA = [0, 2, 4, 7, 9, 12, 14, 16, 19, 21, 24, 26];     // a note for each lamp of the net
   // name -> [length in ms, trim that evens out the loudness, the notes]
   const SOUNDS = {
     place: [420, .85, k => { pluck(k, 0, 392, .26, .5); pluck(k, .11, 587.3, .3, .5); blip(k, 0, 300, .12); }],
     ping: [450, 1.4, k => { tone(k, { f: 1046.5, to: 1030, dur: .3, v: .5, a: .006 }); tone(k, { f: 523.25, dur: .2, v: .14 }); tone(k, { at: .2, f: 1040, to: 1025, dur: .24, v: .13 }); tone(k, { at: .34, f: 1035, dur: .11, v: .05 }); }],
     shoal: [450, 1.38, k => { hiss(k, { f: 280, to: 1500, dur: .44, v: .75, a: .16, q: 1.4 }); bubbles(k, .08, 5, .065, 330, .22); }],
-    light: [230, 1.65, (k, o) => { const n = Math.min(10, Math.max(1, Math.round(+o.n || 1))), f = 523.25 * Math.pow(2, PENTA[n - 1] / 12); tone(k, { f, dur: .22, v: .48, a: .004 }); tone(k, { f: f * 2, dur: .09, v: .1 }); }],
+    light: [230, 1.65, (k, o) => { const n = Math.min(PENTA.length, Math.max(1, Math.round(+o.n || 1))), f = 440 * Math.pow(2, PENTA[n - 1] / 12); tone(k, { f, dur: .22, v: .48, a: .004 }); tone(k, { f: f * 2, dur: .09, v: .1 }); }],
     rise: [380, 1.2, k => { tone(k, { f: 392, to: 1046.5, glide: .3, dur: .37, v: .4, a: .04, type: 'triangle' }); tone(k, { at: .04, f: 588, to: 1570, glide: .28, dur: .3, v: .1, a: .04 }); blip(k, .25, 700, .12); }],
     reef: [680, .75, k => { [392, 493.9, 587.3, 784].forEach((f, i) => pluck(k, i * .1, f, i === 3 ? .37 : .26, .45)); }],
     surface: [1080, .72, k => { [392, 523.25, 659.25, 784, 1046.5].forEach((f, i) => pluck(k, i * .1, f, .34, .4)); chord(k, .5, [523.25, 659.25, 784, 1046.5], .56, .17); hiss(k, { f: 350, to: 1800, dur: .55, v: .2, a: .25 }); }],

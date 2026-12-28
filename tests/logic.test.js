@@ -105,6 +105,8 @@ test('his cabin: a plural made the plain way comes back right, and is never a my
   const own = [{ word: 'geese', noun: 'goose', plural: true }, { word: 'babies', noun: 'baby', plural: true }, { word: 'children', noun: 'child', plural: true }, { word: 'tomatoes', noun: 'tomato', plural: true }, { word: 'sheep', noun: 'sheep', plural: true }];
   const c = { own, refs: ['bed'], words: ['bed', ...own.flatMap(f => [f.word, f.noun])], facts: own.map(f => ({ word: f.word, noun: f.noun, plural: true, n: 2, prep: 'on', refs: ['bed'], best: true })) };
   [['gooses', 'geese'], ['goose', 'geese'], ['babys', 'babies'], ['childs', 'children'], ['tomatos', 'tomatoes'], ['sheeps', 'sheep']].forEach(([a, b]) => { const r = L.check(`The ${a} are on the bed.`, c); A.equal(r.v, 'wrong', a); A.equal(r.fix, `The ${b} are on the bed.`); });
+  A.equal(L.check('The goose is on the bed.', c).why, 'number'); A.equal(L.check('The gooses are on the bed.', c).why, 'spell'); A.equal(L.check('The goose are on teh bed.', c).why, 'spell');
+  A.equal(L.check('There are many geese on the bed.', c).v, 'right', 'many, for two as well'); A.equal(L.check('There is many geese on the bed.', c).fix, 'There are many geese on the bed.');
   own.forEach(f => A.equal(L.check(`There are two ${f.word} on the bed.`, c).v, 'right', f.word));
 });
 test('a miss leaves the net alone', () => {

@@ -187,7 +187,7 @@
   function netLight(from) {                       // the lamp lights when the spark gets there
     const on = $app.querySelectorAll('.net .on'), to = on[on.length - 1], mine = ses; if (!to) return;
     to.classList.remove('on'); FX.light(from, to);
-    setTimeout(() => { to.classList.add('on'); if (ses === mine) SOUND.play('light', { n: Math.ceil(on.length * 10 / L.NET) }); }, 520);
+    setTimeout(() => { to.classList.add('on'); if (ses === mine) SOUND.play('light', { n: on.length }); }, 520);
   }
   function tipOf(cid) {
     const k = L.kindOf(cid), n = L.nameOf(cid);
