@@ -15,6 +15,7 @@ what those do not. **This repo is public: nothing from the child's results, answ
 - Released on 28 Dec, version 1.2.0, at the owner's word: 1.1 (sounds, movement, the net and its finds, a sitting of up to 45 minutes) and 1.2 (his cabin,
   the octopus's night move, up to six more sentences). The guess of 28 minutes of cards is untried on him.
   To go back, revert the release merge on `main`: the older version keeps his cards and ignores the new fields.
+- Released on 28 Dec, 1.2.1: *many* is right for two things too, one instead of many is explained as a matter of number, and each lamp has its own note.
 - Not tested by us: a real iPad (voice, touch, keyboard, the home-screen icon). The owner checks it.
 
 ## Changing it while it is in use

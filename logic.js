@@ -173,16 +173,16 @@
     const body = raw.replace(/\s*\.$/, ''), low = body.toLowerCase();
     if (/[^a-z ]/.test(low)) return unsure;
     const lex = [...new Set([...BASE, ...ctx.words])];
-    const toks = low.split(' '), fixed = toks.slice(); let bad = false;
+    const toks = low.split(' '), fixed = toks.slice(); let bad = false, slips = 0, single = 0;     // single: he wrote one where the picture has more
     for (let i = 0; i < toks.length; i++) {
       const o = (ctx.own || []).find(f => f.plural && toks[i] !== f.word && plain(f.noun).includes(toks[i]));      // childs, gooses, babys: a plural made the plain way
-      if (o) { fixed[i] = o.word; bad = true; continue; }
+      if (o) { fixed[i] = o.word; bad = true; if (toks[i] === o.noun) single++; else slips++; continue; }
       if (lex.includes(toks[i])) continue;
-      if (toks[i] === 'infront') { fixed[i] = 'in front'; bad = true; continue; }
+      if (toks[i] === 'infront') { fixed[i] = 'in front'; bad = true; slips++; continue; }
       // a slip of the pen on a word we know; short words get less room
       const near = lex.map(w => [dist(toks[i], w), w]).filter(([d, w]) => d <= (w.length >= 6 ? 2 : 1) && w.length >= 3).sort((x, y) => x[0] - y[0]);
       if (!near.length || (near[1] && near[1][0] === near[0][0])) return unsure;
-      fixed[i] = near[0][1]; bad = true;
+      fixed[i] = near[0][1]; bad = true; slips++;
     }
     const P = '(in front of|in|on|under|near|behind|between)', line = fixed.join(' ');
     const REF = '(?:(the|a|an) )?([a-z]+)(?: and (?:(the|a|an) )?([a-z]+))?';
@@ -213,16 +213,16 @@
     const f = hit ? Object.assign({}, hit, { refs }) : mine.find(x => x.best);
     let fix = sentence(f, there ? 'there' : 'the');
     if (there && f0.plural && q && NUM[q] === f0.n) fix = fix.replace('some', q);
-    if (there && f0.plural && q === 'many' && f0.n > 2) fix = fix.replace('some', 'many');
+    if (there && f0.plural && q === 'many') fix = fix.replace('some', 'many');
     if (there && !f0.plural && q === 'one') fix = fix.replace(/is an? /, 'is one ');
     if (there && f0.plural && !q) fix = fix.replace('some ', '');
     const wrong = why => ({ v: 'wrong', why, fix });
     if (!hit) return wrong('place');
-    if (bad) return wrong('spell');
+    if (bad) return wrong(single && !slips ? 'number' : 'spell');
     if (be !== (f0.plural ? 'are' : 'is')) return wrong('be');
     if (there) {
       if (q === 'the') return unsure;
-      if (f0.plural ? ['a', 'an', 'one'].includes(q) || (q in NUM && NUM[q] !== f0.n) || (q === 'many' && f0.n < 3) : !['one', art(word)].includes(q)) return wrong(f0.plural && (q in NUM || q === 'many') ? 'number' : 'art');
+      if (f0.plural ? ['a', 'an', 'one'].includes(q) || (q in NUM && NUM[q] !== f0.n) : !['one', art(word)].includes(q)) return wrong(f0.plural && q in NUM ? 'number' : 'art');
     }
     if (!okArt) return wrong('art');
     if (!/^[A-Z]/.test(raw)) return wrong('cap');
