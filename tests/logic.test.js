@@ -109,6 +109,16 @@ test('his cabin: a plural made the plain way comes back right, and is never a my
   A.equal(L.check('There are many geese on the bed.', c).v, 'right', 'many, for two as well'); A.equal(L.check('There is many geese on the bed.', c).fix, 'There are many geese on the bed.');
   own.forEach(f => A.equal(L.check(`There are two ${f.word} on the bed.`, c).v, 'right', f.word));
 });
+test('a rung: both of the log, or four right with his cabin, and one step a day at most', () => {
+  const D = (log, mine, rung = 1) => ({ log: log && { res: log, rung }, mine: mine && { res: mine } });
+  A.equal(L.rungEarned(D(null)), 0);
+  A.equal(L.rungEarned(D([1, 1])), 2);
+  A.equal(L.rungEarned(D([1])), 0);
+  A.equal(L.rungEarned(D([1, 0], [1, 1])), 0, 'three is not enough');
+  A.equal(L.rungEarned(D([1, 0], [1, 1, 1])), 2);
+  A.equal(L.rungEarned(D([0, 2], [1, 1, 1, 1, 1, 1])), 2, 'one step, however many are right');
+  A.equal(L.rungEarned(D([1, 1], [1, 1], 4)), 4);
+});
 test('a miss leaves the net alone', () => {
   const S = L.fresh(); L.light(S, ['a'], () => 0); L.firstLook(S, sit(S, 1), 'gap:in', false, 'a'); L.settle(S, sit(S, 2), 'gap:in', false, 'b'); A.equal(S.net, 1);
 });

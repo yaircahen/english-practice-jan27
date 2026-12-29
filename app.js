@@ -24,6 +24,7 @@
     return L.fresh();
   }
   let S = load();
+  Object.values(S.days).forEach(D => { S.rung = Math.max(S.rung, L.rungEarned(D)); });   // a day played before the cabin counted still counts
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { /* keep playing */ } };
   const day = () => (S.days[today()] = S.days[today()] || L.freshDay());
   const doneCount = () => Object.values(S.days).filter(d => d.done).length;
@@ -371,7 +372,7 @@
     // near is true beside almost anything: it counts, and the closer word is shown too
     if (r.v === 'right' && ses.rung === 4 && / near /.test(text)) { const b = L.factsOf(R, G.room, G.placement).find(x => x.best && x.prep !== 'near' && new RegExp(` ${x.word} (is |are )?near `).test(' ' + text.toLowerCase())); if (b) ses.sub = `${T.closer} ${en(L.sentence(b, 'the'))}`; }
     if (r.v === 'unsure') { S.look.push({ d: today(), t: text }); const F = L.factsOf(R, G.room, G.placement).filter(x => x.best); ses.model = L.sentence(one(F.filter(x => !text.toLowerCase().includes(x.word)).concat(ses.rung < 4 ? [f] : []).slice(ses.rung < 4 ? -1 : 0)) || F[0], 'the'); }
-    if (!ses.mine && G.res.length === 2 && G.res.every(x => x === 1)) S.rung = Math.min(4, G.rung + 1);
+    S.rung = Math.max(S.rung, L.rungEarned(day()));
     ses.say = r.v === 'right' ? one(T.logRight) : r.v === 'unsure' ? T.logUnsure : T.why[r.why];
     if (r.v === 'right') L.light(S, FINDS, Math.random, hides);
     tick(); save(); render();

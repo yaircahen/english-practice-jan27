@@ -10,6 +10,7 @@
   const LAST_SEC = 40 * 60;                  // no sentence about his cabin starts after this
   const NET = 12;                            // right answers until a find surfaces
   const RETRY_MAX = 12;                      // missed cards that come round once more at the end
+  const CLIMB = 4;                           // right sentences in one day, both logs together, that move the writing up a rung
 
   // ---------- the deck and the plan: what is new at each sitting ----------
   const both = ps => [...ps.map(p => `mean:${p}`), ...ps.map(p => `gap:${p}`)];
@@ -53,6 +54,15 @@
   }
   const ready = S => ALL.filter(cid => S.cards[cid] && S.cards[cid].box >= READY);
   const leeches = S => ALL.filter(cid => S.cards[cid] && S.cards[cid].miss >= LEECH);
+
+  // ---------- the rungs of the log ----------
+  // The rung a day has earned: both of the ship's log right, or CLIMB right with his cabin's counted in. 0: none.
+  // Counted from the rung the day began on, so a day is worth one step at most, however often this is asked.
+  function rungEarned(D) {
+    if (!D.log) return 0;
+    const log = D.log.res, right = log.concat(D.mine ? D.mine.res : []).filter(x => x === 1).length;
+    return (log.length === 2 && log.every(x => x === 1)) || right >= CLIMB ? Math.min(4, D.log.rung + 1) : 0;
+  }
 
   // ---------- the net: a right answer lights one lamp, twelve bring up a find. A miss takes nothing away ----------
   // ids: every find there is; rnd is passed in so the tests can fix it. The next find is chosen ahead and kept in the save.
@@ -231,6 +241,6 @@
     return { v: 'right' };
   }
 
-  const X = { PREPS, GAPS, TOP, READY, LEECH, CARDS_SEC, HALF_SEC, LAST_SEC, NET, RETRY_MAX, PLAN, SOON, ALL, kindOf, nameOf, stackOf, isPrep, fresh, freshDay, isDue, firstLook, settle, light, nextFind, waiting, ready, leeches, newCards, dueCards, next, norm, same, litMask, changed, factsOf, refText, art, sentence, check, dist };
+  const X = { PREPS, GAPS, TOP, READY, LEECH, CARDS_SEC, HALF_SEC, LAST_SEC, NET, RETRY_MAX, CLIMB, PLAN, SOON, ALL, kindOf, nameOf, stackOf, isPrep, fresh, freshDay, isDue, firstLook, settle, rungEarned, light, nextFind, waiting, ready, leeches, newCards, dueCards, next, norm, same, litMask, changed, factsOf, refText, art, sentence, check, dist };
   if (typeof module !== 'undefined') module.exports = X; else root.LOGIC = X;
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -108,7 +108,8 @@ Boxes count sittings, not dates, so a missed day breaks nothing.
 ### 4.4 The log
 
 He hides two things in a room, anywhere he likes, then writes where they are: one sentence with *The … is/are*, one
-with *There is/are*. One rung up after two right sentences, at most once a day.
+with *There is/are*. One rung up after two right sentences here, or four right in the day with those about his cabin
+(4.4a) counted in. At most once a day.
 
 | Rung | He gets |
 |---|---|
@@ -123,7 +124,8 @@ The checker answers right, wrong, or cannot tell. What it cannot tell goes to th
 
 One of the three rooms, in one of four colours, with up to eight finds. Each time he puts one down the game says and shows the sentence.
 After the log he writes about it: one sentence for each thing, up to six, at the rung of the day, *The …* and *There …* in turn. From
-the third he may close the log. No sentence starts after 40 minutes. The checker is the same. Nothing here moves a card or the rung.
+the third he may close the log. No sentence starts after 40 minutes. The checker is the same. Nothing here moves a card; right
+sentences count towards the next rung (4.4).
 Three finds wait inside the first time. Nothing in it is ever lost: what the octopus moved goes back if he wants it back.
 
 ### 4.5 The model
