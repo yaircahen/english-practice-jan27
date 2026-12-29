@@ -1,6 +1,7 @@
 # The January test game: PRD
 
-Version 4, 28 Dec 2026: a livelier game, for a 45-minute sitting, at the owner's request. Version 3, 24 Dec. Agreed by the owner on 23 Dec; it replaces the side-dive drafts. A fresh game: it has no
+Version 5, 29 Dec 2026: after his own comments, an ink painting instead of the ship, five topics he picks from, a score and a daily
+chart, and famous paintings as the reward. Version 4, 28 Dec: a livelier game, for a 45-minute sitting, at the owner's request. Version 3, 24 Dec. Agreed by the owner on 23 Dec; it replaces the side-dive drafts. A fresh game: it has no
 link in story, copy or save to any earlier one.
 
 ## 1. The test
@@ -24,26 +25,34 @@ Sunday 3 Jan 2027. From the teacher's example, which has these four tasks and no
 ## 2. Goals
 
 1. **He masters the seven prepositions.** They come first in every sitting.
-2. Nine cards in ten at the reef (Box 3) or higher by 2 Jan.
+2. Nine cards in ten in blossom (Box 3) or higher by 2 Jan.
 3. He writes true sentences about a room on his own.
 4. He opens it unasked.
 
-## 3. The story
+## 3. The world
 
-A ship sank with its rooms inside. An octopus moved in and tidied up. It has eight arms and no idea where anything
-goes. He finds where things are, reports them, and hides things himself.
+A Japanese ink painting: a house by the water, a branch in blossom, a red sun. The rooms are the rooms of the house. The
+wind moves things about. The octopus and the ship are gone, at his request.
 
-| Task | In the game |
-|---|---|
-| Prepositions, room nouns | The rooms of the ship |
-| Plurals | The shoal: spell the plural and all of them swim through, in diving helmets |
-| *There is / are* | The sonar: one, or many? |
-| Sentences | The ship's log |
-| The four boxes | How high a thing has floated: seabed, cave, reef, surface. Reef is ready |
-| The finds | His own cabin on the ship: he places them, colours the walls, writes where they are |
-| End of a sitting | One crate opens, nine in all |
+| Topic (his order) | Cards | Score, 0 to 100 |
+|---|---|---|
+| Plurals | 20: words and shapes with a rule | Each card counts by its box, in full from Box 3 |
+| Writing sentences | none | 25 for each rung passed, and up to 25 for the last four sentences at this rung |
+| Irregular plurals | 10: foot, mouse, woman, child, goose, man, tooth, sheep, deer, fish | By box |
+| There is / There are | 12, with a / an / some | By box |
+| in / on / under | 33: the seven place words three ways, and the room nouns | By box |
 
-Jokes land on the octopus and the words. Nothing runs out and nothing chases.
+- **The home page** shows the five, each with its score and its line, and the chart of them all together. A red seal marks the one
+  to begin with: place words, irregular, plurals, There is / are, writing. He may open any of them, in any order.
+- **The chart** has a point for each day. It starts at 0 the day before the first sitting. Days before 29 Dec were not
+  written down: that part is dotted. A score can go down after a miss. Nothing is said about it.
+- **The paintings:** a topic closed for the day uncovers a fifth of one, whether the answers were right or not, so five topics are
+  one painting. What is uncovered stays. Six: The Great Wave, The Starry Night, Girl with a Pearl Earring, The Scream, Water Lilies,
+  The Creation of Adam (the hands). Dalí's is still under copyright. Days closed before this version count a part each.
+- The boxes are a branch, a bud, a blossom and a tree in bloom. The blossom, Box 3, is ready.
+- His room and everything he found stay as they were.
+
+Nothing runs out and nothing chases.
 
 ## 4. Learning design
 
@@ -64,7 +73,7 @@ Jokes land on the octopus and the words. Nothing runs out and nothing chases.
   change. *are*: `some`, a plural with `s`, a plural with no `s`, a word that does not change, many.
 - After its first look, a place question also comes as *There is/are …*, about the furniture itself (the mat and the
   bed), or, for *between*, about three loose things in a row.
-- From Box 2 the sonar shows its answer only after he commits, since T2 has no picture.
+- From Box 2 the circle shows its answer only after he commits, since T2 has no picture.
 - Every room question has one best answer. Everything else that is also true is listed with it, so the log's checker
   accepts it.
 
@@ -80,11 +89,13 @@ Jokes land on the octopus and the words. Nothing runs out and nothing chases.
 
 ### 4.3 A sitting
 
-If his cabin has things in it, the octopus has moved one overnight and he finds the word for where it is. Then new preposition
-and noun cards, those that are due, then the shoal and the sonar (he picks which leads), the second
-goes, the log, his cabin, a crate. A card that has waited past its turn goes ahead of new ones. No card starts after 28
-minutes, so the whole sitting fits in 45; what is left opens the next one. If cards still wait at 14 minutes, a rest in
-his cabin comes first. When the cards run out it ends sooner: repeating them the same day moves nothing. One sitting a day.
+He opens the topics one by one. In a topic: cards that waited past their turn, new ones, those that are due, then the second goes. Among the
+place words the new ones lead, and if his room has things in it, the wind has moved one overnight and that comes first. Writing
+is the log, his room, and sentences about it. A topic asks at least five questions: when fewer cards wait, practice fills it up and moves nothing.
+A topic already closed can be played again for fun, and moves nothing either.
+
+No card starts after 28 minutes, except the five each topic is owed. While the place words are still unplayed, 14 of those minutes are kept
+for them, so leaving them for last costs little (4.5). The whole sitting fits in 45. One sitting a day.
 
 | Sitting | New |
 |---|---|
@@ -100,10 +111,15 @@ Boxes count sittings, not dates, so a missed day breaks nothing.
 
 - A find never spells the plural of a card still waiting, while there is another; at the rest such a word is not shown or said.
 - **At once:** a sound, and the thing asked about moves. A card that floats up shows it. The next tap never waits.
-- **The net:** each right answer, but not the one that ends a lesson, lights one lamp. Twelve bring up a find: one of 24, his own plural words in diving helmets.
+- **The net:** each right answer, but not the one that ends a lesson, lights one lamp. Twelve bring up a find: one of 24, his own plural words each in a ring of ink.
   That a find comes is certain, which one is a surprise, and none comes twice. The count carries over to the next sitting.
 - **A miss** has no sound and takes nothing away. No streaks, points or countdowns: a broken streak punishes a miss.
 - The bell turns the sounds off. The English voice stays.
+
+### 4.3b Choosing the order
+
+In the model, over eight sittings, the place words reach 92% whichever order he takes at the guessed pace, and 83 to 91% at twice the
+time. Without the minutes kept for them, always last at twice the time gave 65%.
 
 ### 4.4 The log
 
@@ -126,7 +142,7 @@ One of the three rooms, in one of four colours, with up to eight finds. Each tim
 After the log he writes about it: one sentence for each thing, up to six, at the rung of the day, *The …* and *There …* in turn. From
 the third he may close the log. No sentence starts after 40 minutes. The checker is the same. Nothing here moves a card; right
 sentences count towards the next rung (4.4).
-Three finds wait inside the first time. Nothing in it is ever lost: what the octopus moved goes back if he wants it back.
+Three finds wait inside the first time. Nothing in it is ever lost: what the wind moved goes back if he wants it back.
 
 ### 4.5 The model
 

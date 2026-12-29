@@ -45,11 +45,19 @@ test('rooms: furniture facts and rows are valid, and rows draw without crowding'
     const svg = R.render(r.id, T.slice(0, 3).map((t, i) => ({ thing: t, slot: 'row-' + i }))); T.slice(0, 3).forEach(t => A.ok(svg.includes(`data-thing="${t}"`)));
   });
 });
-test('minis, moods, crates and icons draw', () => {
+test('minis and icons draw', () => {
   L.PREPS.forEach(p => [0, 1, 2].forEach(k => A.match(R.mini(p, k), /^<svg/)));
-  ['proud', 'surprised', 'sulky', 'sneaky'].forEach(m => A.match(R.octopus(m), /^<svg/)); ['shelf', 'table', 'goose', 'dish'].forEach(w => A.match(R.icon(w), /^<svg/));
-  for (let k = 0; k < 9; k++) [true, false].forEach(o => A.match(R.crate(k, o), /^<svg/));
+  ['shelf', 'table', 'goose', 'dish'].forEach(w => A.match(R.icon(w), /^<svg/));
 });
 test('the game loads nothing from print/ and nothing from the network', () => {
-  ['index.html', 'app.js', 'content.js', 'logic.js', 'stock.js', 'rooms.js', 'styles.css', 'manifest.webmanifest'].forEach(f => { const s = fs.readFileSync(path.join(__dirname, '..', f), 'utf8').replace(/http:\/\/www\.w3\.org\S*/g, ''); A.ok(!/print\/|https?:\/\//.test(s), f); });
+  ['index.html', 'app.js', 'content.js', 'logic.js', 'stock.js', 'rooms.js', 'ink.js', 'styles.css', 'manifest.webmanifest'].forEach(f => { const s = fs.readFileSync(path.join(__dirname, '..', f), 'utf8').replace(/http:\/\/www\.w3\.org\S*/g, ''); A.ok(!/print\/|https?:\/\//.test(s), f); });
+});
+test('ink: the landscape, the lines and every painting draw, and a closed painting gives nothing away', () => {
+  const I = require('../ink.js'), bad = /NaN|undefined/; A.equal(I.ART.length, 6); A.ok(!bad.test(I.landscape()));
+  [0, 7, 100].forEach(n => A.ok(!bad.test(I.ring(n))));
+  const p = [{ x: 1, v: 0 }, { x: 5, v: 40, gap: true, label: '28.12' }, { x: 6, v: 55, label: '29.12' }]; A.ok(!bad.test(I.spark(p) + I.chart(p, 'x') + I.spark(p.slice(0, 1))));
+  I.ART.forEach((a, k) => { A.ok(fs.existsSync(path.join(__dirname, '..', 'art', a.id + '.jpg'))); for (let n = 0; n <= 5; n++) [false, n > 0].forEach(f => A.ok(!bad.test(I.painting(k, n, f)))); const s = I.painting(k, 0); A.ok(!s.includes('.jpg') && !s.includes(a.en)); });
+});
+test('nothing he reads mentions the old world', () => {
+  const s = JSON.stringify(require('../content.js')); A.ok(!/תמנון|ספינה|ארגז|סונאר|קרקעית|שונית|להקה/.test(s));
 });

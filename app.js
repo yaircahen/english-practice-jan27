@@ -2,7 +2,7 @@
 // State is in localStorage. What comes next is worked out from the save each time, so a reload carries on.
 (function () {
   'use strict';
-  const L = window.LOGIC, R = window.ROOMS, K = window.STOCK, C = window.CONTENT, T = C.copy, SOUND = window.SOUND, FX = window.FX;
+  const L = window.LOGIC, R = window.ROOMS, K = window.STOCK, C = window.CONTENT, T = C.copy, SOUND = window.SOUND, FX = window.FX, INK = window.INK;
   const KEY = 'hey1-cargo-v1';
   const $app = document.getElementById('app');
 
@@ -19,22 +19,36 @@
   const cap = s => s[0].toUpperCase() + s.slice(1);
 
   // ---------- the save ----------
+  // a save from before the paintings: each day he closed is a part already uncovered, and the scores of the last day he played open the chart
+  function carry(s) {
+    if (s.parts != null) return s;
+    s.parts = Math.min(L.PER, Object.values(s.days).filter(d => d.done).length);
+    const t = s.days[today()], last = Object.keys(s.days).filter(d => s.days[d].sitting != null).sort().pop();
+    if (last) L.record(s, last);
+    if (t) { t.done = false; t.fin = []; }
+    return s;
+  }
   function load() {
-    try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && s.version === 1) return Object.assign(L.fresh(), s); } catch (e) { /* a fresh save */ }
-    return L.fresh();
+    try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && s.version === 1) return carry(Object.assign(L.fresh(), s)); } catch (e) { /* a fresh save */ }
+    return carry(L.fresh());
   }
   let S = load();
   Object.values(S.days).forEach(D => { S.rung = Math.max(S.rung, L.rungEarned(D)); });   // a day played before the cabin counted still counts
-  const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { /* keep playing */ } };
+  const save = () => { if (day().sitting != null) L.record(S, today()); try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { /* keep playing */ } };
   const day = () => (S.days[today()] = S.days[today()] || L.freshDay());
-  const doneCount = () => Object.values(S.days).filter(d => d.done).length;
   const FINDS = Object.keys(R.finds);
   // a find that spells the plural of a card still waiting today, or never shown yet, would give the answer away
   const hides = id => { const D = S.days[today()] || {}; return L.waiting(S, D.done ? null : D.sitting, 'word:' + R.finds[id].noun); };
   SOUND.mute = S.mute; L.nextFind(S, FINDS, Math.random, hides);
-  let ses = { view: S.started ? 'home' : 'story', n: 0 };
+  let ses = { view: S.started ? 'home' : 'story' };
+  let extra = null;                              // { t, i }: a topic already closed today, played again for fun. It moves nothing
   let lastTick = Date.now();
-  function tick() { const now = Date.now(); if (day().sitting != null && !day().done) day().sec += Math.min(45, (now - lastTick) / 1000); lastTick = now; }
+  const PLAY = ['card', 'teach', 'hide', 'log', 'moved', 'found'];
+  function tick() {
+    const now = Date.now(), D = day(), n = Math.min(45, (now - lastTick) / 1000); lastTick = now;
+    if (D.sitting == null || D.done || extra || !(PLAY.includes(ses.view) || ses.go)) return;
+    D.sec += n; if (D.at === 'place') D.placeSec = (D.placeSec || 0) + n;
+  }
 
   // ---------- the voice ----------
   const Audio = {
@@ -146,7 +160,7 @@
   const hisOf = N => (whole(N) ? (N.typed.toLowerCase() === N.target.replace(/ /g, '').toLowerCase() ? N.target : N.typed) : N.blanks ? [...N.target].map((ch, i) => { const j = N.blanks.indexOf(i); return j < 0 ? ch : (N.typed[j] || '_'); }).join('') : L.norm(N.typed));
 
   // the iPad was left open and a new day began: back to the ship, everything saved so far stays
-  function stale() { if (day().sitting != null || !(['card', 'teach', 'choose', 'hide', 'log', 'moved'].includes(ses.view) || ses.go)) return false; ses = { view: 'home' }; render(); return true; }
+  function stale() { if (day().sitting != null || !(['card', 'teach', 'hide', 'log', 'moved'].includes(ses.view) || ses.go)) return false; ses = { view: 'home' }; render(); return true; }
   function commitCard() {
     const I = ses.I, N = ses.input; if (ses.done || stale()) return;
     let ok, his;
@@ -159,29 +173,30 @@
     const D = day(), stack = L.stackOf(ses.cid), label = labelOf(ses.cid, I);
     if (ses.mode === 'first') L.firstLook(S, D, ses.cid, ok, today());
     else if (ses.mode === 'due') { const m = L.settle(S, D, ses.cid, ok, today()); if (!ok && ses.mix === 'spell') D.pending = null; if (ok && m.to > m.from) up = m.to; if (up) ses.sub = fill(m.to === L.READY ? T.ready : m.to === L.TOP ? T.top : T.up, { word: I.kind === 'there' ? fill(T.opening, { word: en(label) }) : en(label), to: C.boxNames[m.to - 1] }); }
-    else if (ses.mode === 'retry') D.retried.push(ses.cid);
+    else if (ses.mode === 'retry') { D.retried.push(ses.cid); L.count(D, ses.cid); }
+    else if (ses.mode === 'free') { if (!extra) L.count(D, ses.cid); }
     else { D.pending = null; if (!ok && !D.misses.includes(ses.cid)) D.misses.push(ses.cid); }   // the "do" that ends a lesson moves nothing; missed, it comes round once more
-    if (D.opening && stack === D.chosen) D.opening--;
     const c = S.cards[ses.cid]; if (c) c.seen = (c.seen || []).concat(I.key).slice(-12);
     if (ok) ses.say = one(T.right[stack]);
     else if (N && his.replace(/ /g, '').toLowerCase() === I.ans.replace(/ /g, '').toLowerCase()) ses.say = T.missSpace;
     else if (N && !(I.kind === 'type' && L.PREPS.includes(his.toLowerCase())) && !(I.kind === 'there' && /^there (is|are)$/i.test(his))) { const k = N.lit.filter(x => !x).length; ses.say = k === N.lit.length ? T.missPick : k === 0 ? T.missExtra : k === 1 ? T.miss1 : T.missN; N.extra = k === 0; }
     else ses.say = I.kind === 'noun' ? T.missNoun : T.missPick;
     if (!ok) ses.sub = tipOf(ses.cid);       // and why
-    if (ok && ses.mode !== 'do') L.light(S, FINDS, Math.random, hides);
+    const lit = ok && !['do', 'free'].includes(ses.mode);
+    if (lit) L.light(S, FINDS, Math.random, hides);
     tick(); save(); render();
-    Audio.speak(I.say, ok ? cheer(I, stack, up) : 0);
+    Audio.speak(I.say, ok ? cheer(I, stack, up, lit) : 0);
   }
   // a right answer is seen and heard: the thing asked about moves, a lamp in the net lights, a card that floated up shows it.
   // Nothing here is waited for: the next tap always works. Returns how long the voice holds back.
-  function cheer(I, stack, up) {
+  function cheer(I, stack, up, lit) {
     const mine = ses, q = s => $app.querySelector(s);
     const swim = (I.kind === 'word' || I.kind === 'shape') && ses.mode !== 'retry';
     const el = I.room ? find(I.asked || ses.selId || I.ans) : q('.mini.yes, .sonar, .pic, .line') || q('.scene');
     // one sound, not two: a card that floats up has its own. The voice comes soon after, whatever happened
     const len = SOUND.play(up ? (up === L.TOP ? 'surface' : up === L.READY ? 'reef' : 'rise') : stack === 'shoal' ? 'shoal' : stack === 'sonar' ? 'ping' : 'place');
     if (stack === 'sonar') FX.ring(el); else if (!swim) { if (I.ans !== 'wall') FX.hop(el); FX.bubbles(el); }
-    const after = () => { if (up) FX.rise(q('.float'), up >= L.READY); if (ses.mode !== 'do') netLight(el); };
+    const after = () => { if (up) FX.rise(q('.float'), up >= L.READY); if (lit) netLight(el); };
     if (swim) shoal(I, () => { if (ses === mine) after(); }); else after();
     return Math.min(len, 700);
   }
@@ -200,7 +215,7 @@
   function shoal(I, then) {
     const d = document.createElement('div'); d.className = 'shoal';
     const pic = picOf(I.e, I.en), h = innerHeight; let s = '';
-    for (let i = 0; i < 16; i++) { const z = .6 + Math.random() * .9; s += `<div class="f" style="top:${Math.round(Math.random() * (h - 100))}px;scale:${z.toFixed(2)};animation-duration:${(1.5 + Math.random() * .9).toFixed(2)}s;animation-delay:${(Math.random() * .6).toFixed(2)}s"><div class="helmet">${pic}</div></div>`; }
+    for (let i = 0; i < 16; i++) { const z = .6 + Math.random() * .9; s += `<div class="f" style="top:${Math.round(Math.random() * (h - 100))}px;scale:${z.toFixed(2)};animation-duration:${(1.5 + Math.random() * .9).toFixed(2)}s;animation-delay:${(Math.random() * .6).toFixed(2)}s"><div class="round">${pic}</div></div>`; }
     d.innerHTML = s + `<div class="w">${esc(I.ans)}</div>`;
     let over = false; const end = () => { if (over) return; over = true; d.remove(); then(); }; d.addEventListener('click', end); setTimeout(end, 2300); document.body.appendChild(d);
   }
@@ -239,33 +254,35 @@
   }
 
   // ---------- the sitting ----------
-  function start() {
-    const D = day(); if (D.done && D.opened !== false) return;
+  function start(t) {
+    const D = day(); extra = null;
     if (D.sitting == null) {
       S.sittings++; D.sitting = S.sittings;
       const owed = Object.values(S.days).find(d => d !== D && d.pending);       // a lesson left open when the day turned
-      const left = Object.values(S.days).find(d => d !== D && d.moved && !d.moved.done);       // the octopus was never answered: the thing goes home
+      const left = Object.values(S.days).find(d => d !== D && d.moved && !d.moved.done);       // never answered: the thing goes home
       if (left) { left.moved.done = true; const at = S.cabin.at[S.cabin.room], p = at.find(x => x.thing === left.moved.thing); if (p && !at.some(x => x.slot === left.moved.from)) p.slot = left.moved.from; }
       if (!S.cabin || !mine().placement.length) D.moved = { done: true };       // nothing there this morning, so nothing was moved in the night
       if (owed) { D.pending = owed.pending; owed.pending = null; S.cards[D.pending].last = D.sitting; }
     }
-    lastTick = Date.now(); Audio.pick(); save(); step();
+    D.at = t; lastTick = Date.now(); Audio.pick();
+    if (L.finished(D, t)) { if (t === 'write') return ACT.free(); extra = { t, i: 0 }; }
+    save(); step();
   }
   function step() {
     const D = day(); tick(); save();
     if (D.sitting == null) { ses = { view: 'home' }; return render(); }        // midnight passed
     if (S.show.length) { ses = { view: 'found', id: S.show[0] }; render(); const w = SOUND.play('find'); return Audio.speak(R.finds[ses.id].word, w || 500); }
-    const x = L.next(S, D);
-    if (x.kind === 'break') { D.half = true; save(); openCabin('half'); return; }
+    if (extra) { const c = extra.i < L.ROUND && L.practice(S, extra.t, extra.i++ + S.sittings); if (c) return startCard(c, 'free'); return ACT.home(); }
+    const x = L.next(S, D, D.at);
     if (x.kind === 'cabin') return openCabin('visit');
     if (x.kind === 'moved') return startMoved();
     if (x.kind === 'mine') return startMine();
     if (x.kind === 'card') return startCard(x.cid, x.mode);
     if (x.kind === 'teach') return startTeach(x.cid);
-    if (x.kind === 'choose') { ses = { view: 'choose' }; return render(); }
     if (x.kind === 'log') return startLog();
-    if (!D.done) { D.done = true; save(); ses = { view: 'seek' }; return render(); }
-    ses = { view: 'crate', k: Math.min(9, doneCount()) - 1, open: false }; render();
+    // the topic is closed for today, and a part of the painting comes out from under the ink
+    const got = L.finish(S, D, D.at, INK.ART.length); save();
+    ses = { view: 'piece', t: D.at, got }; render(); if (got) SOUND.play('crate');
   }
 
   // ---------- the log: he hides two things, then writes where they are ----------
@@ -294,15 +311,16 @@
     while (S.finds.length < 3) { S.finds.push(S.nextFind); L.nextFind(S, FINDS, Math.random, hides); }      // the first three are already waiting inside
     save(); ses = { view: 'cabin', go, held: null }; render();
   }
+  const settled = thing => { const m = day().moved; if (m && m.thing === thing) m.done = true; };      // he moved it himself: nothing left to ask
   function putFind(thing, slotId) {
-    const B = mine(), at = B.placement.find(p => p.thing === thing);
+    const B = mine(), at = B.placement.find(p => p.thing === thing); settled(thing);
     if (!at && B.placement.length >= CABIN_MAX) { ses.held = null; ses.say = T.cabinFull; return render(); }
     if (at) at.slot = slotId; else B.placement.push({ thing, slot: slotId });
     ses.held = null; ses.say = ses.line = null; const quiet = hides(thing); if (!quiet) showPlace(thing, slotId, B.room); save(); render();
     const w = SOUND.play('drop'); FX.bubbles(find(thing), 6); if (!quiet) Audio.speak(ses.line, w);
   }
   const showPlace = (thing, slot, room) => { ses.f = factOf(room, { thing, slot }); ses.line = L.sentence(ses.f, 'the'); };
-  // overnight the octopus moved one of his things. He finds the word for where it is; the thing goes back if he wants it back
+  // overnight the wind moved one of his things. He finds the word for where it is; the thing goes back if he wants it back
   function startMoved() {
     const D = day(), B = mine();
     if (!D.moved) {
@@ -396,7 +414,7 @@
     const svg = g.ownerSVGElement, p = point(svg, e), here = slotOf(B.room, B.placement.find(x => x.thing === thing).slot);
     drag = { g, svg, thing, p0: p, base: g.getAttribute('transform') || '', here, id: e.pointerId, dx: 0, dy: 0 };
     g.classList.add('lifted'); svg.appendChild(g);
-    const dots = freeSlots(B, thing).map(s => `<circle cx="${s.x}" cy="${s.y - 22}" r="15" fill="rgba(255,217,138,.28)" stroke="#ffd98a" stroke-width="3" stroke-dasharray="6 5"/>`).join('');
+    const dots = freeSlots(B, thing).map(s => `<circle cx="${s.x}" cy="${s.y - 22}" r="15" fill="rgba(178,58,43,.16)" stroke="#b23a2b" stroke-width="3" stroke-dasharray="6 5"/>`).join('');
     svg.querySelectorAll('.rest').forEach(x => x.remove());
     const o = document.createElementNS('http://www.w3.org/2000/svg', 'g'); o.setAttribute('pointer-events', 'none'); o.innerHTML = dots; svg.insertBefore(o, g); drag.o = o;
     e.preventDefault();
@@ -484,15 +502,15 @@
   const inHole = () => (ses.input.blanks && !whole(ses.input) ? [...ses.input.target].map((ch, i) => { const j = ses.input.blanks.indexOf(i); return j < 0 ? ch : (ses.input.typed[j] || '·'); }).join('') : `${esc(ses.input.typed).replace(/ $/, '&nbsp;')}<span class="caret"></span>`);
   const lineType = t => `<div class="line" dir="ltr">${esc(t).replace('___', `<span class="hole" id="beam">${inHole()}</span>`)}</div>`;
   const keyboard = (caps, stop) => `<div class="kb" dir="ltr">${['qwertyuiop', 'asdfghjkl', 'zxcvbnm'].map((row, r) => `<div class="r">${r === 2 && caps ? '<button class="key side" data-key="shift">⇧</button>' : ''}${[...row].map(k => `<button class="key let" data-key="${k}">${k}</button>`).join('')}${r === 2 ? `<button class="key del" data-key="del" aria-label="${T.del}">⌫</button>` : ''}</div>`).join('')}<div class="r"><button class="key wide" data-key=" ">${T.space}</button>${stop ? '<button class="key side" data-key=".">.</button>' : ''}</div></div>`;
+  const homeBtn = () => btn('home', `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 11Q8 9 12 3Q16 9 22 11M5 11V20H19V11M10 20V14H14V20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>`, 'house', `aria-label="${T.toHome}"`);
   function top() {
-    const c = S.cards[ses.cid], box = c ? c.box : 0;
-    return `<div class="top"><div><b>${C.title}</b></div><div class="topside">${ses.cid && ses.mode !== 'first' && ses.view === 'card' ? `<div class="float card" aria-hidden="true">${box ? `<span>${C.boxIcons[box - 1]}</span>` : ''}${C.boxIcons.map((ic, i) => `<i class="${i < box ? 'on' : ''}"></i>`).join('')}</div>` : ''}${net()}${mute()}</div></div>`;
+    const c = S.cards[ses.cid], box = c ? c.box : 0, t = extra ? extra.t : day().at;
+    return `<div class="top"><div class="where">${homeBtn()}<b><bdi>${(ses.view === 'cabin' && !ses.go) ? T.cabin : t ? C.topics[t][0] : ''}</bdi></b></div><div class="topside">${ses.cid && ses.mode !== 'first' && ses.view === 'card' ? `<div class="float card" aria-hidden="true">${box ? `<span>${C.boxIcons[box - 1]}</span>` : ''}${[1, 2, 3, 4].map(i => `<i class="${i <= box ? 'on' : ''}"></i>`).join('')}</div>` : ''}${net()}${mute()}</div></div>`;
   }
   // the lamp that completes the net stays lit until its find is shown
   const net = () => { const n = S.show.length ? L.NET : S.net; return S.nextFind || S.show.length ? `<div class="net" aria-hidden="true">${Array.from({ length: L.NET }, (_, i) => `<i class="${i < n ? 'on' : ''}"></i>`).join('')}</div>` : ''; };
   const mute = () => `<button class="mute" data-act="mute" aria-label="${T.mute}" aria-pressed="${!S.mute}">${S.mute ? '🔇' : '🔔'}</button>`;
-  const octo = mood => R.octopus(mood);
-  const say = (text, mood) => `<div class="sayrow">${mood ? octo(mood) : ''}<div class="say">${text}</div></div>${ses.sub ? `<div class="tip">${ses.sub}</div>` : ''}`;
+  const say = text => `<div class="say">${text}</div>${ses.sub ? `<div class="tip">${ses.sub}</div>` : ''}`;
   const room = (roomId, placement, cls, opts) => `<div class="room ${cls || ''}">${R.render(roomId, placement, opts || {})}</div>`;
   const lineHtml = (t, inside, cls) => `<div class="line" dir="ltr">${esc(t).replace('___', `<span class="hole ${cls || ''}">${inside || '&nbsp;'}</span>`)}</div>`;
   const sonarHtml = (I, show) => `<div class="sonar ${I.n > 4 ? 'many' : ''}">${show ? Array.from({ length: I.n }, () => `<span>${I.e ? picOf(I.e) : '🔸'}</span>`).join('') : '<span class="q">?</span>'}</div>`;
@@ -509,23 +527,33 @@
   const strike = (his, target) => { const l = L.litMask(target.toLowerCase(), his.toLowerCase()); return [...his].map((ch, i) => (l[i] ? esc(ch) : `<s>${esc(ch)}</s>`)).join(''); };
   const beamDiv = () => `<div class="beam" dir="ltr">${beam()}</div>`;
 
+  const artName = a => `<div class="artname"><b class="en" dir="ltr">${esc(a.en)}</b><span>${a.he} · <span class="en" dir="ltr">${esc(a.by)}</span> · ${a.year}</span></div>`;
+  // the days of the chart. It opens at 0, before the first day; days nobody wrote down are the dotted part
+  function days() {
+    const num = d => Math.round(Date.parse(d + 'T00:00:00Z') / 864e5), ds = Object.keys(S.hist).sort(), first = Object.keys(S.days).filter(d => S.days[d].sitting != null).sort()[0];
+    if (!ds.length || !first) return [];
+    return [{ x: num(first) - 1, all: L.TOPICS.map(() => 0) }, ...ds.map((d, i) => ({ x: num(d), all: S.hist[d], label: `${+d.slice(8)}.${+d.slice(5, 7)}`, gap: !i && d !== first }))];
+  }
+
   const VIEWS = {
-    story: () => `<div class="center"><div class="octo">${octo(['sneaky', 'proud', 'surprised'][ses.n])}</div><div class="say big">${T.story[ses.n]}</div>${btn('story', ses.n < 2 ? T.next : T.storyBtn)}</div>`,
+    story: () => `<div class="center"><h1>${C.title}</h1><div class="say big">${T.story}</div>${btn('story', T.storyBtn, 'go')}</div>`,
     home() {
-      const D = day(), n = L.ALL.filter(c => S.cards[c]);
-      const lv = C.boxNames.map((b, i) => `<span>${C.boxIcons[i]} ${b} <b>${n.filter(c => S.cards[c].box === i + 1).length}</b></span>`).join('');
-      return `<div class="top"><div></div><div class="topside">${net()}${mute()}</div></div><div class="home"><h1>${C.title}</h1><div class="wreck">${S.finds.length > S.show.length ? R.wreck().replace(/<\/svg>\s*$/, R.find(S.finds[S.finds.length - 1 - S.show.length]).replace('<svg ', '<svg x="582" y="152" width="60" height="60" ') + '</svg>') : R.wreck()}</div><div class="say">${D.done && D.opened !== false ? T.rest : T.home[S.sittings % T.home.length]}</div>
-        ${n.length ? `<div class="gloss">${T.levels}</div><div class="levels">${lv}</div>` : ''}
-        <div class="row">${D.done && D.opened !== false ? btn('cabin', T.cabin, 'go') + btn('free', T.play, 'ghost') : btn('go', D.sitting ? T.on : T.go, 'go')}${doneCount() ? btn('cargo', T.crates, 'ghost') : ''}</div>
-        <span class="secret" aria-hidden="true">⚓\uFE0E</span></div>`;
+      const D = day(), p = days(), seal = L.suggest(D), k = Math.min(INK.ART.length - 1, Math.floor(S.parts / L.PER)), n = S.parts - k * L.PER;
+      const topics = L.TOPICS.map((t, i) => { const shut = L.finished(D, t); return `<button class="topic ${t === seal ? 'seal' : ''} ${shut ? 'shut' : ''}" data-act="go" data-id="${t}">${INK.ring(L.score(S, t))}<span class="name"><bdi>${C.topics[t][0]}</bdi><small>${C.topics[t][1]}</small></span>${INK.spark(p.map(x => Object.assign({ v: x.all[i] }, x)))}<span class="mark">${shut ? `<i class="ok">✓</i>${T.closed}` : t === seal ? `<i class="stamp">${T.today}</i>` : ''}</span></button>`; }).join('');
+      return `<div class="top"><div class="where"><h1>${C.title}</h1></div><div class="topside">${net()}${mute()}</div></div>
+        <div class="home"><div class="topics">${topics}</div>
+        <div class="side"><button class="now" data-act="gallery" aria-label="${T.gallery}">${INK.painting(k, n)}<span>${T.under} · ${fill(T.parts, { n })}</span></button>
+          ${p.length ? `<button class="days" data-act="chart" aria-label="${T.chart}"><span>${T.total}</span>${INK.chart(p.map(x => Object.assign({ v: L.mean(x.all) }, x)), T.total)}</button>` : ''}</div></div>
+        <div class="rest">${D.done ? T.all : T.home[S.sittings % T.home.length]}</div>
+        <div class="row">${btn('gallery', T.gallery, 'ghost')}${S.cabin ? btn('cabin', T.cabin, 'ghost') : ''}<span class="secret" aria-hidden="true">墨</span></div>`;
     },
     card() {
-      const I = ses.I, D = ses.done, mood = D ? (ses.ok ? 'surprised' : 'proud') : 'sneaky';
-      const line = say(ses.say || (ses.mode === 'retry' ? `${T.retry} ${ses.input && ses.input.blanks ? T.retryPart + ' ' : ''}${['word', 'shape'].includes(I.kind) ? T.howMany : CARD_SAY(I)}` : CARD_SAY(I)), mood);
+      const I = ses.I, D = ses.done;
+      const line = say(ses.say || (ses.mode === 'retry' ? `${T.retry} ${ses.input && ses.input.blanks ? T.retryPart + ' ' : ''}${['word', 'shape'].includes(I.kind) ? T.howMany : CARD_SAY(I)}` : CARD_SAY(I)));
       let mid = '';
       if (I.kind === 'mean') mid = `<div class="bigword">${esc(I.ans)}</div>${minisHtml(I.opts, I.k, I.ans, I.opts.length === 2 ? 'two' : '')}`;
       else if (I.kind === 'noun') mid = `<div class="bigword">${esc(I.ans)}</div>${room(I.room, I.placement, D ? 'mid' : 'mid tap')}`;
-      else if (I.kind === 'gap') mid = `${I.you ? `<div class="octo">${octo('sneaky')}</div>` : room(I.room, I.placement, 'mid')}${lineHtml(I.t, D ? esc(I.ans) : ses.sel ? esc(ses.sel) : '', D ? 'yes' : 'cur')}${picksHtml(I.opts, I.ans)}`;
+      else if (I.kind === 'gap') mid = `${I.you ? '<div class="pic big">👀</div>' : room(I.room, I.placement, 'mid')}${lineHtml(I.t, D ? esc(I.ans) : ses.sel ? esc(ses.sel) : '', D ? 'yes' : 'cur')}${picksHtml(I.opts, I.ans)}`;
       else if (I.kind === 'type') mid = `${room(I.room, I.placement, D ? 'mid' : 'small kbd')}${D ? lineHtml(I.t, esc(I.ans), 'yes') + (ses.ok ? '' : beamDiv()) : lineType(I.t)}`;
       else if (I.kind === 'there') mid = `${D || I.sonarFirst ? sonarHtml(I, true) : I.typed ? '' : sonarHtml(I, false)}${I.typed ? (D ? lineHtml(I.t, esc(I.ans), 'yes') + (ses.ok ? '' : beamDiv()) : lineType(I.t)) : lineHtml(I.t, D ? esc(I.ans) : ses.sel ? esc(ses.sel) : '', D ? 'yes' : 'cur') + picksHtml(I.opts, I.ans)}${D ? `<div class="gloss">${esc(I.he)}</div>` : ''}`;
       else if (I.kind === 'art') mid = `${I.e ? `<div class="pic">${picOf(I.e, '')}</div>` : ''}${lineHtml(I.t, D ? esc(I.ans) : ses.sel ? esc(ses.sel) : '', D ? 'yes' : 'cur')}<div class="gloss">${esc(I.he)}</div>${picksHtml(I.opts, I.ans)}`;
@@ -552,20 +580,17 @@
       const f = ses.stage === 'see' ? `<div class="row">${ses.kind === 'noun' || L.isPrep(ses.cid) ? btn('listen', '🔊 ' + T.listen, 'ghost') : ''}${btn('teach', T.got)}</div>` : ses.done ? `<div class="row">${btn('teach', T.next)}</div>` : foot(false);
       return `${top()}<div class="scene"><div class="say">${head}</div>${mid}${f}</div>`;
     },
-    choose: () => `${top()}<div class="center"><div class="octo">${octo('sneaky')}</div><div class="say big">${T.choose}</div><div class="ways">
-      <button class="way" data-act="way" data-id="shoal"><span class="e">🐟</span>${T.shoal}<small>${T.shoalSub}</small></button>
-      <button class="way" data-act="way" data-id="sonar"><span class="e">📡</span>${T.sonar}<small>${T.sonarSub}</small></button></div></div>`,
-    hide() { const G = day().log; return `${top()}<div class="scene">${say(`${T.hideTitle}<br>${T.hideHow}`, G.hid.length ? 'surprised' : 'proud')}${room(G.room, G.placement, 'big drag')}<div class="row"><div class="float">${[0, 1].map(i => `<i class="${i < G.hid.length ? 'on' : ''}"></i>`).join('')}</div>${btn('hid', T.hideDone, '', G.hid.length < 2 ? 'disabled' : '')}</div></div>`; },
+    hide() { const G = day().log; return `${top()}<div class="scene">${say(`${T.hideTitle}<br>${T.hideHow}`)}${room(G.room, G.placement, 'big drag')}<div class="row"><div class="float">${[0, 1].map(i => `<i class="${i < G.hid.length ? 'on' : ''}"></i>`).join('')}</div>${btn('hid', T.hideDone, '', G.hid.length < 2 ? 'disabled' : '')}</div></div>`; },
     cabin() {
       const B = mine(), rest = unplaced(), held = ses.held, inRoom = held && B.placement.some(p => p.thing === held);
-      return `${top()}<div class="scene cabin"><div class="say">${ses.say || (held ? T.cabinPut : ses.go === 'half' ? T.half : B.placement.length ? T.cabinTitle : T.cabinHow)}</div>${room(B.room, B.placement, 'big drag', { tint: B.tint })}
+      return `${top()}<div class="scene cabin"><div class="say">${ses.say || (held ? T.cabinPut : B.placement.length ? T.cabinTitle : T.cabinHow)}</div>${room(B.room, B.placement, 'big drag', { tint: B.tint })}
         ${ses.line ? `<div class="line" dir="ltr">${esc(ses.line).replace(` ${ses.f.prep} `, ` <mark>${ses.f.prep}</mark> `)}</div>` : ''}
         <div class="tray">${rest.map(id => `<div class="t ${id === held ? 'held' : ''}" data-tray="${id}">${R.find(id)}${hides(id) ? '' : `<span class="en" dir="ltr">${esc(R.finds[id].word)}</span>`}</div>`).join('')}${S.nextFind ? `<div class="t dark">${R.find(S.nextFind, { dark: true })}</div>` : ''}</div>
-        <div class="row">${R.tints.map(t => `<button class="tint ${t.id === B.tint ? 'on' : ''} ${t.id}" data-act="tint" data-id="${t.id}" aria-label="${T.tint}: ${esc(t.he)}"></button>`).join('')}${btn('chest', T.toChest, 'ghost', inRoom ? '' : 'disabled')}${btn('room', T.freeOther, 'ghost')}${btn('leave', ses.go === 'half' ? T.on : ses.go ? T.cabinDone : T.back)}</div></div>`;
+        <div class="row">${R.tints.map(t => `<button class="tint ${t.id === B.tint ? 'on' : ''} ${t.id}" data-act="tint" data-id="${t.id}" aria-label="${T.tint}: ${esc(t.he)}"></button>`).join('')}${btn('chest', T.toChest, 'ghost', inRoom ? '' : 'disabled')}${btn('room', T.freeOther, 'ghost')}${btn('leave', ses.go ? T.cabinDone : T.back)}</div></div>`;
     },
     moved() {
       const B = mine(), D = ses.done;
-      return `${top()}<div class="scene">${say(ses.say || T.moved, D ? (ses.ok ? 'surprised' : 'proud') : 'sneaky')}${room(B.room, B.placement, 'mid', { tint: B.tint })}${lineHtml(ses.t, D ? esc(ses.ans) : ses.sel ? esc(ses.sel) : '', D ? 'yes' : 'cur')}${picksHtml(L.PREPS, ses.ans)}<div class="row">${D ? btn('putback', T.putBack, 'ghost') + btn('keep', T.keep) : btn('commit', T.commit, '', canCommit() ? '' : 'disabled')}</div></div>`;
+      return `${top()}<div class="scene">${say(ses.say || T.moved)}${room(B.room, B.placement, 'mid', { tint: B.tint })}${lineHtml(ses.t, D ? esc(ses.ans) : ses.sel ? esc(ses.sel) : '', D ? 'yes' : 'cur')}${picksHtml(L.PREPS, ses.ans)}<div class="row">${D ? btn('putback', T.putBack, 'ghost') + btn('keep', T.keep) : btn('commit', T.commit, '', canCommit() ? '' : 'disabled')}</div></div>`;
     },
     log() {
       const G = book(), D = ses.done, typing = !ses.tiles && !D, r = ses.r;
@@ -574,23 +599,29 @@
       if (D) mid = r.v === 'wrong' ? `<div class="line his2" dir="ltr">${esc(ses.his)}</div><div class="line" dir="ltr">${diff(ses.his, r.fix)}</div>` : r.v === 'unsure' ? `<div class="line his2" dir="ltr">${esc(ses.his)}</div><div class="line" dir="ltr">${esc(ses.model)}</div>` : `<div class="line" dir="ltr">${esc(ses.his)}</div>`;
       else if (ses.tiles) mid = `<div class="line build" dir="ltr">${ses.placed.map(id => `<button class="tile on" data-act="untile" data-id="${id}">${esc(ses.tiles.find(t => t.id === id).x)}</button>`).join('')}</div><div class="tiles">${ses.tiles.map(t => `<button class="tile" data-act="tile" data-id="${t.id}" ${ses.placed.includes(t.id) ? 'disabled' : ''}>${esc(t.x)}</button>`).join('')}</div>`;
       else mid = `<div class="line ${ses.holes ? '' : 'write'}" id="write" dir="ltr">${writeHtml()}</div>${ses.rung === 4 ? `<div class="gloss">${enIn(T.secondLook)}</div>` : ''}`;
-      const html = `${top()}<div class="scene">${say(ses.say || `${ses.mine ? T.mineTitle : T.logTitle} ${ask}`, D ? (r.v === 'wrong' ? 'proud' : 'surprised') : null)}${room(G.room, G.placement, typing ? 'small kbd' : 'mid', { labels: ses.rung === 4 || (ses.mine && ses.rung === 3), tint: G.tint })}${mid}<div class="row"><span class="gloss">${fill(T.logOf, { n: ses.i + 1, of: ses.mine ? G.hid.length : 2 })}</span>${ses.mine && (D ? G.res.length >= 2 && G.res.length < G.hid.length : ses.i >= 2) ? btn('stop', T.mineStop, 'ghost') : ''}${D ? btn('next', T.next) : btn('commit', T.commit, '', canCommit() ? '' : 'disabled')}</div></div>${typing ? keyboard(!ses.holes, !ses.holes) : ''}`;
+      const html = `${top()}<div class="scene">${say(ses.say || `${ses.mine ? T.mineTitle : T.logTitle} ${ask}`)}${room(G.room, G.placement, typing ? 'small kbd' : 'mid', { labels: ses.rung === 4 || (ses.mine && ses.rung === 3), tint: G.tint })}${mid}<div class="row"><span class="gloss">${fill(T.logOf, { n: ses.i + 1, of: ses.mine ? G.hid.length : 2 })}</span>${ses.mine && (D ? G.res.length >= 2 && G.res.length < G.hid.length : ses.i >= 2) ? btn('stop', T.mineStop, 'ghost') : ''}${D ? btn('next', T.next) : btn('commit', T.commit, '', canCommit() ? '' : 'disabled')}</div></div>${typing ? keyboard(!ses.holes, !ses.holes) : ''}`;
       return html;
     },
-    seek() { const G = day().log; return `${top()}<div class="scene"><div class="say big">${T.seek[S.sittings % T.seek.length]}</div><div class="seek">${room(G.room, G.placement, 'mid')}<div class="looker">${octo('surprised')}</div></div><div class="row">${btn('next', T.next)}</div></div>`; },
-    crate() {
-      const n = L.ready(S).length, k = Math.max(0, ses.k);
-      return `<div class="center"><div class="say big">${ses.open ? C.crates[k] : T.crateTitle}</div><div class="crate ${ses.open ? 'pop' : ''}">${R.crate(k, ses.open)}</div>${ses.open ? `<div class="say">${n > 1 ? fill(T.doneLine, { n }) : n ? T.doneLine1 : T.doneLine0}</div>${S.nextFind ? `<div class="coming">${R.find(S.nextFind, { dark: true })}<div class="gloss">${T.coming}</div></div>` : ''}${btn('home', T.doneBtn)}` : btn('crate', T.crateOpen, 'go')}</div>`;
+    piece() {
+      const k = Math.min(INK.ART.length - 1, Math.floor((S.parts - (ses.got ? 1 : 0)) / L.PER)), n = S.parts - k * L.PER, a = INK.ART[k], whole = n >= L.PER;
+      return `<div class="center piece"><div class="say big">${ses.got ? (whole ? T.whole : T.piece[S.parts % T.piece.length]) : ''}</div>${INK.painting(k, n, ses.got)}${whole ? artName(a) : ''}
+        <div class="closed">${INK.ring(L.score(S, ses.t))}<span>${fill(T.closedNow, { topic: `<bdi>${C.topics[ses.t][0]}</bdi>` })}</span></div>${btn('home', T.next)}</div>`;
+    },
+    gallery: () => `<div class="top"><div class="where">${homeBtn()}<b>${T.gallery}</b></div></div><div class="gallery">${INK.ART.map((a, k) => { const n = Math.max(0, Math.min(L.PER, S.parts - k * L.PER)); return `<div class="work">${INK.painting(k, n)}${n >= L.PER ? artName(a) : n ? `<div class="gloss">${fill(T.parts, { n })}</div>` : ''}</div>`; }).join('')}</div>`,
+    chart() {
+      const p = days(), rows = p.filter(x => x.label).reverse();
+      return `<div class="top"><div class="where">${homeBtn()}<b>${T.chart}</b></div></div><div class="center wide chartpage">${INK.chart(p.map(x => Object.assign({ v: L.mean(x.all) }, x)), T.total)}
+        <div class="lines">${L.TOPICS.map((t, i) => `<div><b>${C.topics[t][0]}</b>${INK.spark(p.map(x => Object.assign({ v: x.all[i] }, x)))}<span class="num">${L.score(S, t)}</span></div>`).join('')}</div>
+        <table><tr><th>${T.day}</th>${L.TOPICS.map(t => `<th>${C.topics[t][0]}</th>`).join('')}<th>${T.total}</th></tr>${rows.map(x => `<tr><td>${x.label}</td>${x.all.map(v => `<td>${v}</td>`).join('')}<td><b>${L.mean(x.all)}</b></td></tr>`).join('')}</table></div>`;
     },
     found: () => { const f = R.finds[ses.id]; return `<div class="center found"><div class="say big">${T.found[FINDS.indexOf(f.id) % T.found.length]}</div><div class="findpic">${R.find(f.id)}</div><div class="bigword">${esc(f.word)}</div><div class="gloss">${esc(f.he)}</div>${btn('stow', T.stow)}</div>`; },
-    cargo: () => `<div class="center wide"><div class="say big">${T.cratesTitle}</div><div class="cargo">${C.crates.map((t, i) => { const o = i < doneCount(); return `<div class="${o ? '' : 'shut'}">${R.crate(i, o)}${o ? `<br>${esc(t)}` : ''}</div>`; }).join('')}</div>${btn('home', T.back, 'ghost')}</div>`,
     free: () => `${top()}<div class="scene"><div class="say">${T.freeTitle}</div>${room(ses.B.room, ses.B.placement, 'big drag')}${ses.line ? `<div class="line" dir="ltr">${esc(ses.line).replace(` ${ses.f.prep} `, ` <mark>${ses.f.prep}</mark> `)}</div>` : '<div class="line" dir="ltr" style="visibility:hidden">.</div>'}<div class="row">${btn('other', T.freeOther, 'ghost')}${btn('home', T.back, 'ghost')}</div></div>`,
     parent() {
       const D = day(), have = L.ALL.filter(c => S.cards[c]), lab = c => `${en(L.nameOf(c))} (${{ mean: 'תמונה', gap: 'השלמה', type: 'כתיבה', noun: 'חפץ', word: 'רבים', shape: 'כלל רבים', there: 'There', art: 'a / an / some' }[L.kindOf(c)]})`;
       const rows = [['מילות יחס', L.isPrep], ['חפצי החדר', c => L.kindOf(c) === 'noun'], ['רבים', c => L.stackOf(c) === 'shoal'], ['There is / are', c => L.kindOf(c) === 'there'], ['a / an / some', c => L.kindOf(c) === 'art']].map(([n, f]) => { const a = L.ALL.filter(f), h = a.filter(c => S.cards[c]), k = h.filter(c => S.first[c]).length; return `<tr><td>${n}</td><td>${a.filter(c => S.cards[c] && S.cards[c].box >= L.READY).length} / ${a.length}</td><td>${h.length}</td><td>${k}</td></tr>`; }).join('');
       const slips = have.filter(c => S.cards[c].miss).sort((a, b) => S.cards[b].miss - S.cards[a].miss).slice(0, 12);
       return `<div class="parent"><h2>מצב</h2><p>ישיבות: ${S.sittings}. בישיבה הבאה מגיעים לחזרה: ${have.filter(c => L.isDue(S.cards[c], (D.sitting && !D.done ? D.sitting : S.sittings + 1))).length}. דקות בכל ישיבה: ${Object.keys(S.days).filter(d => S.days[d].sitting).sort().map(d => (S.days[d].sec / 60).toFixed(1)).join(' · ') || '-'}</p>
-        <table><tr><th></th><th>מוכנות (שונית ומעלה)</th><th>נפתחו</th><th>נכונות במבט ראשון</th></tr>${rows}</table>
+        <table><tr><th></th><th>מוכנות (פריחה ומעלה)</th><th>נפתחו</th><th>נכונות במבט ראשון</th></tr>${rows}</table>
         <h2>חומקות שוב ושוב</h2><p>${slips.map(c => `${lab(c)} ×${S.cards[c].miss}${S.cards[c].miss >= L.LEECH ? ' ⚑' : ''}`).join(' · ') || 'אין'}</p><p>⚑ = ארבע החטאות או יותר. שווה להמציא לה יחד סימן לזיכרון.</p>
         <h2>משפטים שהמשחק לא יודע לשפוט</h2><p>${S.look.slice(-12).map(x => en(x.t)).join('<br>') || 'אין'}</p>
         <h2>משפטים אחרונים (שלב ${S.rung} מתוך 4)</h2><p>${S.journal.slice(-8).map(x => `${x.v === 'right' ? '✓' : x.v === 'wrong' ? '✗' : '?'} ${en(x.t)}`).join('<br>') || 'אין'}</p>
@@ -611,30 +642,31 @@
     const k = [ses.view, ses.cid, ses.stage, ses.done, ses.i, ses.n, ses.open].join(); if (k !== lastKey) { lastKey = k; shownAt = Date.now(); clearTimeout(Audio.timer);   // a voice still waiting belongs to the last screen
       document.querySelectorAll('.fx').forEach(x => x.remove()); }   // no effect outlives its screen
     shift = false;
-    $app.className = 'app v-' + ses.view; $app.innerHTML = VIEWS[ses.view]();
+    document.body.dataset.view = ses.view; $app.className = 'app v-' + ses.view; $app.innerHTML = VIEWS[ses.view]();
     if (ses.view === 'card' && ses.I.asked) { const g = find(ses.I.asked); if (g) g.classList.add('asked'); }
     if (ses.view === 'log' && ses.rung < 4) { const g = $app.querySelector(`[data-thing="${book().hid[ses.i]}"]`); if (g) g.classList.add('asked'); }
     if (ses.view === 'card' && ses.I.kind === 'noun') { if (ses.sel && !ses.done) mark(ses.sel); if (ses.done) mark(ses.I.ans); }
     if (ses.view === 'teach' && ses.kind === 'noun') mark(ses.name);
     if (ses.view === 'moved') { const g = find(ses.asked); if (g) g.classList.add('asked'); }
     if (ses.view === 'cabin' && ses.held) { mark(ses.held); holdDots(); }
-    { const B = board(), svg = B && ses.view !== 'cabin' && $app.querySelector('.room.drag svg'); if (svg) { const things = B.placement.map(p => p.thing).filter(t => ses.view === 'free' || B.hid.length < 2 || B.hid.includes(t)), spots = new Set(things.flatMap(t => freeSlots(B, t))), o = document.createElementNS('http://www.w3.org/2000/svg', 'g'); o.setAttribute('class', 'rest'); o.setAttribute('pointer-events', 'none'); o.innerHTML = [...spots].map(s => `<circle cx="${s.x}" cy="${s.y - 22}" r="11" fill="rgba(255,217,138,.12)" stroke="#ffd98a" stroke-opacity=".9" stroke-width="2.5" stroke-dasharray="5 5"/>`).join(''); svg.appendChild(o); } }
+    { const B = board(), svg = B && ses.view !== 'cabin' && $app.querySelector('.room.drag svg'); if (svg) { const things = B.placement.map(p => p.thing).filter(t => ses.view === 'free' || B.hid.length < 2 || B.hid.includes(t)), spots = new Set(things.flatMap(t => freeSlots(B, t))), o = document.createElementNS('http://www.w3.org/2000/svg', 'g'); o.setAttribute('class', 'rest'); o.setAttribute('pointer-events', 'none'); o.innerHTML = [...spots].map(s => `<circle cx="${s.x}" cy="${s.y - 22}" r="11" fill="rgba(255,217,138,.12)" stroke="#b23a2b" stroke-opacity=".9" stroke-width="2.5" stroke-dasharray="5 5"/>`).join(''); svg.appendChild(o); } }
   }
   function holdDots() {                           // where the thing he holds can go
     const svg = $app.querySelector('.room.drag svg'), o = document.createElementNS('http://www.w3.org/2000/svg', 'g'); svg.querySelectorAll('.rest').forEach(x => x.remove()); o.setAttribute('class', 'rest');
-    o.innerHTML = freeSlots(mine(), ses.held).map(s => `<g data-act="put" data-id="${s.id}" style="cursor:pointer"><circle cx="${s.x}" cy="${s.y - 22}" r="36" fill="#fff" fill-opacity="0"/><circle cx="${s.x}" cy="${s.y - 22}" r="17" fill="rgba(255,217,138,.3)" stroke="#ffd98a" stroke-width="3" stroke-dasharray="6 5"/></g>`).join(''); svg.appendChild(o);
+    o.innerHTML = freeSlots(mine(), ses.held).map(s => `<g data-act="put" data-id="${s.id}" style="cursor:pointer"><circle cx="${s.x}" cy="${s.y - 22}" r="36" fill="#fff" fill-opacity="0"/><circle cx="${s.x}" cy="${s.y - 22}" r="17" fill="rgba(255,217,138,.3)" stroke="#b23a2b" stroke-width="3" stroke-dasharray="6 5"/></g>`).join(''); svg.appendChild(o);
   }
   const find = id => $app.querySelector(`.room [data-thing="${id}"], .room [data-ref="${id}"]`);
   function mark(id) { $app.querySelectorAll('.room .picked').forEach(g => g.classList.remove('picked')); const g = find(id); if (g) g.classList.add('picked'); }
 
   // ---------- actions ----------
   let shownAt = 0;                               // a double tap must not run past the answer that has just appeared
-  const tooSoon = act => ['next', 'teach', 'home', 'story', 'crate', 'hid', 'stow', 'leave', 'keep', 'putback', 'stop'].includes(act) && Date.now() - shownAt < 450;
+  const tooSoon = act => ['next', 'teach', 'home', 'story', 'hid', 'stow', 'leave', 'keep', 'putback', 'stop'].includes(act) && Date.now() - shownAt < 450;
   const ACT = {
     none() {},
-    story() { if (ses.n < 2) { ses.n++; return render(); } S.started = true; save(); ses = { view: 'home' }; render(); },
-    go: start, next: () => step(), teach: teachNext,
-    home() { ses = { view: 'home' }; render(); },
+    story() { S.started = true; save(); ses = { view: 'home' }; render(); },
+    go(t) { if (stale()) return; start(t); }, next: () => step(), teach: teachNext,
+    home() { tick(); extra = null; save(); ses = { view: 'home' }; render(); },
+    gallery() { ses = { view: 'gallery' }; render(); }, chart() { ses = { view: 'chart' }; render(); },
     pick(id) { if (ses.done) return; ses.sel = id; render(); },
     commit() {
       if (ses.view === 'card') return commitCard();
@@ -643,15 +675,13 @@
       if (ses.view === 'teach' && ses.sel != null) { ses.done = true; render(); }
     },
     listen() { Audio.speak(ses.view === 'teach' ? ses.name : ses.I.say); },
-    way(id) { if (stale()) return; day().chosen = id; day().opening = 3; save(); step(); },
     hid() { if (stale()) return; const G = day().log; if (G.hid.length < 2) return; G.stage = 'write'; save(); startSentence(); },
     tile(id) { ses.placed.push(Number(id)); ses.say = null; render(); }, untile(id) { ses.placed = ses.placed.filter(x => x !== Number(id)); render(); },
     hole(id) { if (ses.done) return; ses.at = Number(id); paint(); },
-    crate() { ses.open = true; day().opened = true; save(); render(); SOUND.play('crate'); },
     stow() { S.show.shift(); save(); step(); },
     cabin() { openCabin(); }, put(id) { putFind(ses.held, id); }, tint(id) { S.cabin.tint = id; save(); render(); },
     room() { const k = Object.keys(R.rooms); S.cabin.room = k[(k.indexOf(S.cabin.room) + 1) % k.length]; ses.held = ses.line = ses.say = null; save(); render(); },
-    chest() { const B = mine(); B.placement.splice(B.placement.findIndex(p => p.thing === ses.held), 1); ses.held = ses.line = null; save(); render(); },
+    chest() { const B = mine(); settled(ses.held); B.placement.splice(B.placement.findIndex(p => p.thing === ses.held), 1); ses.held = ses.line = null; save(); render(); },
     leave() { if (!ses.go) return ACT.home(); if (stale()) return; if (ses.go === 'visit') day().visit = true; step(); },
     keep() { if (stale()) return; day().moved.done = true; step(); },
     putback() { if (stale()) return; const m = day().moved, p = mine().placement.find(x => x.thing === m.thing); if (p) p.slot = m.from; m.done = true; step(); },
@@ -684,10 +714,11 @@
   });
   document.addEventListener('visibilitychange', () => { if (!document.hidden) { lastTick = Date.now(); if (!stale() && ses.view === 'home') render(); } else { tick(); save(); } });
 
+  document.getElementById('land').innerHTML = INK.landscape();
   render();
   // for test.html and for checking by hand
   window.__game = { get S() { return S; }, set S(v) { S = v; }, get ses() { return ses; }, L, R, K, C, ACT, SOUND, FX, FINDS, save, render, step, start, day, press, Audio, startCard, startTeach, today, makeItem, ctxOf, KEY,
-    reload() { S = load(); SOUND.mute = S.mute; L.nextFind(S, FINDS, Math.random, hides); ses = { view: S.started ? 'home' : 'story', n: 0 }; render(); },
+    reload() { S = load(); SOUND.mute = S.mute; L.nextFind(S, FINDS, Math.random, hides); extra = null; ses = { view: S.started ? 'home' : 'story' }; render(); },
     // the next day: every date in the save moves back
     nextDay(n = 1) { localStorage.setItem(KEY, JSON.stringify(S).replace(/\d{4}-\d{2}-\d{2}/g, d => addDays(d, -n))); this.reload(); } };
 })();
