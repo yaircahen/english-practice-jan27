@@ -5,11 +5,7 @@
   const PREPS = ['in', 'on', 'under', 'near', 'behind', 'in front of', 'between'];
   const GAPS = { 1: 1, 2: 1, 3: 2, 4: 3 };   // sittings until a card is due again, by box
   const TOP = 4, READY = 3, LEECH = 4;
-  const CARDS_SEC = 28 * 60;                 // after this only the least of each topic, so the log always fits in 45 minutes
-  const KEPT = 14 * 60;                      // of that, what the place words keep for themselves while he has not played them today
-  const LATE_SEC = 34 * 60;                  // and how late in the day they may still use it
   const ROUND = 5;                           // the least a topic asks in a day: when fewer cards wait, practice fills it up, and it moves nothing
-  const LAST_SEC = 40 * 60;                  // no sentence about his cabin starts after this
   const NET = 12;                            // right answers until a find surfaces
   const RETRY_MAX = 12;                      // missed cards that come round once more at the end
   const CLIMB = 4;                           // right sentences in one day, both logs together, that move the writing up a rung
@@ -43,7 +39,7 @@
 
   // ---------- the save ----------
   const fresh = () => ({ version: 1, started: false, sittings: 0, cards: {}, taught: {}, first: {}, rung: 1, journal: [], look: [], days: {}, mute: false, net: 0, finds: [], nextFind: null, show: [], cabin: null, parts: null, hist: {} });
-  const freshDay = () => ({ sitting: null, sec: 0, placeSec: 0, done: false, pending: null, n: {}, fin: [], moved: null, visit: false, mine: null, mix: {}, misses: [], retried: [], log: null });
+  const freshDay = () => ({ sitting: null, sec: 0, done: false, pending: null, n: {}, fin: [], moved: null, visit: false, mine: null, mix: {}, misses: [], retried: [], log: null });
 
   // ---------- the boxes ----------
   const isDue = (c, sitting) => sitting - c.last >= GAPS[c.box];
@@ -135,7 +131,7 @@
     if (finished(D, t)) return { kind: 'done' };
     if (t === 'write') {
       if (!D.log || D.log.res.length < 2) return { kind: 'log' };
-      if (S.finds.length && D.sec < LAST_SEC) {
+      if (S.finds.length) {
         if (!D.visit) return { kind: 'cabin' };
         if (!D.mine || (!D.mine.over && D.mine.res.length < D.mine.hid.length)) return { kind: 'mine' };
       }
@@ -143,16 +139,14 @@
     }
     if (t === 'place' && (D.moved ? !D.moved.done : S.cabin && S.cabin.since < D.sitting && S.cabin.at[S.cabin.room].length)) return { kind: 'moved' };
     const n = (D.n || {})[t] || 0, here = c => topicOf(c) === t;
-    const open = t === 'place' ? D.sec < CARDS_SEC || ((D.placeSec || 0) < KEPT && D.sec < LATE_SEC) : D.sec < CARDS_SEC - (finished(D, 'place') ? 0 : KEPT);
-    if (open || n < ROUND) {
-      let fr = newCards(S, D).filter(here); const due = dueCards(S, D).filter(here);
-      if (!fr.length && n < ROUND && !cardsOf(t).some(c => S.cards[c])) fr = cardsOf(t);        // a topic whose cards come later opens when he opens it
-      // a card that has waited too long goes first, so nothing starves behind the new ones; among place words the new ones lead
-      const late = t === 'place' ? [] : due.map(x => [D.sitting - S.cards[x].last - GAPS[S.cards[x].box], x]).filter(x => x[0] > 0).sort((p, q) => q[0] - p[0]);
-      if (late.length) return { kind: 'card', cid: late[0][1], mode: 'due' };
-      if (fr.length) return { kind: 'card', cid: fr[0], mode: 'first' };
-      if (due.length) return { kind: 'card', cid: due[0], mode: 'due' };
-    }
+    // no clock: everything new for this sitting and everything due is asked
+    let fr = newCards(S, D).filter(here); const due = dueCards(S, D).filter(here);
+    if (!fr.length && n < ROUND && !cardsOf(t).some(c => S.cards[c])) fr = cardsOf(t);        // a topic whose cards come later opens when he opens it
+    // a card that has waited too long goes first, so nothing starves behind the new ones; among place words the new ones lead
+    const late = t === 'place' ? [] : due.map(x => [D.sitting - S.cards[x].last - GAPS[S.cards[x].box], x]).filter(x => x[0] > 0).sort((p, q) => q[0] - p[0]);
+    if (late.length) return { kind: 'card', cid: late[0][1], mode: 'due' };
+    if (fr.length) return { kind: 'card', cid: fr[0], mode: 'first' };
+    if (due.length) return { kind: 'card', cid: due[0], mode: 'due' };
     if (D.retried.length < RETRY_MAX) { const r = D.misses.find(x => here(x) && !D.retried.includes(x)); if (r) return { kind: 'card', cid: r, mode: 'retry' }; }
     if (n < ROUND) return { kind: 'card', cid: practice(S, t, n), mode: 'free' };
     return { kind: 'done' };
@@ -271,6 +265,6 @@
     return { v: 'right' };
   }
 
-  const X = { PREPS, GAPS, TOP, READY, LEECH, CARDS_SEC, KEPT, ROUND, TOPICS, PER, topicOf, cardsOf, count, score, scores, mean, record, finished, finish, suggest, practice, LAST_SEC, NET, RETRY_MAX, CLIMB, PLAN, SOON, ALL, kindOf, nameOf, stackOf, isPrep, fresh, freshDay, isDue, firstLook, settle, rungEarned, light, nextFind, waiting, ready, leeches, newCards, dueCards, next, norm, same, litMask, changed, factsOf, refText, art, sentence, check, dist };
+  const X = { PREPS, GAPS, TOP, READY, LEECH, ROUND, TOPICS, PER, topicOf, cardsOf, count, score, scores, mean, record, finished, finish, suggest, practice, NET, RETRY_MAX, CLIMB, PLAN, SOON, ALL, kindOf, nameOf, stackOf, isPrep, fresh, freshDay, isDue, firstLook, settle, rungEarned, light, nextFind, waiting, ready, leeches, newCards, dueCards, next, norm, same, litMask, changed, factsOf, refText, art, sentence, check, dist };
   if (typeof module !== 'undefined') module.exports = X; else root.LOGIC = X;
 })(typeof window !== 'undefined' ? window : globalThis);

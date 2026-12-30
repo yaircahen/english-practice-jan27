@@ -94,8 +94,8 @@ place words the new ones lead, and if his room has things in it, the wind has mo
 is the log, his room, and sentences about it. A topic asks at least five questions: when fewer cards wait, practice fills it up and moves nothing.
 A topic already closed can be played again for fun, and moves nothing either.
 
-No card starts after 28 minutes, except the five each topic is owed. While the place words are still unplayed, 14 of those minutes are kept
-for them, so leaving them for last costs little (4.5). The whole sitting fits in 45. One sitting a day.
+There is no time limit (the owner, 30 Dec): every topic asks all that is new or due that day, however long it has been. He may stop anywhere
+and go on later the same day. One sitting a day. The minutes are still counted, for the parent's screen only.
 
 | Sitting | New |
 |---|---|
@@ -118,8 +118,7 @@ Boxes count sittings, not dates, so a missed day breaks nothing.
 
 ### 4.3b Choosing the order
 
-In the model, over eight sittings, the place words reach 92% whichever order he takes at the guessed pace, and 83 to 91% at twice the
-time. Without the minutes kept for them, always last at twice the time gave 65%.
+With no time limit the order he takes costs the place words nothing: they are all asked every day.
 
 ### 4.4 The log
 
@@ -140,20 +139,22 @@ The checker answers right, wrong, or cannot tell. What it cannot tell goes to th
 
 One of the three rooms, in one of four colours, with up to eight finds. Each time he puts one down the game says and shows the sentence.
 After the log he writes about it: one sentence for each thing, up to six, at the rung of the day, *The …* and *There …* in turn. From
-the third he may close the log. No sentence starts after 40 minutes. The checker is the same. Nothing here moves a card; right
+the third he may close the log. The checker is the same. Nothing here moves a card; right
 sentences count towards the next rung (4.4).
 Three finds wait inside the first time. Nothing in it is ever lost: what the wind moved goes back if he wants it back.
 
 ### 4.5 The model
 
 `tests/logic.test.js` plays the real rules hundreds of times. With a third known at first look and the guesses of
-70, 80, 88 and 92% by box, nine sittings give about 89% of all cards ready and 95% of the prepositions. With three short sittings and then five long
-ones, it gives 80 to 90% of all cards and over 90% of the prepositions, even at twice the guessed time. The guesses
+70, 80, 88 and 92% by box, nine sittings give about 95% of all cards ready and 95% of the prepositions. With three short sittings and then five long
+ones, it gives about 90% of all cards and over 90% of the prepositions, even at twice the guessed time. The guesses
 are replaced by his own numbers after three sittings: parent's screen, "copy results".
 
-With the old limit of ten and a half minutes, if his cards take twice the guessed time, the place words still reached about 93%, and the
-plurals and There is / are dropped to about 26%; that is what the longer sitting is for. Holding time back for those was tried; it cost the place words more than
-it gave. The minutes on the parent's screen and "copy results" show which case it is.
+Without a limit the longest day is the fourth: about 24 minutes at the guessed pace and 47 at twice the time, then shorter each day. The
+sentences about his room come on top.
+
+With the first limit, ten and a half minutes, if his cards take twice the guessed time, the place words still reached about 93%, and the
+plurals and There is / are dropped to about 26%. The minutes on the parent's screen and "copy results" show which case it is.
 
 ## 5. Print copies: a supplement, outside the game
 
@@ -170,5 +171,4 @@ only. The files are listed in `README.md`.
 
 | Question | For now |
 |---|---|
-| Is thirteen minutes or so right? | Watch the first two sittings |
 | Does the teacher accept T4 sentences in the frame of T3? | Assume yes |

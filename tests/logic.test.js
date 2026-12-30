@@ -8,12 +8,12 @@ function play(sittings, known, p, seed = 1, slow = 1, short = 0, order = () => S
   const S = L.fresh(), log = [];
   const SEC = { mean: 8, gap: 10, type: 13, noun: 6, word: 15, shape: 15, there: 11, art: 9 };
   for (let d = 1; d <= sittings; d++) {
-    const D = sit(S, d), date = 'd' + d; let guard = 0; if (d <= short) D.sec = L.CARDS_SEC - 630;
+    const D = sit(S, d), date = 'd' + d; let guard = 0;
     for (const t of order(d)) for (;;) {
       A.ok(++guard < 500, 'a sitting must end');
       const x = L.next(S, D, t);
-      if (x.kind === 'done') { L.finish(S, D, t, 6); break; }
-      const spend = n => { D.sec += n; if (t === 'place') D.placeSec += n; };
+      if (x.kind === 'done' || (d <= short && t !== 'write' && x.kind === 'card' && D.sec > 630 && (D.n[t] || 0) >= L.ROUND)) { L.finish(S, D, t, 6); break; }
+      const spend = n => { D.sec += n; };
       if (x.kind === 'teach') { D.pending = null; spend(25 * slow); continue; }
       if (x.kind === 'log') { D.log = { res: [1, 1] }; D.sec += 180; continue; }
       spend(SEC[L.kindOf(x.cid)] * slow);
@@ -58,16 +58,18 @@ test('a first look that is not right is taught next, in Box 1', () => {
   A.equal(x.mode, 'first'); L.firstLook(S, D, x.cid, false, 'a');
   A.equal(S.cards[x.cid].box, 1); ['place', 'write', 'plural'].forEach(t => A.deepEqual(L.next(S, D, t), { kind: 'teach', cid: x.cid }));
 });
-test('after the stop a topic asks only its least, and what is left opens the next sitting', () => {
-  const S = L.fresh(), D = sit(S, 1); D.sec = L.CARDS_SEC; D.placeSec = L.KEPT; let n = 0;
+test('no clock: however long the day has been, a topic asks everything that is new or due', () => {
+  const S = L.fresh(), D = sit(S, 1); D.sec = 5 * 3600; let n = 0;
   for (let x; (x = L.next(S, D, 'place')).kind === 'card'; n++) L.firstLook(S, D, x.cid, true, 'a');
-  A.equal(n, L.ROUND); A.equal(L.next(S, D, 'place').kind, 'done'); A.equal(L.next(S, sit(S, 2), 'place').cid, L.PLAN[1][L.ROUND]);
+  A.equal(n, L.PLAN[1].filter(c => L.topicOf(c) === 'place').length); A.equal(L.next(S, D, 'place').kind, 'done');
+  const E = sit(S, 2); E.sec = 5 * 3600; const seen = new Set(); for (let x; (x = L.next(S, E, 'place')).kind === 'card'; ) { seen.add(x.cid); if (x.mode === 'first') L.firstLook(S, E, x.cid, true, 'b'); else L.settle(S, E, x.cid, true, 'b'); }
+  A.equal(seen.size, [...L.PLAN[1], ...L.PLAN[2]].filter(c => L.topicOf(c) === 'place').length);
 });
 test('nine sittings end, and most cards are ready', () => {
   let all = 0, prep = 0, worst = 0; const N = 300;
   for (let i = 1; i <= N; i++) { const { S, log } = play(9, .3, P, i * 7919); const r = L.ready(S); all += r.length / 75; prep += r.filter(L.isPrep).length / 21; worst = Math.max(worst, ...log.map(d => d.sec)); }
   console.log('nine sittings: all', (all / N).toFixed(2), 'prepositions', (prep / N).toFixed(2), 'longest', (worst / 60).toFixed(1));
-  A.ok(all / N > .82); A.ok(prep / N > .9); A.ok(worst <= 40 * 60);
+  A.ok(all / N > .82); A.ok(prep / N > .9);
 });
 test('at half the pace it still works, place words first', () => {
   for (const slow of [1.5, 2]) {
@@ -76,25 +78,25 @@ test('at half the pace it still works, place words first', () => {
     console.log('pace x' + slow, 'prepositions', (prep / N).toFixed(2), 'rest', (rest / N).toFixed(2), 'met', (seen / N).toFixed(2));
   }
 });
-test('his own case: three short sittings, then five long ones. Place words hold at any pace, and a sitting fits', () => {
+test('his own case: three short sittings, then five long ones. Place words hold at any pace', () => {
   for (const slow of [1, 1.5, 2]) {
     let prep = 0, all = 0, worst = 0; const N = 60;
     for (let i = 1; i <= N; i++) { const { S, log } = play(8, .3, P, i * 7919, slow, 3), q = L.ready(S); prep += q.filter(L.isPrep).length / 21; all += q.length / 75; worst = Math.max(worst, ...log.slice(3).map(D => D.sec)); }
     console.log('three short, five long, pace x' + slow, 'prepositions', (prep / N).toFixed(2), 'all', (all / N).toFixed(2), 'longest', (worst / 60).toFixed(1));
-    A.ok(prep / N >= .88); A.ok(worst <= 43 * 60);
+    A.ok(prep / N >= .88);
   }
 });
 test('the five topics hold all 75 cards, each once', () => {
   const by = Object.fromEntries(L.TOPICS.map(t => [t, L.cardsOf(t).length])); A.deepEqual(by, { plural: 20, write: 0, irregular: 10, there: 12, place: 33 });
   const K = require('../stock.js'); L.ALL.filter(c => L.kindOf(c) === 'word').forEach(c => A.equal(L.topicOf(c) === 'irregular', ['own', 'same'].includes(K.words[L.nameOf(c)].shape), c));
 });
-test('whatever order he chooses, every topic closes, it fits, and most cards get ready', () => {
+test('whatever order he chooses, every topic closes, and most cards get ready', () => {
   const orders = { 'place last': () => SEALED.slice().reverse(), 'his order': () => L.TOPICS, turning: d => SEALED.map((_, i) => SEALED[(i + d) % 5]) };
   Object.entries(orders).forEach(([name, order]) => [1, 1.5, 2].forEach(slow => {
     let prep = 0, all = 0, worst = 0; const N = 40;
     for (let i = 1; i <= N; i++) { const { S, log } = play(8, .3, P, i * 7919, slow, 3, order), q = L.ready(S); prep += q.filter(L.isPrep).length / 21; all += q.length / 75; worst = Math.max(worst, ...log.map(D => D.sec)); }
     console.log(name, 'pace x' + slow, 'prepositions', (prep / N).toFixed(2), 'all', (all / N).toFixed(2), 'longest', (worst / 60).toFixed(1));
-    A.ok(prep / N > .8); A.ok(all / N > .7); A.ok(worst <= 45 * 60);
+    A.ok(prep / N > .8); A.ok(all / N > .7);
   }));
 });
 test('a topic with nothing waiting is filled up with practice, which moves nothing', () => {
@@ -149,14 +151,14 @@ test('a rung: both of the log, or four right with his cabin, and one step a day 
 test('a miss leaves the net alone', () => {
   const S = L.fresh(); L.light(S, ['a'], () => 0); L.firstLook(S, sit(S, 1), 'gap:in', false, 'a'); L.settle(S, sit(S, 2), 'gap:in', false, 'b'); A.equal(S.net, 1);
 });
-test('his room: what the wind moved comes first in its topic, the visit and the sentences after the log, and never past 40 minutes', () => {
+test('his room: what the wind moved comes first in its topic, the visit and the sentences after the log, however late it is', () => {
   const S = L.fresh(), D = sit(S, 4), place = () => L.next(S, D, 'place').kind, write = () => L.next(S, D, 'write').kind; S.finds = ['a']; S.cabin = { room: 'cabin', at: { cabin: [] }, since: 3 };
   A.equal(place(), 'card', 'an empty room has nothing to move');
   S.cabin.at.cabin.push({ thing: 'a', slot: 's' }); A.equal(place(), 'moved'); A.equal(write(), 'log');
   D.moved = { done: false }; A.equal(place(), 'moved'); D.moved.done = true; A.equal(place(), 'card');
   D.log = { res: [1, 1] }; A.equal(write(), 'cabin'); D.visit = true; A.equal(write(), 'mine');
   D.mine = { hid: ['a', 'b', 'c'], res: [1, 0] }; A.equal(write(), 'mine');
-  D.sec = L.LAST_SEC; A.equal(write(), 'done'); D.sec = 0; D.mine.over = true; A.equal(write(), 'done');
+  D.sec = 5 * 3600; A.equal(write(), 'mine'); D.mine.over = true; A.equal(write(), 'done');
   A.equal(L.next(Object.assign(S, { cabin: { room: 'cabin', at: { cabin: [1] }, since: 4 } }), sit(S, 4), 'place').kind, 'card', 'not on the day he moved in');
 });
 test('a save from before the net carries on', () => {

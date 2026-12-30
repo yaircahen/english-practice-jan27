@@ -24,6 +24,8 @@ what those do not. **This repo is public: nothing from the child's results, answ
 - Released on 30 Dec, version 2.0.1, at the owner's word, after an outside review of 2.0.0: no octopus or ship in the questions, a stronger
   landscape with the house in it, and an owed lesson opens under its own topic's name. Cards, rules and save are untouched. Left for after
   the test: the right answer turns red even when he chose another; some movement stays with "reduce motion" on.
+- Version 2.1.0, prepared on 30 Dec at the owner's request, waits for the owner's word: no time limit on a sitting. The stop for cards, the
+  minutes kept for the place words and the stop for sentences about his room are gone. The save is untouched.
 - Not tested by us: a real iPad (voice, touch, keyboard, the home-screen icon). The owner checks it.
 
 ## Changing it while it is in use
@@ -41,7 +43,7 @@ what those do not. **This repo is public: nothing from the child's results, answ
 1. After about three sittings the owner pastes "copy results" from the parent's screen into the chat.
 2. Put the real rates by box into `P` in `tests/logic.test.js`, the first-look rate into the `play` calls, and the
    seconds per card into `SEC`. Keep the real numbers out of commits.
-3. Compare with the prediction in `prd.md` §4.5. If time is the limit, the place words stay first.
+3. Compare with the prediction in `prd.md` §4.5.
 
 Open since 28 Dec:
 
@@ -52,7 +54,6 @@ Open since 28 Dec:
 - The class page asks for eight sentences about a picture. Since 1.2 the log's two and his cabin's six make eight.
 - Three taps an answer (choose, commit, go on): the commit protects him from a stray tap.
 - "Near" is never a miss where it is true; the closer word is shown beside it.
-- No time held back for plurals and There is / are: tried, and it cost the place words more than it gave.
 - *a / an / some* uses no noun that is right with two answers (fish, ice cream, onion); a test guards the known ones.
 - Nothing is read as "behind the bed": in the picture it looked like "on".
 - `model.py` is gone; the tests simulate with the game's real rules.

@@ -47,7 +47,7 @@
   function tick() {
     const now = Date.now(), D = day(), n = Math.min(45, (now - lastTick) / 1000); lastTick = now;
     if (D.sitting == null || D.done || extra || !(PLAY.includes(ses.view) || ses.go)) return;
-    D.sec += n; if (D.at === 'place') D.placeSec = (D.placeSec || 0) + n;
+    D.sec += n;      // for the parent's screen only: no rule looks at it
   }
 
   // ---------- the voice ----------
