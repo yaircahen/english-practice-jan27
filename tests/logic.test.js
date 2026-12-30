@@ -9,7 +9,7 @@ function play(sittings, known, p, seed = 1, slow = 1, short = 0, order = () => S
   const SEC = { mean: 8, gap: 10, type: 13, noun: 6, word: 15, shape: 15, there: 11, art: 9 };
   for (let d = 1; d <= sittings; d++) {
     const D = sit(S, d), date = 'd' + d; let guard = 0;
-    for (const t of order(d)) for (;;) {
+    for (const t of order(d)) for (D.at = t; ;) {
       A.ok(++guard < 500, 'a sitting must end');
       const x = L.next(S, D, t);
       if (x.kind === 'done' || (d <= short && t !== 'write' && x.kind === 'card' && D.sec > 630 && (D.n[t] || 0) >= L.ROUND)) { L.finish(D, t); break; }
@@ -111,6 +111,30 @@ test('a topic opened early asks different words, not one of them over and over',
   const M = L.fresh(); M.cards['word:mouse'] = { box: 2, last: 1, up: 'a', miss: 0 };          // a save from before, with mouse alone in it
   const seen = round(M, 2); A.equal(seen.length, L.ROUND); A.equal(new Set(seen).size, L.ROUND);
 });
+test('plurals: irregular ones he has met come among the regular ones, never two in a row, and each counts once', () => {
+  const run = (S, D, t, ok = () => true) => { const seen = []; D.at = t; for (let x; (x = L.next(S, D, t)).kind === 'card';) { A.ok(seen.length < 60); seen.push(x); A.deepEqual(L.next(JSON.parse(JSON.stringify(S)), JSON.parse(JSON.stringify(D)), t), x, 'the same after a reload');
+    if (x.mode === 'first') L.firstLook(S, D, x.cid, true, 'a'); else if (x.mode === 'due') L.settle(S, D, x.cid, ok(x), 'a'); else { if (x.mode === 'retry') D.retried.push(x.cid); L.count(D, x.cid); } } L.finish(D, t); return seen; };
+  const odd = x => L.topicOf(x.cid) === 'irregular', shapes = new Set();
+  const F = L.fresh(); A.ok(!run(F, sit(F, 1), 'plural').some(odd), 'none before he has met one');
+  for (const order of [['plural', 'irregular'], ['irregular', 'plural']]) {
+    const S = L.fresh(); run(S, sit(S, 1), 'irregular');
+    for (let n = 2; n <= 12; n++) {
+      const D = sit(S, n), by = {}; order.forEach(t => { by[t] = run(S, D, t); }); const o = by.plural.map(odd), k = o.filter(Boolean).length, own = by.plural.length - k;
+      A.ok(own >= L.ROUND, 'its own questions stay'); A.ok(k >= 2 && k <= L.AMONG, String(k)); A.ok(!o[0] && !o.some((v, i) => v && o[i + 1]), o.join()); shapes.add(o.map(Number).join(''));
+      A.equal(new Set(by.plural.filter(odd).map(x => x.cid)).size, k); A.ok(by.irregular.length >= 3 && by.irregular.every(odd)); A.equal(new Set(by.irregular.map(x => x.cid)).size, by.irregular.length, 'none twice in its own topic');
+      const due = [...by.plural, ...by.irregular].filter(x => x.mode === 'due').map(x => x.cid); A.equal(new Set(due).size, due.length, 'one turn a round');
+      A.equal(L.IRREGULAR.filter(c => S.cards[c] && L.isDue(S.cards[c], n + .5, 'a') && S.cards[c].last !== n).length, 0, 'none that was due is left out');
+    }
+  }
+  A.ok(shapes.size > 2, 'not in one fixed order');
+  const M = L.fresh(); run(M, sit(M, 1), 'irregular'); const D = sit(M, 2), first = run(M, D, 'plural', x => !odd(x)), bad = first.filter(x => odd(x) && x.mode === 'due').map(x => x.cid);
+  A.ok(bad.length); bad.forEach(c => A.equal(first.filter(x => x.cid === c && x.mode === 'retry').length, 1, 'missed here, it comes round here')); A.ok(!D.misses.some(c => !D.retried.includes(c)));
+});
+test('plurals played again for fun are mixed too, and move nothing', () => {
+  const S = L.fresh(); S.sittings = 3; ['word:bag', 'word:box', 'word:mouse', 'word:child'].forEach(c => { S.cards[c] = { box: 2, last: 1, up: 'a', miss: 0 }; }); const b = JSON.stringify(S);
+  const t = [0, 1, 2, 3, 4].map(i => L.topicOf(L.replay(S, 'plural', i))); A.deepEqual(t, ['plural', 'irregular', 'plural', 'plural', 'irregular']); A.equal(JSON.stringify(S), b);
+  const N = L.fresh(); N.cards['word:bag'] = { box: 2, last: 1, up: 'a', miss: 0 }; A.equal(L.replay(N, 'plural', 1), 'word:bag');
+});
 test('a / an / some: a topic of its own from the first round, eight questions, every answer in it, and not in one fixed order', () => {
   const S = L.fresh(), D = sit(S, 1), seen = []; S.sittings = 1;
   for (let x; (x = L.next(S, D, 'art')).kind === 'card';) { seen.push(x.cid); if (x.mode === 'first') L.firstLook(S, D, x.cid, true, 'a'); else { A.equal(x.mode, 'free'); L.count(D, x.cid); } }
@@ -164,7 +188,7 @@ test('the whole game in one day: every card gets ready and every painting comes 
     let r = k * 7919, n = 0; const rnd = () => (r = (r * 48271) % 2147483647) / 2147483647, S = L.fresh(); S.parts = 0; L.setOut(S);
     while (S.parts < 40) {
       A.ok(++n < 40, 'it must end'); const D = Object.assign(sit(S, n), { date: 'a' });
-      SEALED.forEach(t => { for (let x; (x = L.next(S, D, t)).kind !== 'done';) {
+      SEALED.forEach(t => { D.at = t; for (let x; (x = L.next(S, D, t)).kind !== 'done';) {
         if (x.kind === 'teach') D.pending = null; else if (x.kind === 'log') { D.log = { res: [1, 1], rung: S.rung }; S.rung = Math.max(S.rung, L.rungEarned(D)); }
         else { const ok = rnd() < (x.mode === 'first' ? .3 : P[S.cards[x.cid] ? S.cards[x.cid].box : 1]); if (x.mode === 'first') L.firstLook(S, D, x.cid, ok, 'a'); else if (x.mode === 'due') L.settle(S, D, x.cid, ok, 'a'); else { if (x.mode === 'retry') D.retried.push(x.cid); L.count(D, x.cid); } }
       } L.finish(D, t); while (L.uncover(S, 8)); }); A.ok(D.done);

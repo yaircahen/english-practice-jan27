@@ -101,6 +101,11 @@ place words the new ones lead, and if his room has things in it, the wind has mo
 is the log, his room, and sentences about it. A topic asks at least five questions, and *a / an / some* eight, so each of its four cards comes twice, in a changing order: when fewer cards wait, practice fills it up and moves nothing. A topic with fewer than five cards out brings its next ones forward first, so opening it early never asks one word over and over.
 A topic already closed can be played again for fun, and moves nothing either.
 
+**Plurals asks irregular ones too** (the owner, 30 Dec): the test does not say which is which. About every third question there is an irregular plural he has
+already met, up to four a round, on top of the topic's own five. Nothing marks it: same question, same name at the top. One that is due is asked for real and moves its
+card, so it is not asked again as due in its own topic; the others are practice. The score stays with *Irregular plurals*, which goes on as a topic, where new ones are met,
+and asks up to two questions less when some were asked here. A missed one comes round again in whichever of the two topics is open.
+
 There is no time limit (the owner, 30 Dec): every topic asks all that is new or due that day, however long it has been. He may stop anywhere
 and go on later the same day. The minutes are still counted, for the parent's screen only.
 
@@ -169,7 +174,7 @@ From nothing to the last painting takes about 11 rounds, in one day or in many: 
 the sentences about his room on top.
 
 The longest round is the fourth: about 28 minutes at the guessed pace and 57 at twice the time, then shorter each time. The
-sentences about his room come on top.
+sentences about his room come on top. The irregular plurals among the regular ones add about a minute to a round, two at twice the time.
 
 With the first limit, ten and a half minutes, if his cards take twice the guessed time, the place words still reached about 93%, and the
 plurals and There is / are dropped to about 26%. The minutes on the parent's screen and "copy results" show which case it is.

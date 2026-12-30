@@ -48,7 +48,9 @@
   // date: a card that got ready within one day is due again on the next one, whatever its box says
   const isDue = (c, sitting, date) => sitting - c.last >= GAPS[c.box] || !!(c.check && date && c.check < date && sitting > c.last);
   const rose = c => { c.best = Math.max(c.best || 0, c.box); };      // the highest box a card has reached. The paintings go by it
-  const count = (D, cid) => { const t = topicOf(cid); D.n = D.n || {}; D.n[t] = (D.n[t] || 0) + 1; };   // questions of a topic today
+  // the topic a card is asked in. The test does not say which plurals follow a rule, so Plurals asks irregular ones too (among: which, in this round)
+  const askedIn = (D, cid) => (D.at === 'plural' && topicOf(cid) === 'irregular' ? 'plural' : topicOf(cid));
+  const count = (D, cid) => { const t = askedIn(D, cid); D.n = D.n || {}; D.n[t] = (D.n[t] || 0) + 1; if (t !== topicOf(cid)) (D.among = D.among || []).push(cid); };   // questions of a topic today
   function firstLook(S, D, cid, ok, date) {
     S.first[cid] = ok; count(D, cid);
     S.cards[cid] = { box: ok ? 2 : 1, last: D.sitting, up: date, miss: 0, seen: (S.cards[cid] || {}).seen || [] };
@@ -146,15 +148,32 @@
     return Object.keys(S.cards).filter(cid => isDue(S.cards[cid], D.sitting, D.date))
       .sort((a, b) => prepFirst(a) - prepFirst(b) || S.cards[b].box - S.cards[a].box || order(a) % ALL.length - order(b) % ALL.length);
   }
-  // practice: the lowest boxes first, a different one each time. sitting: the cards already asked in this round go last
-  function practice(S, t, i, sitting) {
+  // practice: the lowest boxes first, a different one each time. sitting: the cards already asked in this round go last,
+  // after those asked in another topic (mixed)
+  function practice(S, t, i, sitting, mixed = []) {
     if (t === 'art') {                               // a / an / some: all of them in turn, in another order each time, so the order never gives the answer
       const b = cardsOf(t).filter(c => S.cards[c]), k = S.sittings + Math.floor(i / b.length), mix = c => { const n = ALL.indexOf(c); return (n * 31 + k * 17) * (k * 7 + n * 13 + 5) % 101; };
       return b.length ? b.sort((x, y) => mix(x) - mix(y))[i % b.length] : null;
     }
-    const had = c => S.cards[c].last === sitting, all = cardsOf(t).filter(c => S.cards[c]), k = all.filter(had).length; if (i >= k) i -= k;     // i counts them too, unless the count was lost
+    const had = c => (mixed.includes(c) ? 1 : S.cards[c].last === sitting ? 2 : 0), all = cardsOf(t).filter(c => S.cards[c]), k = all.filter(c => had(c) === 2).length; if (i >= k) i -= k;     // i counts them too, unless the count was lost
     const a = all.sort((x, y) => had(x) - had(y) || S.cards[x].box - S.cards[y].box || isPrep(y) - isPrep(x) || ALL.indexOf(x) - ALL.indexOf(y));
     return a.length ? a[i % a.length] : null;
+  }
+  // the irregular plural whose turn it is among the regular ones, or null. regs: how many regular ones were asked before it.
+  // After one or two regular ones the first, then about every third question, so nothing tells them apart. Only those he has already met: those that are
+  // due first, and that is their turn; the others are practice. Mixed, and the same after a reload
+  const AMONG = 4;
+  function among(S, D, regs) {
+    const had = [...new Set(D.among || [])], k = had.length, dice = n => (n * 7919 + D.sitting * 104729) % 1009;
+    if (k >= AMONG || regs < 1 + 2 * k + dice(k + 1) % 2) return null;
+    const c = IRREGULAR.filter(x => S.cards[x] && !had.includes(x)), due = x => isDue(S.cards[x], D.sitting, D.date), now = x => S.cards[x].last === D.sitting;
+    const x = c.sort((a, b) => due(b) - due(a) || now(a) - now(b) || S.cards[a].box - S.cards[b].box || dice(ALL.indexOf(a)) - dice(ALL.indexOf(b)))[0];
+    return x ? { kind: 'card', cid: x, mode: due(x) ? 'due' : 'free' } : null;
+  }
+  // a topic already done, played again for fun: the same mixture. i: the question, from 0
+  function replay(S, t, i) {
+    const met = t === 'plural' && i % 3 === 1 ? practice(S, 'irregular', S.sittings + Math.floor(i / 3)) : null;
+    return met || practice(S, t, i + S.sittings);
   }
   // What comes next in the topic he chose. Worked out from the save each time, so a reload in the middle carries on.
   // -> { kind:'card', cid, mode:'first'|'due'|'retry'|'free' } | { kind:'teach', cid } | { kind:'log' }
@@ -171,7 +190,9 @@
       return { kind: 'done' };
     }
     if (t === 'place' && (D.moved ? !D.moved.done : S.cabin && S.cabin.since < D.sitting && S.cabin.at[S.cabin.room].length)) return { kind: 'moved' };
-    const n = (D.n || {})[t] || 0, here = c => topicOf(c) === t;
+    // in Plurals the irregular ones come on top of its own questions, and up to two of them come off the irregular topic
+    const mix = D.among || [], n = ((D.n || {})[t] || 0) + (t === 'plural' ? -mix.length : t === 'irregular' ? Math.min(2, mix.length) : 0), here = c => topicOf(c) === t;
+    if (t === 'plural' && D.at === t) { const x = among(S, D, n); if (x) return x; }
     // no clock: everything new for this sitting and everything due is asked
     let fr = newCards(S, D).filter(here); const due = dueCards(S, D).filter(here);
     // a topic with fewer cards out than a round asks brings its next ones forward, or practice would ask the same one again and again
@@ -181,8 +202,8 @@
     if (late.length) return { kind: 'card', cid: late[0][1], mode: 'due' };
     if (fr.length) return { kind: 'card', cid: fr[0], mode: 'first' };
     if (due.length) return { kind: 'card', cid: due[0], mode: 'due' };
-    const r = D.misses.find(x => here(x) && !D.retried.includes(x)); if (r) return { kind: 'card', cid: r, mode: 'retry' };
-    if (n < leastOf(t)) return { kind: 'card', cid: practice(S, t, n, D.sitting), mode: 'free' };
+    const r = D.misses.find(x => (here(x) || (t === 'plural' && mix.includes(x))) && !D.retried.includes(x)); if (r) return { kind: 'card', cid: r, mode: 'retry' };
+    if (n < leastOf(t)) return { kind: 'card', cid: practice(S, t, t === 'irregular' ? (D.n || {})[t] || 0 : n, D.sitting, mix), mode: 'free' };
     return { kind: 'done' };
   }
 
@@ -299,6 +320,6 @@
     return { v: 'right' };
   }
 
-  const X = { PREPS, GAPS, TOP, READY, LEECH, ROUND, leastOf, TOPICS, PER, topicOf, cardsOf, count, score, scores, mean, record, finished, finish, wayTo, way, setOut, uncover, suggest, practice, NET, CLIMB, PLAN, SOON, ALL, kindOf, nameOf, stackOf, isPrep, fresh, freshDay, isDue, firstLook, settle, rungEarned, light, inRow, nextFind, waiting, ready, leeches, newCards, dueCards, next, norm, same, litMask, changed, factsOf, refText, art, sentence, check, dist };
+  const X = { PREPS, GAPS, TOP, READY, LEECH, ROUND, leastOf, TOPICS, PER, topicOf, cardsOf, count, score, scores, mean, record, finished, finish, wayTo, way, setOut, uncover, suggest, practice, replay, askedIn, AMONG, IRREGULAR, NET, CLIMB, PLAN, SOON, ALL, kindOf, nameOf, stackOf, isPrep, fresh, freshDay, isDue, firstLook, settle, rungEarned, light, inRow, nextFind, waiting, ready, leeches, newCards, dueCards, next, norm, same, litMask, changed, factsOf, refText, art, sentence, check, dist };
   if (typeof module !== 'undefined') module.exports = X; else root.LOGIC = X;
 })(typeof window !== 'undefined' ? window : globalThis);
