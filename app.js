@@ -566,8 +566,8 @@
   const VIEWS = {
     story: () => `<div class="center"><h1>${C.title}</h1><div class="say big">${T.story}</div>${btn('story', T.storyBtn, 'go')}</div>`,
     home() {
-      const D = day(), p = days(), seal = L.suggest(D), k = Math.min(INK.ART.length - 1, Math.floor(S.parts / L.PER)), n = S.parts - k * L.PER;
-      const topics = L.TOPICS.map((t, i) => { const shut = L.finished(D, t); return `<button class="topic ${t === seal ? 'seal' : ''} ${shut ? 'shut' : ''}" data-act="go" data-id="${t}">${INK.ring(L.score(S, t))}<span class="name"><bdi>${C.topics[t][0]}</bdi><small>${C.topics[t][1]}</small></span>${INK.spark(lineOf(p, i))}<span class="mark">${shut ? `<i class="ok">✓</i>${T.closed}` : t === seal ? `<i class="stamp">${T.today}</i>` : ''}</span></button>`; }).join('');
+      const D = day(), p = days(), k = Math.min(INK.ART.length - 1, Math.floor(S.parts / L.PER)), n = S.parts - k * L.PER;
+      const topics = L.TOPICS.map((t, i) => { const shut = L.finished(D, t); return `<button class="topic ${shut ? 'shut' : ''}" data-act="go" data-id="${t}">${INK.ring(L.score(S, t))}<span class="name"><bdi>${C.topics[t][0]}</bdi><small>${C.topics[t][1]}</small></span>${INK.spark(lineOf(p, i))}<span class="mark">${shut ? `<i class="ok">✓</i>${T.closed}` : ''}</span></button>`; }).join('');
       return `<div class="top"><div class="where"><h1>${C.title}</h1></div><div class="topside">${net()}${mute()}</div></div>
         <div class="home"><div class="topics">${topics}</div>
         <div class="side"><button class="now" data-act="gallery" aria-label="${T.gallery}">${INK.painting(k, n)}<span>${T.under} · ${fill(T.parts, { n })}</span></button>

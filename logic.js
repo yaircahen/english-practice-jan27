@@ -32,7 +32,7 @@
   const stackOf = cid => STACK[kindOf(cid)];
   // the six topics of the home page, in his order. S.hist keeps the scores by this order, so a new topic goes at the end
   const TOPICS = ['plural', 'write', 'irregular', 'there', 'place', 'art'];
-  const SEAL = ['place', 'irregular', 'plural', 'there', 'art', 'write'];      // the order the red seal suggests: place words first
+  const SEAL = ['place', 'irregular', 'plural', 'there', 'art', 'write'];      // the order in which "next round" opens a topic: place words first. The home page marks none
   const IRREGULAR = ids('word', ['foot', 'mouse', 'woman', 'child', 'goose', 'man', 'tooth', 'sheep', 'deer', 'fish']);
   const topicOf = cid => (IRREGULAR.includes(cid) ? 'irregular' : kindOf(cid) === 'art' ? 'art' : { cabin: 'place', shoal: 'plural', sonar: 'there' }[stackOf(cid)]);
   const cardsOf = t => ALL.filter(cid => topicOf(cid) === t);

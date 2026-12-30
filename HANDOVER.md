@@ -32,6 +32,7 @@ what those do not. **This repo is public: nothing from the child's results, answ
 - Released on 30 Dec, version 2.2.0, at the owner's word: *a / an / some* is the sixth topic, eight questions a round, with more nouns. The card ids are the
   same. On the first open the scores of the last day written down are worked out again with six; earlier days keep five (`S.hist` goes by the
   order of `L.TOPICS`, so a new topic is added at the end). Because the four cards left *There is / There are*, that score can move once.
+- Version 2.2.1, on a branch, not released: no topic on the home page is marked as the one to begin with.
 - Not tested by us: a real iPad (voice, touch, keyboard, the home-screen icon). The owner checks it.
 
 ## Changing it while it is in use

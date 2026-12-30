@@ -43,8 +43,8 @@ wind moves things about. The octopus and the ship are gone, at his request.
 | in / on / under | 33: the seven place words three ways, and the room nouns | By box |
 | a / an / some | 4, each with a new noun every time | By box |
 
-- **The home page** shows the six, each with its score and its line, and the chart of them all together. A red seal marks the one
-  to begin with: place words, irregular, plurals, There is / are, a / an / some, writing. He may open any of them, in any order.
+- **The home page** shows the six, each with its score and its line, and the chart of them all together. None is marked as
+  the one to begin with (the owner, 30 Dec). "Next round" opens the first in this order: place words, irregular, plurals, There is / are, a / an / some, writing. He may open any of them, in any order.
 - **The chart** has a point for each day. It starts at 0 the day before the first sitting. Days before 29 Dec were not
   written down: that part is dotted. *a / an / some* has no score of its own before 30 Dec, and the total of those days is of the other five. A score can go down after a miss. Nothing is said about it.
 - **The paintings** follow what he has conquered (the owner, 30 Dec), so they last exactly as long as the game. Eight, five parts each: The Great
