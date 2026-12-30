@@ -33,7 +33,7 @@ what those do not. **This repo is public: nothing from the child's results, answ
   same. On the first open the scores of the last day written down are worked out again with six; earlier days keep five (`S.hist` goes by the
   order of `L.TOPICS`, so a new topic is added at the end). Because the four cards left *There is / There are*, that score can move once.
 - Released on 30 Dec, version 2.2.1, at the owner's word: no topic on the home page is marked as the one to begin with.
-- On a branch, not released: version 2.2.2. *Irregular plurals* opened in the first two rounds asked mouse five times; now a topic with fewer than
+- Released on 30 Dec, version 2.2.2, at the owner's word. *Irregular plurals* opened in the first two rounds asked mouse five times; now a topic with fewer than
   five cards out brings its next ones forward, and practice leaves what was already asked in the round for last. Cards, ids and save are the same.
 - Not tested by us: a real iPad (voice, touch, keyboard, the home-screen icon). The owner checks it.
 
