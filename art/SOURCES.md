@@ -1,6 +1,6 @@
 # The paintings
 
-All six are in the public domain, from Wikimedia Commons, made smaller for the game.
+All eight are in the public domain, from Wikimedia Commons, made smaller for the game.
 
 | File | Work | File on Commons |
 |---|---|---|
@@ -10,3 +10,5 @@ All six are in the public domain, from Wikimedia Commons, made smaller for the g
 | `scream.jpg` | Munch, The Scream, 1893 (right edge trimmed) | Edvard Munch, 1893, The Scream, oil, tempera and pastel on cardboard, 91 x 73 cm, National Gallery of Norway.jpg |
 | `lilies.jpg` | Monet, Water Lilies, 1906 | Claude Monet - Water Lilies - 1906, Ryerson.jpg |
 | `adam.jpg` | Michelangelo, The Creation of Adam, about 1512 (cropped to the hands) | Michelangelo - Creation of Adam (cropped).jpg |
+| `mona.jpg` | Leonardo da Vinci, Mona Lisa, about 1503 | Mona Lisa, by Leonardo da Vinci, from C2RMF retouched.jpg |
+| `sunflowers.jpg` | Van Gogh, Sunflowers, 1888 | Vincent Willem van Gogh 127.jpg |

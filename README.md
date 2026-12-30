@@ -11,7 +11,7 @@ rules for working on it.
 | `logic.js` | The rules: boxes, what comes next, marking, the sentence checker |
 | `rooms.js` | The pictures: rooms, things, finds |
 | `ink.js` | The landscape, the score rings, the chart, the paintings under their ink |
-| `art/` | Six public-domain paintings, with their sources |
+| `art/` | Eight public-domain paintings, with their sources |
 | `sound.js`, `fx.js` | The sounds, made in code, and the movement of a right answer |
 | `stock.js` | English words and sentences |
 | `content.js` | Every Hebrew line |

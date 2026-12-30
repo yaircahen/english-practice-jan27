@@ -46,9 +46,12 @@ wind moves things about. The octopus and the ship are gone, at his request.
   to begin with: place words, irregular, plurals, There is / are, writing. He may open any of them, in any order.
 - **The chart** has a point for each day. It starts at 0 the day before the first sitting. Days before 29 Dec were not
   written down: that part is dotted. A score can go down after a miss. Nothing is said about it.
-- **The paintings:** a topic closed for the day uncovers a fifth of one, whether the answers were right or not, so five topics are
-  one painting. What is uncovered stays. Six: The Great Wave, The Starry Night, Girl with a Pearl Earring, The Scream, Water Lilies,
-  The Creation of Adam (the hands). Dalí's is still under copyright. Days closed before this version count a part each.
+- **The paintings** follow what he has conquered (the owner, 30 Dec), so they last exactly as long as the game. Eight, five parts each: The Great
+  Wave, The Starry Night, Girl with a Pearl Earring, The Scream, Water Lilies, The Creation of Adam (the hands), Mona Lisa, Sunflowers. Dalí's is
+  still under copyright. The parts still covered are spread over the way he has left: every card ready, and the writing on its last rung. They come
+  out when a topic is done. The last one comes with the last step. Nothing covers a part again. Whoever starts with almost nothing left goes on
+  to the top box. A finished round gives no part of its own: rounds have no end, paintings do.
+- **The end of a round** shows it in numbers: right answers, new cards, cards that bloomed, parts uncovered, and each score before and after. Bare.
 - The boxes are a branch, a bud, a blossom and a tree in bloom. The blossom, Box 3, is ready.
 - His room and everything he found stay as they were.
 
@@ -79,15 +82,15 @@ Nothing runs out and nothing chases.
 
 ### 4.2 The rules
 
-- Four boxes; a card is due after 1, 1, 2 and 3 sittings. Right: up one, at most once a day. Wrong: down one.
+- Four boxes; a card is due after 1, 1, 2 and 3 sittings. Right: up one, at most once a round. Wrong: down one.
 - **First look:** each card is shown once before it is taught. Right: Box 2. Not right: taught at once, Box 1.
 - **A place word missed on a later day** is taught again at once too, against the word he took it for. Only a slip of a letter is not. "Near", where it is also true, is never a miss: he looks again.
 - **Teaching:** see, spot, do. Look-alikes come as pairs: in/on, under/on, behind/in front of, near/between.
 - Nothing is marked until he commits. One wrong letter is a miss. Capitals count only where a sentence opens.
-- A missed card comes once more at the end with help, which moves nothing (twelve a sitting at most).
+- A missed card comes once more at the end with help, which moves nothing.
 - Free practice never moves a card.
 
-### 4.3 A sitting
+### 4.3 A round, or sitting
 
 He opens the topics one by one. In a topic: cards that waited past their turn, new ones, those that are due, then the second goes. Among the
 place words the new ones lead, and if his room has things in it, the wind has moved one overnight and that comes first. Writing
@@ -95,7 +98,12 @@ is the log, his room, and sentences about it. A topic asks at least five questio
 A topic already closed can be played again for fun, and moves nothing either.
 
 There is no time limit (the owner, 30 Dec): every topic asks all that is new or due that day, however long it has been. He may stop anywhere
-and go on later the same day. One sitting a day. The minutes are still counted, for the parent's screen only.
+and go on later the same day. The minutes are still counted, for the parent's screen only.
+
+**No daily quota** (the owner, 30 Dec): when the five topics are done the next round opens at once, with the next new cards and those that are due
+again, so he can play the whole game in one day. The gap a card waits is counted in rounds. Remembering after a round is easier than after a
+night, so a card that got ready within one day is asked once more in the first round of a later day, place words first. Right, it stays; missed, it
+goes down one, like any other.
 
 | Sitting | New |
 |---|---|
@@ -105,7 +113,7 @@ and go on later the same day. One sitting a day. The minutes are still counted, 
 | 4 | Typing the other three · man, woman, tooth, goose · *a sheep* against *three sheep* |
 | 5 | fish |
 
-Boxes count sittings, not dates, so a missed day breaks nothing.
+Boxes count rounds, not dates, so a missed day breaks nothing.
 
 ### 4.3a What a right answer sets off
 
@@ -126,8 +134,8 @@ With no time limit the order he takes costs the place words nothing: they are al
 ### 4.4 The log
 
 He hides two things in a room, anywhere he likes, then writes where they are: one sentence with *The … is/are*, one
-with *There is/are*. One rung up after two right sentences here, or four right in the day with those about his cabin
-(4.4a) counted in. At most once a day.
+with *There is/are*. One rung up after two right sentences here, or four right in the round with those about his cabin
+(4.4a) counted in. At most once a round.
 
 | Rung | He gets |
 |---|---|
@@ -141,7 +149,7 @@ The checker answers right, wrong, or cannot tell. What it cannot tell goes to th
 ### 4.4a His cabin
 
 One of the three rooms, in one of four colours, with up to eight finds. Each time he puts one down the game says and shows the sentence.
-After the log he writes about it: one sentence for each thing, up to six, at the rung of the day, *The …* and *There …* in turn. From
+After the log he writes about it: one sentence for each thing, up to six, at the rung of the round, *The …* and *There …* in turn. From
 the third he may close the log. The checker is the same. Nothing here moves a card; right
 sentences count towards the next rung (4.4).
 Three finds wait inside the first time. Nothing in it is ever lost: what the wind moved goes back if he wants it back.
@@ -153,7 +161,10 @@ Three finds wait inside the first time. Nothing in it is ever lost: what the win
 ones, it gives about 90% of all cards and over 90% of the prepositions, even at twice the guessed time. The guesses
 are replaced by his own numbers after three sittings: parent's screen, "copy results".
 
-Without a limit the longest day is the fourth: about 24 minutes at the guessed pace and 47 at twice the time, then shorter each day. The
+From nothing to the last painting takes about 11 rounds, in one day or in many: under three hours at the guessed pace, five at twice the time, and
+the sentences about his room on top.
+
+The longest round is the fourth: about 24 minutes at the guessed pace and 47 at twice the time, then shorter each time. The
 sentences about his room come on top.
 
 With the first limit, ten and a half minutes, if his cards take twice the guessed time, the place words still reached about 93%, and the

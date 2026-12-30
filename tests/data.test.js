@@ -53,7 +53,7 @@ test('the game loads nothing from print/ and nothing from the network', () => {
   ['index.html', 'app.js', 'content.js', 'logic.js', 'stock.js', 'rooms.js', 'ink.js', 'styles.css', 'manifest.webmanifest'].forEach(f => { const s = fs.readFileSync(path.join(__dirname, '..', f), 'utf8').replace(/http:\/\/www\.w3\.org\S*/g, ''); A.ok(!/print\/|https?:\/\//.test(s), f); });
 });
 test('ink: the landscape, the lines and every painting draw, and a closed painting gives nothing away', () => {
-  const I = require('../ink.js'), bad = /NaN|undefined/; A.equal(I.ART.length, 6); A.ok(!bad.test(I.landscape()));
+  const I = require('../ink.js'), bad = /NaN|undefined/; A.equal(I.ART.length, 8); A.ok(!bad.test(I.landscape()));
   [0, 7, 100].forEach(n => A.ok(!bad.test(I.ring(n))));
   const p = [{ x: 1, v: 0 }, { x: 5, v: 40, gap: true, label: '28.12' }, { x: 6, v: 55, label: '29.12' }]; A.ok(!bad.test(I.spark(p) + I.chart(p, 'x') + I.spark(p.slice(0, 1))));
   I.ART.forEach((a, k) => { A.ok(fs.existsSync(path.join(__dirname, '..', 'art', a.id + '.jpg'))); for (let n = 0; n <= 5; n++) [false, n > 0].forEach(f => A.ok(!bad.test(I.painting(k, n, f)))); const s = I.painting(k, 0); A.ok(!s.includes('.jpg') && !s.includes(a.en)); });

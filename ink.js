@@ -79,13 +79,15 @@
     { id: 'scream', w: 745, h: 1000, en: 'The Scream', by: 'Edvard Munch', he: 'הצעקה', year: '1893' },
     { id: 'lilies', w: 1041, h: 1000, en: 'Water Lilies', by: 'Claude Monet', he: 'חבצלות מים', year: '1906' },
     { id: 'adam', w: 1100, h: 634, en: 'The Creation of Adam', by: 'Michelangelo', he: 'בריאת אדם', year: '1512' },
+    { id: 'mona', w: 671, h: 1000, en: 'Mona Lisa', by: 'Leonardo da Vinci', he: 'מונה ליזה', year: '1503' },
+    { id: 'sunflowers', w: 793, h: 1000, en: 'Sunflowers', by: 'Vincent van Gogh', he: 'חמניות', year: '1888' },
   ];
-  // shown: how many of its five parts are uncovered. fresh: the last of them lifts off now
+  // shown: how many of its five parts are uncovered. fresh: how many of them lift off now
   function painting(k, shown, fresh) {
     const a = ART[k], n = 5, w = a.w / n, edge = i => { const q = dice(900 + i * 37); return Array.from({ length: 9 }, (_, j) => [i === 0 ? -6 : i === n ? a.w + 6 : r1(i * w + (q() - .5) * w * .3), r1(j * a.h / 8)]); };
     const strip = i => { const l = edge(i), r = edge(i + 1).reverse(), q = dice(50 + i), hair = Array.from({ length: 9 }, () => { const x = r1((i + .08 + q() * .84) * w); return `M${x} ${r1(q() * a.h * .4)}Q${r1(x + (q() - .5) * 30)} ${r1(a.h * .5)} ${x} ${r1(a.h * (.6 + q() * .4))}`; }).join('');
-      return `<g class="${fresh && i === shown - 1 ? 'lift' : ''}"><path d="M${l.map(p => p.join(' ')).join('L')}L${r.map(p => p.join(' ')).join('L')}Z" fill="${i % 2 ? '#343c40' : '#2b3235'}" stroke="${i % 2 ? '#343c40' : '#2b3235'}" stroke-width="3"/><path d="${hair}" fill="none" stroke="#8b9294" stroke-width="${r1(a.w / 220)}" opacity=".28"/></g>`; };
-    const from = fresh ? shown - 1 : shown;
+      return `<g class="${fresh && i >= shown - fresh && i < shown ? 'lift' : ''}"><path d="M${l.map(p => p.join(' ')).join('L')}L${r.map(p => p.join(' ')).join('L')}Z" fill="${i % 2 ? '#343c40' : '#2b3235'}" stroke="${i % 2 ? '#343c40' : '#2b3235'}" stroke-width="3"/><path d="${hair}" fill="none" stroke="#8b9294" stroke-width="${r1(a.w / 220)}" opacity=".28"/></g>`; };
+    const from = shown - (fresh || 0);
     // a closed painting does not load its picture, so nothing gives it away
     return `<svg class="painting" viewBox="0 0 ${a.w} ${a.h}" role="img" aria-label="${shown >= n ? a.en : ''}">${shown ? `<image href="art/${a.id}.jpg" width="${a.w}" height="${a.h}"/>` : ''}${Array.from({ length: n }, (_, i) => (i >= from ? strip(i) : '')).join('')}</svg>`;
   }

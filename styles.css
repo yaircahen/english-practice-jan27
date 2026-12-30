@@ -16,9 +16,9 @@ button { font: inherit; color: inherit; }
 /* the landscape, and the mist that covers it while he works */
 #land { position: fixed; inset: 0; pointer-events: none; } #land svg { width: 100%; height: 100%; display: block; }
 #land::after { content: ""; position: absolute; inset: 0; background: var(--paper); opacity: .7; transition: opacity .6s; }
-[data-view="home"] #land::after { opacity: .06; } [data-view="story"] #land::after, [data-view="piece"] #land::after { opacity: 0; }
+[data-view="home"] #land::after { opacity: .06; } [data-view="story"] #land::after, [data-view="piece"] #land::after { opacity: 0; } [data-view="round"] #land::after { opacity: .2; }
 /* the house shows where nothing is asked, so it never stands behind his answers */
-#land .house { transform-origin: 0 812px; opacity: 0; transition: opacity .6s; } [data-view="home"] #land .house, [data-view="story"] #land .house, [data-view="piece"] #land .house { opacity: 1; }
+#land .house { transform-origin: 0 812px; opacity: 0; transition: opacity .6s; } [data-view="home"] #land .house, [data-view="story"] #land .house, [data-view="piece"] #land .house, [data-view="round"] #land .house { opacity: 1; }
 [data-view="story"] #land .house { transform: scale(1.7); }
 @media (max-aspect-ratio: 1/1) { #land .house { transform: scale(.68); } [data-view="story"] #land .house { transform: scale(1.35); } }
 
@@ -87,11 +87,15 @@ h1 { margin: 0; font-size: 40px; font-weight: 800; }
 .chartpage { justify-content: flex-start; overflow-y: auto; gap: 18px; } .chartpage .chart { max-height: 38dvh; flex: none; background: rgba(249, 247, 242, .72); }
 .lines { display: flex; flex-wrap: wrap; gap: 12px 26px; justify-content: center; font-size: 15px; } .lines > div { display: grid; justify-items: center; gap: 2px; } .lines .num { font: 700 17px var(--en); }
 .chartpage table { border-collapse: collapse; font-size: 15px; width: 100%; } .chartpage th, .chartpage td { padding: 7px 8px; text-align: center; border-bottom: 1px solid var(--faint); } .chartpage th { font-weight: 600; color: var(--soft); }
-.gallery { flex: 1; min-height: 0; width: 100%; max-width: 1080px; overflow-y: auto; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 26px 22px; align-content: safe center; padding: 6px; }
+.gallery { flex: 1; min-height: 0; width: 100%; max-width: 1080px; overflow-y: auto; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 26px 22px; align-content: safe center; padding: 6px; }
 .work { display: grid; gap: 10px; justify-items: center; align-content: center; } .work .painting { max-height: 29dvh; }
 .artname { display: grid; gap: 2px; text-align: center; font-size: 15px; } .artname b { font-size: 16px; }
 .piece { gap: 16px; max-width: 900px; } .piece .painting { max-height: 54dvh; } .piece .artname { font-size: 18px; } .piece .artname b { font-size: 21px; }
 .closed { display: flex; align-items: center; gap: 12px; font-size: 19px; font-weight: 600; } .closed .ring { width: 64px; height: 64px; }
+/* the end of a round, in numbers */
+.round { gap: 26px; } .stats, .turns { display: flex; flex-wrap: wrap; justify-content: center; gap: 14px; }
+.stat { display: grid; gap: 4px; justify-items: center; min-width: 142px; padding: 14px 16px; background: rgba(249, 247, 242, .8); border-bottom: 3px solid var(--ink); } .stat b { font: 700 30px var(--en); } .stat span { font-size: 15px; color: var(--soft); }
+.turns { gap: 14px 26px; } .turns > div { display: grid; justify-items: center; gap: 5px; min-width: 118px; font-size: 15px; } .turns span { font: 600 15px var(--en); color: var(--soft); }
 .lift { animation: lift 1.6s ease-in .5s both; } @keyframes lift { to { opacity: 0; } }
 
 /* ---------- questions ---------- */

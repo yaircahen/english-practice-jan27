@@ -26,7 +26,9 @@ what those do not. **This repo is public: nothing from the child's results, answ
   the test: the right answer turns red even when he chose another; some movement stays with "reduce motion" on.
 - Version 2.1.0, prepared on 30 Dec at the owner's request, waits for the owner's word: no time limit on a sitting. The stop for cards, the
   minutes kept for the place words and the stop for sentences about his room are gone. Five and ten right in a row bring wind and blossom;
-  the count is `row` in the day, and older versions ignore it.
+  the count is `row` in the day, and older versions ignore it. Rounds instead of days: `S.days[date]` is the round he is in, `round` and `before` say
+  what came before it that day. `S.goal` is where the paintings start from, set on the first open. Eight paintings, a summary after each round.
+  A round begun before the update ends without its counts, only the scores.
 - Not tested by us: a real iPad (voice, touch, keyboard, the home-screen icon). The owner checks it.
 
 ## Changing it while it is in use

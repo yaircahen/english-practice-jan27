@@ -12,7 +12,7 @@ function play(sittings, known, p, seed = 1, slow = 1, short = 0, order = () => S
     for (const t of order(d)) for (;;) {
       A.ok(++guard < 500, 'a sitting must end');
       const x = L.next(S, D, t);
-      if (x.kind === 'done' || (d <= short && t !== 'write' && x.kind === 'card' && D.sec > 630 && (D.n[t] || 0) >= L.ROUND)) { L.finish(S, D, t, 6); break; }
+      if (x.kind === 'done' || (d <= short && t !== 'write' && x.kind === 'card' && D.sec > 630 && (D.n[t] || 0) >= L.ROUND)) { L.finish(D, t); break; }
       const spend = n => { D.sec += n; };
       if (x.kind === 'teach') { D.pending = null; spend(25 * slow); continue; }
       if (x.kind === 'log') { D.log = { res: [1, 1] }; D.sec += 180; continue; }
@@ -46,7 +46,7 @@ test('all seven prepositions are met by sitting 2', () => {
 test('boxes: up once a day, down one, never below 1 or above 4', () => {
   const S = L.fresh(), D = sit(S, 1), c = 'word:bag';
   L.firstLook(S, D, c, true, 'a'); A.equal(S.cards[c].box, 2);
-  L.settle(S, D, c, true, 'a'); A.equal(S.cards[c].box, 2, 'not twice in a day');
+  L.settle(S, D, c, true, 'a'); A.equal(S.cards[c].box, 2, 'not twice in a round');
   L.settle(S, sit(S, 2), c, true, 'b'); A.equal(S.cards[c].box, 3);
   A.equal(L.isDue(S.cards[c], 3), false); A.equal(L.isDue(S.cards[c], 4), true);
   L.settle(S, sit(S, 4), c, true, 'c'); L.settle(S, sit(S, 7), c, true, 'd'); A.equal(S.cards[c].box, 4);
@@ -105,11 +105,42 @@ test('a topic with nothing waiting is filled up with practice, which moves nothi
   A.equal(new Set(seen).size, L.ROUND); A.equal(JSON.stringify(S.cards), before);
   A.equal(L.topicOf(L.next(L.fresh(), sit(S, 1), 'irregular').cid), 'irregular', 'opened early, it still has something');
 });
-test('paintings: one part for each topic, once a day, never more than there are', () => {
-  const S = L.fresh(); S.parts = 0; const D = sit(S, 1); A.equal(L.suggest(D), 'place');
-  A.ok(L.finish(S, D, 'place', 6)); A.ok(!L.finish(S, D, 'place', 6)); A.equal(S.parts, 1); A.equal(L.suggest(D), 'irregular'); A.ok(!D.done);
-  SEALED.slice(1).forEach(t => L.finish(S, D, t, 6)); A.equal(S.parts, L.PER); A.ok(D.done); A.equal(L.suggest(D), null);
-  S.parts = 30; A.ok(!L.finish(S, sit(S, 2), 'place', 6)); A.equal(S.parts, 30);
+test('topics: each is done once a round, and all five close it', () => {
+  const D = sit(L.fresh(), 1); A.equal(L.suggest(D), 'place'); L.finish(D, 'place'); L.finish(D, 'place'); A.deepEqual(D.fin, ['place']); A.equal(L.suggest(D), 'irregular'); A.ok(!D.done);
+  SEALED.slice(1).forEach(t => L.finish(D, t)); A.ok(D.done); A.equal(L.suggest(D), null);
+});
+test('paintings: spread over the whole way, whatever was uncovered before, and the last part comes with the last step', () => {
+  const all = S => { let n = 0, x; while ((x = L.uncover(S, 8))) { A.ok(x <= L.PER); n += x; } return n; };
+  [[0, 0], [7, 30], [12, 60]].forEach(([parts, had]) => {
+    const S = L.fresh(); S.parts = parts; L.ALL.slice(0, had).forEach(c => { S.cards[c] = { box: 2, last: 1, up: 'a', miss: 0 }; }); L.setOut(S);
+    A.equal(all(S), 0, 'nothing for free'); let before = S.parts;
+    L.ALL.forEach((c, i) => { S.cards[c] = { box: 3, last: 1, up: 'a', miss: 0 }; all(S); A.ok(S.parts >= before); before = S.parts; if (i === 60) A.ok(S.parts > parts + 5 && S.parts < 38); });
+    A.ok(S.parts < 40); S.rung = 4; all(S); A.equal(S.parts, 40);
+    Object.values(S.cards).forEach(c => { c.best = 3; c.box = 1; }); A.equal(all(S), 0); A.equal(S.parts, 40, 'a miss covers nothing');
+  });
+  const T = L.fresh(); T.parts = 5; T.rung = 4; L.ALL.forEach(c => { T.cards[c] = { box: 3, last: 1, up: 'a', miss: 0 }; }); L.setOut(T); A.equal(all(T), 0); T.cards['gap:in'].box = 4; A.equal(T.goal.cap, L.TOP);
+  L.ALL.forEach(c => { T.cards[c].box = 4; }); all(T); A.equal(T.parts, 40, 'with almost nothing left, on to the top box');
+});
+test('rounds on one day: a card goes up once in each, and one that got ready within a day is asked once after a night', () => {
+  const S = L.fresh(), c = 'word:bag', at = (n, date) => Object.assign(sit(S, n), { date });
+  L.firstLook(S, at(1, '2026-12-30'), c, true, '2026-12-30'); L.settle(S, at(2, '2026-12-30'), c, true, '2026-12-30'); A.equal(S.cards[c].box, 3);
+  A.ok(!L.dueCards(S, at(3, '2026-12-30')).includes(c)); A.ok(L.dueCards(S, at(3, '2026-12-31')).includes(c), 'the next day, whatever the box says');
+  const D = at(3, '2026-12-31'); L.settle(S, D, c, true, '2026-12-31'); A.ok(!S.cards[c].check); A.ok(!L.dueCards(S, at(4, '2027-01-01')).includes(c), 'only once');
+  const M = L.fresh(); L.firstLook(M, at(1, 'a'), c, true, 'a'); L.settle(M, at(2, 'a'), c, true, 'a'); L.settle(M, at(3, 'b'), c, false, 'b'); A.equal(M.cards[c].box, 2); A.ok(!M.cards[c].check); A.equal(M.cards[c].best, 3);
+  const N = L.fresh(); L.firstLook(N, at(1, 'a'), c, true, 'a'); L.settle(N, at(2, 'b'), c, true, 'b'); A.ok(!N.cards[c].check, 'a night lay between: no check');
+});
+test('the whole game in one day: every card gets ready and every painting comes out', () => {
+  for (let k = 1; k <= 20; k++) {
+    let r = k * 7919, n = 0; const rnd = () => (r = (r * 48271) % 2147483647) / 2147483647, S = L.fresh(); S.parts = 0; L.setOut(S);
+    while (S.parts < 40) {
+      A.ok(++n < 40, 'it must end'); const D = Object.assign(sit(S, n), { date: 'a' });
+      SEALED.forEach(t => { for (let x; (x = L.next(S, D, t)).kind !== 'done';) {
+        if (x.kind === 'teach') D.pending = null; else if (x.kind === 'log') { D.log = { res: [1, 1], rung: S.rung }; S.rung = Math.max(S.rung, L.rungEarned(D)); }
+        else { const ok = rnd() < (x.mode === 'first' ? .3 : P[S.cards[x.cid] ? S.cards[x.cid].box : 1]); if (x.mode === 'first') L.firstLook(S, D, x.cid, ok, 'a'); else if (x.mode === 'due') L.settle(S, D, x.cid, ok, 'a'); else { if (x.mode === 'retry') D.retried.push(x.cid); L.count(D, x.cid); } }
+      } L.finish(D, t); while (L.uncover(S, 8)); }); A.ok(D.done);
+    }
+    L.ALL.forEach(c => A.ok(S.cards[c].best >= L.READY, c));
+  }
 });
 test('scores: from 0 to 100, up with a box, down with a miss, and writing by its rung', () => {
   const S = L.fresh(); A.deepEqual(L.scores(S), [0, 0, 0, 0, 0]);
@@ -169,7 +200,7 @@ test('his room: what the wind moved comes first in its topic, the visit and the 
 test('a save from before the net carries on', () => {
   const { S } = play(3, .3, P, 5); ['mute', 'net', 'finds', 'nextFind', 'show'].forEach(k => delete S[k]); Object.values(S.cards).forEach(c => { c.last = 3; });
   const T = Object.assign(L.fresh(), JSON.parse(JSON.stringify(S))), D = sit(T, 4); ['n', 'fin'].forEach(k => delete D[k]);
-  A.deepEqual(T.cards, S.cards); A.equal(L.light(T, ['a'], () => 0), null); A.equal(T.net, 1); L.TOPICS.forEach(t => A.ok(['card', 'log'].includes(L.next(T, D, t).kind))); L.finish(T, D, 'write', 6); A.deepEqual(D.fin, ['write']);
+  A.deepEqual(T.cards, S.cards); A.equal(L.light(T, ['a'], () => 0), null); A.equal(T.net, 1); L.TOPICS.forEach(t => A.ok(['card', 'log'].includes(L.next(T, D, t).kind))); L.finish(D, 'write'); A.deepEqual(D.fin, ['write']);
 });
 test('a due place word that is missed is taught at once', () => {
   const S = L.fresh(); L.firstLook(S, sit(S, 1), 'gap:in', true, 'a'); const D = sit(S, 3); L.settle(S, D, 'gap:in', false, 'b');

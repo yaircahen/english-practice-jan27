@@ -20,7 +20,8 @@
 
   // ---------- the save ----------
   // a save from before the paintings: each day he closed is a part already uncovered, and the scores of the last day he played open the chart
-  function carry(s) {
+  function carry(s) { opened(s); L.setOut(s); return s; }
+  function opened(s) {
     if (s.parts != null) return s;
     s.parts = Math.min(L.PER, Object.values(s.days).filter(d => d.done).length);
     const t = s.days[today()], last = Object.keys(s.days).filter(d => s.days[d].sitting != null).sort().pop();
@@ -36,12 +37,18 @@
   Object.values(S.days).forEach(D => { S.rung = Math.max(S.rung, L.rungEarned(D)); });   // a day played before the cabin counted still counts
   const save = () => { if (day().sitting != null) L.record(S, today()); try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { /* keep playing */ } };
   const day = () => (S.days[today()] = S.days[today()] || L.freshDay());
+  const played = D => D.sitting != null || D.round > 1;
+  // all five are done: the next round can begin, the same day or any other
+  function roll() {
+    const D = day(); if (!D.done) return;
+    S.days[today()] = Object.assign(L.freshDay(), { round: (D.round || 1) + 1, before: (D.before || 0) + D.sec, row: D.row || 0 });
+  }
   const FINDS = Object.keys(R.finds);
   // a find that spells the plural of a card still waiting today, or never shown yet, would give the answer away
-  const hides = id => { const D = S.days[today()] || {}; return L.waiting(S, D.done ? null : D.sitting, 'word:' + R.finds[id].noun); };
-  SOUND.mute = S.mute; L.nextFind(S, FINDS, Math.random, hides);
+  const hides = id => { const D = S.days[today()] || {}; return L.waiting(S, D.done ? null : D.sitting, 'word:' + R.finds[id].noun, D.date); };
+  roll(); SOUND.mute = S.mute; L.nextFind(S, FINDS, Math.random, hides);
   let ses = { view: S.started ? 'home' : 'story' };
-  let extra = null;                              // { t, i }: a topic already closed today, played again for fun. It moves nothing
+  let extra = null;                              // { t, i }: a topic already done in this round, played again for fun. It moves nothing
   let lastTick = Date.now();
   const PLAY = ['card', 'teach', 'hide', 'log', 'moved', 'found'];
   function tick() {
@@ -176,6 +183,7 @@
     else if (ses.mode === 'retry') { D.retried.push(ses.cid); L.count(D, ses.cid); }
     else if (ses.mode === 'free') { if (!extra) L.count(D, ses.cid); }
     else { D.pending = null; if (!ok && !D.misses.includes(ses.cid)) D.misses.push(ses.cid); }   // the "do" that ends a lesson moves nothing; missed, it comes round once more
+    if (!['do', 'free'].includes(ses.mode)) tally(ok, ses.mode === 'first', up === L.READY);
     const c = S.cards[ses.cid]; if (c) c.seen = (c.seen || []).concat(I.key).slice(-12);
     if (ok) ses.say = one(T.right[stack]);
     else if (N && his.replace(/ /g, '').toLowerCase() === I.ans.replace(/ /g, '').toLowerCase()) ses.say = T.missSpace;
@@ -189,6 +197,8 @@
     tick(); save(); render();
     Audio.speak(I.say, ok ? cheer(I, stack, up, lit, row) : 0);
   }
+  // what the end of a round shows. A round begun before this was counted has no tally
+  function tally(ok, isNew, bloomed) { const D = day(); if (!D.tally) return; D.tally.n++; if (ok) D.tally.ok++; if (isNew) D.tally.fresh++; if (bloomed) D.tally.bloom++; }
   // a right answer is seen and heard: the thing asked about moves, a lamp in the net lights, a card that floated up shows it.
   // Nothing here is waited for: the next tap always works. Returns how long the voice holds back.
   function cheer(I, stack, up, lit, row) {
@@ -260,7 +270,7 @@
   function start(t) {
     const D = day(); extra = null;
     if (D.sitting == null) {
-      S.sittings++; D.sitting = S.sittings;
+      S.sittings++; D.sitting = S.sittings; D.date = today(); D.tally = { n: 0, ok: 0, fresh: 0, bloom: 0, parts: 0, from: L.scores(S) };
       const owed = Object.values(S.days).find(d => d !== D && d.pending);       // a lesson left open when the day turned
       const left = Object.values(S.days).find(d => d !== D && d.moved && !d.moved.done);       // never answered: the thing goes home
       if (left) { left.moved.done = true; const at = S.cabin.at[S.cabin.room], p = at.find(x => x.thing === left.moved.thing); if (p && !at.some(x => x.slot === left.moved.from)) p.slot = left.moved.from; }
@@ -283,10 +293,15 @@
     if (x.kind === 'card') return startCard(x.cid, x.mode);
     if (x.kind === 'teach') return startTeach(x.cid);
     if (x.kind === 'log') return startLog();
-    // the topic is closed for today, and a part of the painting comes out from under the ink
-    const got = L.finish(S, D, D.at, INK.ART.length); save();
-    ses = { view: 'piece', t: D.at, got }; render(); if (got) SOUND.play('crate');
+    // the topic is done, and what he has conquered on the way comes out from under the ink: a painting at a time
+    L.finish(D, D.at); piece();
   }
+  function piece() {
+    const D = day(), got = L.uncover(S, INK.ART.length); if (D.tally) D.tally.parts += got;
+    if (!got && ses.view === 'piece') return D.done ? endRound() : ACT.home();
+    save(); ses = { view: 'piece', t: D.at, got }; render(); if (got) SOUND.play('crate');
+  }
+  function endRound() { save(); ses = { view: 'round' }; render(); }
 
   // ---------- the log: he hides two things, then writes where they are ----------
   function startLog() {
@@ -343,7 +358,7 @@
     if (!ok && ses.sel === 'near' && L.factsOf(R, B.room, [{ thing: ses.asked, slot: D.moved.to }]).some(q => q.prep === 'near' && q.refs.every(r => ses.f.refs.includes(r)))) { ses.say = enIn(T.nearToo); ses.sel = null; return render(); }
     ses.done = true; ses.ok = ok; ses.say = ok ? T.movedRight : T.missPick; if (!ok) ses.sub = tipOf('gap:' + ses.ans);
     if (ok && !D.moved.lit) { D.moved.lit = true; L.light(S, FINDS, Math.random, hides); }
-    const row = L.inRow(D, ok); tick(); save(); render(); let w = 0; if (ok) { const el = find(ses.asked); w = SOUND.play('place'); FX.hop(el); FX.bubbles(el); netLight(el); gust(row); } Audio.speak(ses.full, w);
+    const row = L.inRow(D, ok); tally(ok); tick(); save(); render(); let w = 0; if (ok) { const el = find(ses.asked); w = SOUND.play('place'); FX.hop(el); FX.bubbles(el); netLight(el); gust(row); } Audio.speak(ses.full, w);
   }
   function startMine() {
     const D = day(), B = mine();
@@ -396,7 +411,7 @@
     S.rung = Math.max(S.rung, L.rungEarned(day()));
     ses.say = r.v === 'right' ? one(T.logRight) : r.v === 'unsure' ? T.logUnsure : T.why[r.why];
     if (r.v === 'right') L.light(S, FINDS, Math.random, hides);
-    const row = r.v === 'unsure' ? 0 : L.inRow(day(), r.v === 'right');
+    const row = r.v === 'unsure' ? 0 : L.inRow(day(), r.v === 'right'); if (r.v !== 'unsure') tally(r.v === 'right');
     tick(); save(); render();
     let wait = 0;
     if (r.v === 'right') { const el = ses.rung < 4 && find(G.hid[ses.i]) || $app.querySelector('.line'); wait = SOUND.play('place'); FX.hop(el); FX.bubbles(el); netLight(el); gust(row); }
@@ -534,7 +549,7 @@
   const artName = a => `<div class="artname"><b class="en" dir="ltr">${esc(a.en)}</b><span>${a.he} · <span class="en" dir="ltr">${esc(a.by)}</span> · ${a.year}</span></div>`;
   // the days of the chart. It opens at 0, before the first day; days nobody wrote down are the dotted part
   function days() {
-    const num = d => Math.round(Date.parse(d + 'T00:00:00Z') / 864e5), ds = Object.keys(S.hist).sort(), first = Object.keys(S.days).filter(d => S.days[d].sitting != null).sort()[0];
+    const num = d => Math.round(Date.parse(d + 'T00:00:00Z') / 864e5), ds = Object.keys(S.hist).sort(), first = Object.keys(S.days).filter(d => played(S.days[d])).sort()[0];
     if (!ds.length || !first) return [];
     return [{ x: num(first) - 1, all: L.TOPICS.map(() => 0) }, ...ds.map((d, i) => ({ x: num(d), all: S.hist[d], label: `${+d.slice(8)}.${+d.slice(5, 7)}`, gap: !i && d !== first }))];
   }
@@ -548,7 +563,7 @@
         <div class="home"><div class="topics">${topics}</div>
         <div class="side"><button class="now" data-act="gallery" aria-label="${T.gallery}">${INK.painting(k, n)}<span>${T.under} · ${fill(T.parts, { n })}</span></button>
           ${p.length ? `<button class="days" data-act="chart" aria-label="${T.chart}"><span>${T.total}</span>${INK.chart(p.map(x => Object.assign({ v: L.mean(x.all) }, x)), T.total)}</button>` : ''}</div></div>
-        <div class="rest">${D.done ? T.all : T.home[S.sittings % T.home.length]}</div>
+        <div class="rest">${T.home[S.sittings % T.home.length]}</div>
         <div class="row">${btn('gallery', T.gallery, 'ghost')}${S.cabin ? btn('cabin', T.cabin, 'ghost') : ''}<span class="secret" aria-hidden="true">墨</span></div>`;
     },
     card() {
@@ -607,9 +622,16 @@
       return html;
     },
     piece() {
-      const k = Math.min(INK.ART.length - 1, Math.floor((S.parts - (ses.got ? 1 : 0)) / L.PER)), n = S.parts - k * L.PER, a = INK.ART[k], whole = n >= L.PER;
+      const k = Math.min(INK.ART.length - 1, Math.floor((S.parts - (ses.got || 0)) / L.PER)), n = S.parts - k * L.PER, a = INK.ART[k], whole = n >= L.PER;
       return `<div class="center piece"><div class="say big">${ses.got ? (whole ? T.whole : T.piece[S.parts % T.piece.length]) : ''}</div>${INK.painting(k, n, ses.got)}${whole ? artName(a) : ''}
-        <div class="closed">${INK.ring(L.score(S, ses.t))}<span>${fill(T.closedNow, { topic: `<bdi>${C.topics[ses.t][0]}</bdi>` })}</span></div>${btn('home', T.next)}</div>`;
+        <div class="closed">${INK.ring(L.score(S, ses.t))}<span>${fill(T.closedNow, { topic: `<bdi>${C.topics[ses.t][0]}</bdi>` })}</span></div>${btn('more', T.next)}</div>`;
+    },
+    // the round in numbers, bare: nothing is said about them, up or down
+    round() {
+      const t = day().tally, now = L.scores(S), box = (n, label) => `<div class="stat"><b dir="ltr">${n}</b><span>${label}</span></div>`;
+      return `<div class="center wide round"><h1>${T.roundTitle}</h1>${t ? `<div class="stats">${box(`${t.ok} / ${t.n}`, T.roundRight)}${[[t.fresh, T.roundFresh], [t.bloom, T.roundBloom], [t.parts, T.roundParts]].filter(x => x[0]).map(x => box(...x)).join('')}</div>` : ''}
+        <div class="turns">${L.TOPICS.map((k, i) => `<div>${INK.ring(now[i])}<b><bdi>${C.topics[k][0]}</bdi></b>${t ? `<span dir="ltr">${t.from[i]} → ${now[i]}</span>` : ''}</div>`).join('')}</div>
+        <div class="row">${btn('again', T.roundNext, 'go')}${btn('home', T.toHome, 'ghost')}</div></div>`;
     },
     gallery: () => `<div class="top"><div class="where">${homeBtn()}<b>${T.gallery}</b></div></div><div class="gallery">${INK.ART.map((a, k) => { const n = Math.max(0, Math.min(L.PER, S.parts - k * L.PER)); return `<div class="work">${INK.painting(k, n)}${n >= L.PER ? artName(a) : n ? `<div class="gloss">${fill(T.parts, { n })}</div>` : ''}</div>`; }).join('')}</div>`,
     chart() {
@@ -624,7 +646,7 @@
       const D = day(), have = L.ALL.filter(c => S.cards[c]), lab = c => `${en(L.nameOf(c))} (${{ mean: 'תמונה', gap: 'השלמה', type: 'כתיבה', noun: 'חפץ', word: 'רבים', shape: 'כלל רבים', there: 'There', art: 'a / an / some' }[L.kindOf(c)]})`;
       const rows = [['מילות יחס', L.isPrep], ['חפצי החדר', c => L.kindOf(c) === 'noun'], ['רבים', c => L.stackOf(c) === 'shoal'], ['There is / are', c => L.kindOf(c) === 'there'], ['a / an / some', c => L.kindOf(c) === 'art']].map(([n, f]) => { const a = L.ALL.filter(f), h = a.filter(c => S.cards[c]), k = h.filter(c => S.first[c]).length; return `<tr><td>${n}</td><td>${a.filter(c => S.cards[c] && S.cards[c].box >= L.READY).length} / ${a.length}</td><td>${h.length}</td><td>${k}</td></tr>`; }).join('');
       const slips = have.filter(c => S.cards[c].miss).sort((a, b) => S.cards[b].miss - S.cards[a].miss).slice(0, 12);
-      return `<div class="parent"><h2>מצב</h2><p>ישיבות: ${S.sittings}. בישיבה הבאה מגיעים לחזרה: ${have.filter(c => L.isDue(S.cards[c], (D.sitting && !D.done ? D.sitting : S.sittings + 1))).length}. דקות בכל ישיבה: ${Object.keys(S.days).filter(d => S.days[d].sitting).sort().map(d => (S.days[d].sec / 60).toFixed(1)).join(' · ') || '-'}</p>
+      return `<div class="parent"><h2>מצב</h2><p>סיבובים: ${S.sittings}. בסיבוב הבא מגיעים לחזרה: ${have.filter(c => L.isDue(S.cards[c], (D.sitting && !D.done ? D.sitting : S.sittings + 1), today())).length}. דקות בכל יום: ${Object.keys(S.days).filter(d => played(S.days[d])).sort().map(d => (((S.days[d].before || 0) + S.days[d].sec) / 60).toFixed(1)).join(' · ') || '-'}</p>
         <table><tr><th></th><th>מוכנות (פריחה ומעלה)</th><th>נפתחו</th><th>נכונות במבט ראשון</th></tr>${rows}</table>
         <h2>חומקות שוב ושוב</h2><p>${slips.map(c => `${lab(c)} ×${S.cards[c].miss}${S.cards[c].miss >= L.LEECH ? ' ⚑' : ''}`).join(' · ') || 'אין'}</p><p>⚑ = ארבע החטאות או יותר. שווה להמציא לה יחד סימן לזיכרון.</p>
         <h2>משפטים שהמשחק לא יודע לשפוט</h2><p>${S.look.slice(-12).map(x => en(x.t)).join('<br>') || 'אין'}</p>
@@ -664,12 +686,13 @@
 
   // ---------- actions ----------
   let shownAt = 0;                               // a double tap must not run past the answer that has just appeared
-  const tooSoon = act => ['next', 'teach', 'home', 'story', 'hid', 'stow', 'leave', 'keep', 'putback', 'stop'].includes(act) && Date.now() - shownAt < 450;
+  const tooSoon = act => ['next', 'teach', 'home', 'story', 'hid', 'stow', 'leave', 'keep', 'putback', 'stop', 'more', 'again'].includes(act) && Date.now() - shownAt < 450;
   const ACT = {
     none() {},
     story() { S.started = true; save(); ses = { view: 'home' }; render(); },
     go(t) { if (stale()) return; start(t); }, next: () => step(), teach: teachNext,
-    home() { tick(); extra = null; save(); ses = { view: 'home' }; render(); },
+    more: () => piece(), again() { roll(); start(L.suggest(day())); },
+    home() { tick(); extra = null; save(); roll(); save(); ses = { view: 'home' }; render(); },
     gallery() { ses = { view: 'gallery' }; render(); }, chart() { ses = { view: 'chart' }; render(); },
     pick(id) { if (ses.done) return; ses.sel = id; render(); },
     commit() {
@@ -690,7 +713,7 @@
     keep() { if (stale()) return; day().moved.done = true; step(); },
     putback() { if (stale()) return; const m = day().moved, p = mine().placement.find(x => x.thing === m.thing); if (p) p.slot = m.from; m.done = true; step(); },
     stop() { if (stale()) return; day().mine.over = true; step(); },
-    mute() { S.mute = SOUND.mute = !S.mute; save(); document.querySelectorAll('.mute').forEach(b => { b.textContent = S.mute ? '🔇' : '🔔'; b.setAttribute('aria-pressed', String(!S.mute)); }); if (!S.mute) SOUND.play('light', { n: 5 }); }, cargo() { ses = { view: 'cargo' }; render(); },
+    mute() { S.mute = SOUND.mute = !S.mute; save(); document.querySelectorAll('.mute').forEach(b => { b.textContent = S.mute ? '🔇' : '🔔'; b.setAttribute('aria-pressed', String(!S.mute)); }); if (!S.mute) SOUND.play('light', { n: 5 }); },
     free() { ses = { view: 'free', B: newBoard('cabin') }; render(); },
     other() { const k = Object.keys(R.rooms); ses = { view: 'free', B: newBoard(k[(k.indexOf(ses.B.room) + 1) % k.length]) }; render(); },
     copy() { const t = document.getElementById('dump'); t.select(); const ok = () => { ses.copied = true; render(); }; if (navigator.clipboard) navigator.clipboard.writeText(t.value).then(ok, () => { document.execCommand('copy'); ok(); }); else { document.execCommand('copy'); ok(); } },
@@ -722,7 +745,7 @@
   render();
   // for test.html and for checking by hand
   window.__game = { get S() { return S; }, set S(v) { S = v; }, get ses() { return ses; }, L, R, K, C, ACT, SOUND, FX, FINDS, save, render, step, start, day, press, Audio, startCard, startTeach, today, makeItem, ctxOf, KEY,
-    reload() { S = load(); SOUND.mute = S.mute; L.nextFind(S, FINDS, Math.random, hides); extra = null; ses = { view: S.started ? 'home' : 'story' }; render(); },
+    reload() { S = load(); SOUND.mute = S.mute; L.nextFind(S, FINDS, Math.random, hides); extra = null; roll(); ses = { view: S.started ? 'home' : 'story' }; render(); },
     // the next day: every date in the save moves back
     nextDay(n = 1) { localStorage.setItem(KEY, JSON.stringify(S).replace(/\d{4}-\d{2}-\d{2}/g, d => addDays(d, -n))); this.reload(); } };
 })();

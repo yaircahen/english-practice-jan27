@@ -7,7 +7,6 @@
   const TOP = 4, READY = 3, LEECH = 4;
   const ROUND = 5;                           // the least a topic asks in a day: when fewer cards wait, practice fills it up, and it moves nothing
   const NET = 12;                            // right answers until a find surfaces
-  const RETRY_MAX = 12;                      // missed cards that come round once more at the end
   const CLIMB = 4;                           // right sentences in one day, both logs together, that move the writing up a rung
 
   // ---------- the deck and the plan: what is new at each sitting ----------
@@ -38,20 +37,26 @@
   const isPrep = cid => ['mean', 'gap', 'type'].includes(kindOf(cid));
 
   // ---------- the save ----------
-  const fresh = () => ({ version: 1, started: false, sittings: 0, cards: {}, taught: {}, first: {}, rung: 1, journal: [], look: [], days: {}, mute: false, net: 0, finds: [], nextFind: null, show: [], cabin: null, parts: null, hist: {} });
+  const fresh = () => ({ version: 1, started: false, sittings: 0, cards: {}, taught: {}, first: {}, rung: 1, journal: [], look: [], days: {}, mute: false, net: 0, finds: [], nextFind: null, show: [], cabin: null, parts: null, goal: null, hist: {} });
+  // One round: the five topics, once each. A day can hold any number of them; S.days keeps the one he is in, and what the earlier ones of that day
+  // add up to (round: its number in the day, before: the seconds of those behind it). sitting: the number of the round since the beginning.
   const freshDay = () => ({ sitting: null, sec: 0, done: false, pending: null, n: {}, fin: [], moved: null, visit: false, mine: null, mix: {}, misses: [], retried: [], log: null });
 
   // ---------- the boxes ----------
-  const isDue = (c, sitting) => sitting - c.last >= GAPS[c.box];
+  // date: a card that got ready within one day is due again on the next one, whatever its box says
+  const isDue = (c, sitting, date) => sitting - c.last >= GAPS[c.box] || !!(c.check && date && c.check < date && sitting > c.last);
+  const rose = c => { c.best = Math.max(c.best || 0, c.box); };      // the highest box a card has reached. The paintings go by it
   const count = (D, cid) => { const t = topicOf(cid); D.n = D.n || {}; D.n[t] = (D.n[t] || 0) + 1; };   // questions of a topic today
   function firstLook(S, D, cid, ok, date) {
     S.first[cid] = ok; count(D, cid);
     S.cards[cid] = { box: ok ? 2 : 1, last: D.sitting, up: date, miss: 0, seen: (S.cards[cid] || {}).seen || [] };
+    rose(S.cards[cid]);
     D.pending = ok ? null : cid;                     // a first look that was not right is taught straight away
   }
   function settle(S, D, cid, ok, date) {
-    const c = S.cards[cid], from = c.box;
-    if (ok) { if (c.up !== date) { c.box = Math.min(TOP, c.box + 1); c.up = date; } }
+    const c = S.cards[cid], from = c.box; rose(c);
+    if (c.check !== date) c.check = null;             // it was asked after a night: checked, whichever way it went
+    if (ok) { if (c.last !== D.sitting) { c.box = Math.min(TOP, c.box + 1); if (from < READY && c.box >= READY && c.up === date) c.check = date; c.up = date; rose(c); } }      // up once a round
     else { c.box = Math.max(1, c.box - 1); c.miss++; if (!D.misses.includes(cid)) D.misses.push(cid); if (isPrep(cid)) D.pending = cid; }   // a place word that slipped is taught again at once
     c.last = D.sitting; count(D, cid);
     return { from, to: c.box };
@@ -76,7 +81,7 @@
     if (!left.includes(S.nextFind)) S.nextFind = left.length ? left[Math.floor(rnd() * left.length)] : null;
     return S.nextFind;
   }
-  const waiting = (S, sitting, cid) => ALL.includes(cid) && (!S.cards[cid] || (sitting != null && isDue(S.cards[cid], sitting)));
+  const waiting = (S, sitting, cid, date) => ALL.includes(cid) && (!S.cards[cid] || (sitting != null && isDue(S.cards[cid], sitting, date)));
   function light(S, ids, rnd, hides) {
     if (!nextFind(S, ids, rnd, hides)) return null;         // all of them are aboard
     if (++S.net < NET) return null;
@@ -104,14 +109,21 @@
   const mean = a => Math.round(a.reduce((x, y) => x + y, 0) / a.length);
   const record = (S, date) => { S.hist[date] = scores(S); };
 
-  // ---------- the paintings: a topic finished uncovers a fifth of one, however the answers went. Nothing covers it again ----------
-  const PER = TOPICS.length;
+  // ---------- the paintings: spread over the whole game. Nothing covers them again ----------
+  const PER = TOPICS.length;                 // parts in a painting
   const finished = (D, t) => (D.fin || []).includes(t);
-  function finish(S, D, t, paintings) {              // -> true when it uncovered something
-    if (finished(D, t)) return false;
-    D.fin = (D.fin || []).concat(t); if (D.fin.length === TOPICS.length) D.done = true;
-    if (S.parts >= paintings * PER) return false;
-    S.parts++; return true;
+  function finish(D, t) { if (finished(D, t)) return; D.fin = (D.fin || []).concat(t); if (D.fin.length === TOPICS.length) D.done = true; }
+  // The way: every card ready, and the writing on its last rung. The parts still covered are spread over what was left of the way when he set out
+  // (S.goal), so the last part comes out with the last step. The first steps are the quick ones, so they weigh a little less (PACE). Only the highest box a card has reached counts, so a miss takes no step back.
+  // Whoever sets out with almost nothing left goes on to the top box instead.
+  const RUNG_STEPS = 9, SHORT_WAY = 60, PACE = 1.5;
+  const wayTo = cap => ALL.length * cap + 3 * RUNG_STEPS;
+  const way = (S, cap) => ALL.reduce((n, c) => n + (S.cards[c] ? Math.min(cap, Math.max(S.cards[c].box, S.cards[c].best || 0)) : 0), 0) + (S.rung - 1) * RUNG_STEPS;
+  const setOut = S => { if (S.goal) return; const cap = wayTo(READY) - way(S, READY) < SHORT_WAY ? TOP : READY; S.goal = { parts: S.parts, cap, way: way(S, cap) }; };
+  // -> how many parts come out now: up to the end of the painting he is on, so each painting has its own moment. Ask again for the next one
+  function uncover(S, paintings) {
+    const all = paintings * PER, g = S.goal, left = wayTo(g.cap) - g.way, due = left > 0 ? g.parts + Math.floor((all - g.parts) * Math.pow((way(S, g.cap) - g.way) / left, PACE) + 1e-9) : all;
+    const n = Math.max(0, Math.min(due - S.parts, PER - S.parts % PER, all - S.parts)); S.parts += n; return n;
   }
   const suggest = D => SEAL.find(t => !finished(D, t)) || null;
 
@@ -123,7 +135,7 @@
   function dueCards(S, D) {
     const order = cid => ALL.indexOf(cid) * 7919 % ALL.length + D.sitting * 13 % ALL.length;   // mixed, and the same after a reload
     const prepFirst = cid => (isPrep(cid) ? 0 : 1);
-    return Object.keys(S.cards).filter(cid => isDue(S.cards[cid], D.sitting))
+    return Object.keys(S.cards).filter(cid => isDue(S.cards[cid], D.sitting, D.date))
       .sort((a, b) => prepFirst(a) - prepFirst(b) || S.cards[b].box - S.cards[a].box || order(a) % ALL.length - order(b) % ALL.length);
   }
   // practice: the lowest boxes first, a different one each time
@@ -155,7 +167,7 @@
     if (late.length) return { kind: 'card', cid: late[0][1], mode: 'due' };
     if (fr.length) return { kind: 'card', cid: fr[0], mode: 'first' };
     if (due.length) return { kind: 'card', cid: due[0], mode: 'due' };
-    if (D.retried.length < RETRY_MAX) { const r = D.misses.find(x => here(x) && !D.retried.includes(x)); if (r) return { kind: 'card', cid: r, mode: 'retry' }; }
+    const r = D.misses.find(x => here(x) && !D.retried.includes(x)); if (r) return { kind: 'card', cid: r, mode: 'retry' };
     if (n < ROUND) return { kind: 'card', cid: practice(S, t, n), mode: 'free' };
     return { kind: 'done' };
   }
@@ -273,6 +285,6 @@
     return { v: 'right' };
   }
 
-  const X = { PREPS, GAPS, TOP, READY, LEECH, ROUND, TOPICS, PER, topicOf, cardsOf, count, score, scores, mean, record, finished, finish, suggest, practice, NET, RETRY_MAX, CLIMB, PLAN, SOON, ALL, kindOf, nameOf, stackOf, isPrep, fresh, freshDay, isDue, firstLook, settle, rungEarned, light, inRow, nextFind, waiting, ready, leeches, newCards, dueCards, next, norm, same, litMask, changed, factsOf, refText, art, sentence, check, dist };
+  const X = { PREPS, GAPS, TOP, READY, LEECH, ROUND, TOPICS, PER, topicOf, cardsOf, count, score, scores, mean, record, finished, finish, wayTo, way, setOut, uncover, suggest, practice, NET, CLIMB, PLAN, SOON, ALL, kindOf, nameOf, stackOf, isPrep, fresh, freshDay, isDue, firstLook, settle, rungEarned, light, inRow, nextFind, waiting, ready, leeches, newCards, dueCards, next, norm, same, litMask, changed, factsOf, refText, art, sentence, check, dist };
   if (typeof module !== 'undefined') module.exports = X; else root.LOGIC = X;
 })(typeof window !== 'undefined' ? window : globalThis);
