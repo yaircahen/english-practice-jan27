@@ -29,6 +29,9 @@ what those do not. **This repo is public: nothing from the child's results, answ
   the count is `row` in the day, and older versions ignore it. Rounds instead of days: `S.days[date]` is the round he is in, `round` and `before` say
   what came before it that day. `S.goal` is where the paintings start from, set on the first open. Eight paintings, a summary after each round.
   A round begun before the update ends without its counts, only the scores.
+- Version 2.2.0, on a branch, not released: *a / an / some* is the sixth topic, eight questions a round, with more nouns. The card ids are the
+  same. On the first open the scores of the last day written down are worked out again with six; earlier days keep five (`S.hist` goes by the
+  order of `L.TOPICS`, so a new topic is added at the end). Because the four cards left *There is / There are*, that score can move once.
 - Not tested by us: a real iPad (voice, touch, keyboard, the home-screen icon). The owner checks it.
 
 ## Changing it while it is in use

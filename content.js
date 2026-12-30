@@ -7,7 +7,7 @@
     // the four boxes: how far a word has opened. From the blossom on it is ready
     boxNames: ['ענף', 'ניצן', 'פריחה', 'עץ פורח'],
     boxIcons: ['🌿', '🌱', '🌸', '🌳'],
-    topics: { plural: ['רבים', 'Plurals'], write: ['כותבים משפטים', 'Writing sentences'], irregular: ['יוצאות דופן', 'Irregular plurals'], there: ['There is / There are', 'אחד, או הרבה?'], place: ['in · on · under', 'איפה זה?'] },
+    topics: { plural: ['רבים', 'Plurals'], write: ['כותבים משפטים', 'Writing sentences'], irregular: ['יוצאות דופן', 'Irregular plurals'], there: ['There is / There are', 'אחד, או הרבה?'], place: ['in · on · under', 'איפה זה?'], art: ['a · an · some', 'איזו מילה קטנה באה לפני?'] },
     prepHe: { in: 'בתוך', on: 'על', under: 'מתחת ל־', near: 'ליד', behind: 'מאחורי', 'in front of': 'לפני, מקדימה', between: 'בין שני דברים' },
     prepTip: {
       in: 'הוא בפנים, ורואים רק חלק ממנו.',

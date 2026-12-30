@@ -1,6 +1,6 @@
 # The January test game: PRD
 
-Version 5, 29 Dec 2026: after his own comments, an ink painting instead of the ship, five topics he picks from, a score and a daily
+Version 6, 30 Dec 2026: *a / an / some* is a topic of its own, the sixth, at the owner's request. Version 5, 29 Dec: after his own comments, an ink painting instead of the ship, five topics he picks from, a score and a daily
 chart, and famous paintings as the reward. Version 4, 28 Dec: a livelier game, for a 45-minute sitting, at the owner's request. Version 3, 24 Dec. Agreed by the owner on 23 Dec; it replaces the side-dive drafts. A fresh game: it has no
 link in story, copy or save to any earlier one.
 
@@ -39,13 +39,14 @@ wind moves things about. The octopus and the ship are gone, at his request.
 | Plurals | 20: words and shapes with a rule | Each card counts by its box, in full from Box 3 |
 | Writing sentences | none | 25 for each rung passed, and up to 25 for the last four sentences at this rung |
 | Irregular plurals | 10: foot, mouse, woman, child, goose, man, tooth, sheep, deer, fish | By box |
-| There is / There are | 12, with a / an / some | By box |
+| There is / There are | 8 | By box |
 | in / on / under | 33: the seven place words three ways, and the room nouns | By box |
+| a / an / some | 4, each with a new noun every time | By box |
 
-- **The home page** shows the five, each with its score and its line, and the chart of them all together. A red seal marks the one
-  to begin with: place words, irregular, plurals, There is / are, writing. He may open any of them, in any order.
+- **The home page** shows the six, each with its score and its line, and the chart of them all together. A red seal marks the one
+  to begin with: place words, irregular, plurals, There is / are, a / an / some, writing. He may open any of them, in any order.
 - **The chart** has a point for each day. It starts at 0 the day before the first sitting. Days before 29 Dec were not
-  written down: that part is dotted. A score can go down after a miss. Nothing is said about it.
+  written down: that part is dotted. *a / an / some* has no score of its own before 30 Dec, and the total of those days is of the other five. A score can go down after a miss. Nothing is said about it.
 - **The paintings** follow what he has conquered (the owner, 30 Dec), so they last exactly as long as the game. Eight, five parts each: The Great
   Wave, The Starry Night, Girl with a Pearl Earring, The Scream, Water Lilies, The Creation of Adam (the hands), Mona Lisa, Sunflowers. Dalí's is
   still under copyright. The parts still covered are spread over the way he has left: every card ready, and the writing on its last rung. They come
@@ -94,22 +95,22 @@ Nothing runs out and nothing chases.
 
 He opens the topics one by one. In a topic: cards that waited past their turn, new ones, those that are due, then the second goes. Among the
 place words the new ones lead, and if his room has things in it, the wind has moved one overnight and that comes first. Writing
-is the log, his room, and sentences about it. A topic asks at least five questions: when fewer cards wait, practice fills it up and moves nothing.
+is the log, his room, and sentences about it. A topic asks at least five questions, and *a / an / some* eight, so each of its four cards comes twice, in a changing order: when fewer cards wait, practice fills it up and moves nothing.
 A topic already closed can be played again for fun, and moves nothing either.
 
 There is no time limit (the owner, 30 Dec): every topic asks all that is new or due that day, however long it has been. He may stop anywhere
 and go on later the same day. The minutes are still counted, for the parent's screen only.
 
-**No daily quota** (the owner, 30 Dec): when the five topics are done the next round opens at once, with the next new cards and those that are due
+**No daily quota** (the owner, 30 Dec): when the six topics are done the next round opens at once, with the next new cards and those that are due
 again, so he can play the whole game in one day. The gap a card waits is counted in rounds. Remembering after a round is easier than after a
 night, so a card that got ready within one day is asked once more in the first round of a later day, place words first. Right, it stays; missed, it
 goes down one, like any other.
 
 | Sitting | New |
 |---|---|
-| 1 | in, on, under, near · six nouns · plain `s`, `es` · four *There* patterns |
+| 1 | in, on, under, near · six nouns · plain `s`, `es` · four *There* patterns · *a / an / some* |
 | 2 | behind, in front of, between · six nouns · `ies`, `ys`, `oes` · two *There* patterns |
-| 3 | Typing in, on, under, near · mouse, child, sheep, deer, then *a / an / some*, ahead of anything still waiting but place words and nouns · `ves` · foot |
+| 3 | Typing in, on, under, near · mouse, child, sheep, deer, ahead of any plural still waiting · `ves` · foot |
 | 4 | Typing the other three · man, woman, tooth, goose · *a sheep* against *three sheep* |
 | 5 | fish |
 
@@ -164,7 +165,7 @@ are replaced by his own numbers after three sittings: parent's screen, "copy res
 From nothing to the last painting takes about 11 rounds, in one day or in many: under three hours at the guessed pace, five at twice the time, and
 the sentences about his room on top.
 
-The longest round is the fourth: about 24 minutes at the guessed pace and 47 at twice the time, then shorter each time. The
+The longest round is the fourth: about 28 minutes at the guessed pace and 57 at twice the time, then shorter each time. The
 sentences about his room come on top.
 
 With the first limit, ten and a half minutes, if his cards take twice the guessed time, the place words still reached about 93%, and the

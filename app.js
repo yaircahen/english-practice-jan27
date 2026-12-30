@@ -20,7 +20,13 @@
 
   // ---------- the save ----------
   // a save from before the paintings: each day he closed is a part already uncovered, and the scores of the last day he played open the chart
-  function carry(s) { opened(s); L.setOut(s); return s; }
+  function carry(s) { opened(s); sixth(s); L.setOut(s); return s; }
+  // a save from before a / an / some had a topic of its own. Nothing moved since the last day written down, so its scores can be worked out again;
+  // the days before it stay as they were, without the new one
+  function sixth(s) {
+    const n = L.TOPICS.length, last = Object.keys(s.hist).sort().pop(); if (last && s.hist[last].length < n) L.record(s, last);
+    Object.values(s.days).forEach(d => { if (d.tally && d.tally.from.length < n) d.tally.from = d.tally.from.concat(L.scores(s).slice(d.tally.from.length)); });
+  }
   function opened(s) {
     if (s.parts != null) return s;
     s.parts = Math.min(L.PER, Object.values(s.days).filter(d => d.done).length);
@@ -38,7 +44,7 @@
   const save = () => { if (day().sitting != null) L.record(S, today()); try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { /* keep playing */ } };
   const day = () => (S.days[today()] = S.days[today()] || L.freshDay());
   const played = D => D.sitting != null || D.round > 1;
-  // all five are done: the next round can begin, the same day or any other
+  // all the topics are done: the next round can begin, the same day or any other
   function roll() {
     const D = day(); if (!D.done) return;
     S.days[today()] = Object.assign(L.freshDay(), { round: (D.round || 1) + 1, before: (D.before || 0) + D.sec, row: D.row || 0 });
@@ -285,7 +291,7 @@
     const D = day(); tick(); save();
     if (D.sitting == null) { ses = { view: 'home' }; return render(); }        // midnight passed
     if (S.show.length) { ses = { view: 'found', id: S.show[0] }; render(); const w = SOUND.play('find'); return Audio.speak(R.finds[ses.id].word, w || 500); }
-    if (extra) { const c = extra.i < L.ROUND && L.practice(S, extra.t, extra.i++ + S.sittings); if (c) return startCard(c, 'free'); return ACT.home(); }
+    if (extra) { const c = extra.i < L.leastOf(extra.t) && L.practice(S, extra.t, extra.i++ + S.sittings); if (c) return startCard(c, 'free'); return ACT.home(); }
     const x = L.next(S, D, D.at);
     if (x.kind === 'cabin') return openCabin('visit');
     if (x.kind === 'moved') return startMoved();
@@ -554,11 +560,14 @@
     return [{ x: num(first) - 1, all: L.TOPICS.map(() => 0) }, ...ds.map((d, i) => ({ x: num(d), all: S.hist[d], label: `${+d.slice(8)}.${+d.slice(5, 7)}`, gap: !i && d !== first }))];
   }
 
+  // the line of one topic. Days from before it had a score of its own are skipped, and the way over them is dotted
+  const lineOf = (p, i) => p.map((x, j) => Object.assign({}, x, { v: x.all[i], gap: x.gap || (j > 0 && p[j - 1].all[i] == null) })).filter(x => x.v != null);
+
   const VIEWS = {
     story: () => `<div class="center"><h1>${C.title}</h1><div class="say big">${T.story}</div>${btn('story', T.storyBtn, 'go')}</div>`,
     home() {
       const D = day(), p = days(), seal = L.suggest(D), k = Math.min(INK.ART.length - 1, Math.floor(S.parts / L.PER)), n = S.parts - k * L.PER;
-      const topics = L.TOPICS.map((t, i) => { const shut = L.finished(D, t); return `<button class="topic ${t === seal ? 'seal' : ''} ${shut ? 'shut' : ''}" data-act="go" data-id="${t}">${INK.ring(L.score(S, t))}<span class="name"><bdi>${C.topics[t][0]}</bdi><small>${C.topics[t][1]}</small></span>${INK.spark(p.map(x => Object.assign({ v: x.all[i] }, x)))}<span class="mark">${shut ? `<i class="ok">✓</i>${T.closed}` : t === seal ? `<i class="stamp">${T.today}</i>` : ''}</span></button>`; }).join('');
+      const topics = L.TOPICS.map((t, i) => { const shut = L.finished(D, t); return `<button class="topic ${t === seal ? 'seal' : ''} ${shut ? 'shut' : ''}" data-act="go" data-id="${t}">${INK.ring(L.score(S, t))}<span class="name"><bdi>${C.topics[t][0]}</bdi><small>${C.topics[t][1]}</small></span>${INK.spark(lineOf(p, i))}<span class="mark">${shut ? `<i class="ok">✓</i>${T.closed}` : t === seal ? `<i class="stamp">${T.today}</i>` : ''}</span></button>`; }).join('');
       return `<div class="top"><div class="where"><h1>${C.title}</h1></div><div class="topside">${net()}${mute()}</div></div>
         <div class="home"><div class="topics">${topics}</div>
         <div class="side"><button class="now" data-act="gallery" aria-label="${T.gallery}">${INK.painting(k, n)}<span>${T.under} · ${fill(T.parts, { n })}</span></button>
@@ -637,8 +646,8 @@
     chart() {
       const p = days(), rows = p.filter(x => x.label).reverse();
       return `<div class="top"><div class="where">${homeBtn()}<b>${T.chart}</b></div></div><div class="center wide chartpage">${INK.chart(p.map(x => Object.assign({ v: L.mean(x.all) }, x)), T.total)}
-        <div class="lines">${L.TOPICS.map((t, i) => `<div><b>${C.topics[t][0]}</b>${INK.spark(p.map(x => Object.assign({ v: x.all[i] }, x)))}<span class="num">${L.score(S, t)}</span></div>`).join('')}</div>
-        <table><tr><th>${T.day}</th>${L.TOPICS.map(t => `<th>${C.topics[t][0]}</th>`).join('')}<th>${T.total}</th></tr>${rows.map(x => `<tr><td>${x.label}</td>${x.all.map(v => `<td>${v}</td>`).join('')}<td><b>${L.mean(x.all)}</b></td></tr>`).join('')}</table></div>`;
+        <div class="lines">${L.TOPICS.map((t, i) => `<div><b>${C.topics[t][0]}</b>${INK.spark(lineOf(p, i))}<span class="num">${L.score(S, t)}</span></div>`).join('')}</div>
+        <table><tr><th>${T.day}</th>${L.TOPICS.map(t => `<th>${C.topics[t][0]}</th>`).join('')}<th>${T.total}</th></tr>${rows.map(x => `<tr><td>${x.label}</td>${L.TOPICS.map((t, i) => `<td>${x.all[i] == null ? '' : x.all[i]}</td>`).join('')}<td><b>${L.mean(x.all)}</b></td></tr>`).join('')}</table></div>`;
     },
     found: () => { const f = R.finds[ses.id]; return `<div class="center found"><div class="say big">${T.found[FINDS.indexOf(f.id) % T.found.length]}</div><div class="findpic">${R.find(f.id)}</div><div class="bigword">${esc(f.word)}</div><div class="gloss">${esc(f.he)}</div>${btn('stow', T.stow)}</div>`; },
     free: () => `${top()}<div class="scene"><div class="say">${T.freeTitle}</div>${room(ses.B.room, ses.B.placement, 'big drag')}${ses.line ? `<div class="line" dir="ltr">${esc(ses.line).replace(` ${ses.f.prep} `, ` <mark>${ses.f.prep}</mark> `)}</div>` : '<div class="line" dir="ltr" style="visibility:hidden">.</div>'}<div class="row">${btn('other', T.freeOther, 'ghost')}${btn('home', T.back, 'ghost')}</div></div>`,

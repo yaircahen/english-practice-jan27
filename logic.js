@@ -6,6 +6,8 @@
   const GAPS = { 1: 1, 2: 1, 3: 2, 4: 3 };   // sittings until a card is due again, by box
   const TOP = 4, READY = 3, LEECH = 4;
   const ROUND = 5;                           // the least a topic asks in a day: when fewer cards wait, practice fills it up, and it moves nothing
+  const LEAST = { art: 8 };                  // a / an / some has only four cards, so each comes at least twice, with another noun
+  const leastOf = t => LEAST[t] || ROUND;
   const NET = 12;                            // right answers until a find surfaces
   const CLIMB = 4;                           // right sentences in one day, both logs together, that move the writing up a rung
 
@@ -14,31 +16,31 @@
   const ids = (k, a) => a.map(x => `${k}:${x}`);
   const PLAN = {
     1: [...ids('noun', ['bed', 'box', 'shelf', 'ball', 'pillow', 'clock']), ...both(['in', 'on']), ...both(['under', 'near']),
-      ...ids('word', ['bag', 'dress', 'table', 'box', 'home', 'dish', 'month']), ...ids('shape', ['s', 'es']), ...ids('there', ['a', 'some', 'an', 'manyS'])],
+      ...ids('word', ['bag', 'dress', 'table', 'box', 'home', 'dish', 'month']), ...ids('shape', ['s', 'es']), ...ids('there', ['a', 'some', 'an', 'manyS']), ...ids('art', ['a', 'an', 'some', 'mass'])],
     2: [...both(['behind', 'in front of']), ...both(['between']), ...ids('noun', ['wall', 'mat', 'book', 'sock', 'car', 'toy']),
       ...ids('word', ['story', 'monkey', 'baby', 'potato', 'tomato']), ...ids('shape', ['ies', 'ys', 'oes']), ...ids('there', ['one', 'noS'])],
-    3: [...ids('type', ['in', 'on', 'under', 'near']), ...ids('word', ['wife', 'shelf']), 'shape:ves', ...ids('word', ['mouse', 'child', 'sheep', 'deer', 'foot']), ...ids('art', ['a', 'an', 'some', 'mass'])],
+    3: [...ids('type', ['in', 'on', 'under', 'near']), ...ids('word', ['wife', 'shelf']), 'shape:ves', ...ids('word', ['mouse', 'child', 'sheep', 'deer', 'foot'])],
     4: [...ids('type', ['behind', 'in front of', 'between']), ...ids('word', ['man', 'woman', 'tooth', 'goose']), ...ids('there', ['same1', 'sameMany'])],
     5: ids('word', ['fish']),
   };
-  // from sitting 3 these go ahead of any plural or There card still waiting from before: four plurals with no rule to lean on, and a / an / some
-  const SOON = [...ids('word', ['mouse', 'child', 'sheep', 'deer']), ...ids('art', ['a', 'an', 'some', 'mass'])];
+  // from sitting 3 these go ahead of any plural still waiting from before: four with no rule to lean on
+  const SOON = ids('word', ['mouse', 'child', 'sheep', 'deer']);
   const ALL = Object.values(PLAN).flat();
   const kindOf = cid => cid.slice(0, cid.indexOf(':'));
   const nameOf = cid => cid.slice(cid.indexOf(':') + 1);
   const STACK = { mean: 'cabin', gap: 'cabin', type: 'cabin', noun: 'cabin', word: 'shoal', shape: 'shoal', there: 'sonar', art: 'sonar' };
   const stackOf = cid => STACK[kindOf(cid)];
-  // the five topics of the home page, in his order
-  const TOPICS = ['plural', 'write', 'irregular', 'there', 'place'];
-  const SEAL = ['place', 'irregular', 'plural', 'there', 'write'];      // the order the red seal suggests: place words first
+  // the six topics of the home page, in his order. S.hist keeps the scores by this order, so a new topic goes at the end
+  const TOPICS = ['plural', 'write', 'irregular', 'there', 'place', 'art'];
+  const SEAL = ['place', 'irregular', 'plural', 'there', 'art', 'write'];      // the order the red seal suggests: place words first
   const IRREGULAR = ids('word', ['foot', 'mouse', 'woman', 'child', 'goose', 'man', 'tooth', 'sheep', 'deer', 'fish']);
-  const topicOf = cid => (IRREGULAR.includes(cid) ? 'irregular' : { cabin: 'place', shoal: 'plural', sonar: 'there' }[stackOf(cid)]);
+  const topicOf = cid => (IRREGULAR.includes(cid) ? 'irregular' : kindOf(cid) === 'art' ? 'art' : { cabin: 'place', shoal: 'plural', sonar: 'there' }[stackOf(cid)]);
   const cardsOf = t => ALL.filter(cid => topicOf(cid) === t);
   const isPrep = cid => ['mean', 'gap', 'type'].includes(kindOf(cid));
 
   // ---------- the save ----------
   const fresh = () => ({ version: 1, started: false, sittings: 0, cards: {}, taught: {}, first: {}, rung: 1, journal: [], look: [], days: {}, mute: false, net: 0, finds: [], nextFind: null, show: [], cabin: null, parts: null, goal: null, hist: {} });
-  // One round: the five topics, once each. A day can hold any number of them; S.days keeps the one he is in, and what the earlier ones of that day
+  // One round: the six topics, once each. A day can hold any number of them; S.days keeps the one he is in, and what the earlier ones of that day
   // add up to (round: its number in the day, before: the seconds of those behind it). sitting: the number of the round since the beginning.
   const freshDay = () => ({ sitting: null, sec: 0, done: false, pending: null, n: {}, fin: [], moved: null, visit: false, mine: null, mix: {}, misses: [], retried: [], log: null });
 
@@ -97,7 +99,7 @@
     return n === 5 || n === 10 ? n : 0;
   }
 
-  // ---------- the five scores, 0 to 100. A card counts in full from Box 3, where it is ready ----------
+  // ---------- the six scores, 0 to 100. A card counts in full from Box 3, where it is ready ----------
   function score(S, t) {
     if (t === 'write') {                             // three rungs passed are 75; the last four sentences at the rung he is on fill the next quarter
       const last = S.journal.filter(x => x.rung === S.rung && x.v !== 'unsure').slice(-CLIMB);
@@ -106,11 +108,11 @@
     const a = cardsOf(t); return Math.round(a.reduce((n, c) => n + (S.cards[c] ? Math.min(READY, S.cards[c].box) / READY : 0), 0) / a.length * 100);
   }
   const scores = S => TOPICS.map(t => score(S, t));
-  const mean = a => Math.round(a.reduce((x, y) => x + y, 0) / a.length);
+  const mean = a => { const b = a.filter(v => v != null); return Math.round(b.reduce((x, y) => x + y, 0) / b.length); };      // a day from before a topic existed has no score for it
   const record = (S, date) => { S.hist[date] = scores(S); };
 
   // ---------- the paintings: spread over the whole game. Nothing covers them again ----------
-  const PER = TOPICS.length;                 // parts in a painting
+  const PER = 5;                             // parts in a painting
   const finished = (D, t) => (D.fin || []).includes(t);
   function finish(D, t) { if (finished(D, t)) return; D.fin = (D.fin || []).concat(t); if (D.fin.length === TOPICS.length) D.done = true; }
   // The way: every card ready, and the writing on its last rung. The parts still covered are spread over what was left of the way when he set out
@@ -140,6 +142,10 @@
   }
   // practice: the lowest boxes first, a different one each time
   function practice(S, t, i) {
+    if (t === 'art') {                               // a / an / some: all of them in turn, in another order each time, so the order never gives the answer
+      const b = cardsOf(t).filter(c => S.cards[c]), k = S.sittings + Math.floor(i / b.length), mix = c => { const n = ALL.indexOf(c); return (n * 31 + k * 17) * (k * 7 + n * 13 + 5) % 101; };
+      return b.length ? b.sort((x, y) => mix(x) - mix(y))[i % b.length] : null;
+    }
     const a = cardsOf(t).filter(c => S.cards[c]).sort((x, y) => S.cards[x].box - S.cards[y].box || isPrep(y) - isPrep(x) || ALL.indexOf(x) - ALL.indexOf(y));
     return a.length ? a[i % a.length] : null;
   }
@@ -161,14 +167,14 @@
     const n = (D.n || {})[t] || 0, here = c => topicOf(c) === t;
     // no clock: everything new for this sitting and everything due is asked
     let fr = newCards(S, D).filter(here); const due = dueCards(S, D).filter(here);
-    if (!fr.length && n < ROUND && !cardsOf(t).some(c => S.cards[c])) fr = cardsOf(t);        // a topic whose cards come later opens when he opens it
+    if (!fr.length && n < leastOf(t) && !cardsOf(t).some(c => S.cards[c])) fr = cardsOf(t);        // a topic whose cards come later opens when he opens it
     // a card that has waited too long goes first, so nothing starves behind the new ones; among place words the new ones lead
     const late = t === 'place' ? [] : due.map(x => [D.sitting - S.cards[x].last - GAPS[S.cards[x].box], x]).filter(x => x[0] > 0).sort((p, q) => q[0] - p[0]);
     if (late.length) return { kind: 'card', cid: late[0][1], mode: 'due' };
     if (fr.length) return { kind: 'card', cid: fr[0], mode: 'first' };
     if (due.length) return { kind: 'card', cid: due[0], mode: 'due' };
     const r = D.misses.find(x => here(x) && !D.retried.includes(x)); if (r) return { kind: 'card', cid: r, mode: 'retry' };
-    if (n < ROUND) return { kind: 'card', cid: practice(S, t, n), mode: 'free' };
+    if (n < leastOf(t)) return { kind: 'card', cid: practice(S, t, n), mode: 'free' };
     return { kind: 'done' };
   }
 
@@ -285,6 +291,6 @@
     return { v: 'right' };
   }
 
-  const X = { PREPS, GAPS, TOP, READY, LEECH, ROUND, TOPICS, PER, topicOf, cardsOf, count, score, scores, mean, record, finished, finish, wayTo, way, setOut, uncover, suggest, practice, NET, CLIMB, PLAN, SOON, ALL, kindOf, nameOf, stackOf, isPrep, fresh, freshDay, isDue, firstLook, settle, rungEarned, light, inRow, nextFind, waiting, ready, leeches, newCards, dueCards, next, norm, same, litMask, changed, factsOf, refText, art, sentence, check, dist };
+  const X = { PREPS, GAPS, TOP, READY, LEECH, ROUND, leastOf, TOPICS, PER, topicOf, cardsOf, count, score, scores, mean, record, finished, finish, wayTo, way, setOut, uncover, suggest, practice, NET, CLIMB, PLAN, SOON, ALL, kindOf, nameOf, stackOf, isPrep, fresh, freshDay, isDue, firstLook, settle, rungEarned, light, inRow, nextFind, waiting, ready, leeches, newCards, dueCards, next, norm, same, litMask, changed, factsOf, refText, art, sentence, check, dist };
   if (typeof module !== 'undefined') module.exports = X; else root.LOGIC = X;
 })(typeof window !== 'undefined' ? window : globalThis);
