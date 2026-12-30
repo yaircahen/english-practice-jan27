@@ -25,7 +25,8 @@ what those do not. **This repo is public: nothing from the child's results, answ
   landscape with the house in it, and an owed lesson opens under its own topic's name. Cards, rules and save are untouched. Left for after
   the test: the right answer turns red even when he chose another; some movement stays with "reduce motion" on.
 - Version 2.1.0, prepared on 30 Dec at the owner's request, waits for the owner's word: no time limit on a sitting. The stop for cards, the
-  minutes kept for the place words and the stop for sentences about his room are gone. The save is untouched.
+  minutes kept for the place words and the stop for sentences about his room are gone. Five and ten right in a row bring wind and blossom;
+  the count is `row` in the day, and older versions ignore it.
 - Not tested by us: a real iPad (voice, touch, keyboard, the home-screen icon). The owner checks it.
 
 ## Changing it while it is in use

@@ -64,6 +64,9 @@
     crate: [1050, .7, k => { tone(k, { f: 150, to: 70, dur: .2, v: .7, a: .004 }); hiss(k, { f: 420, dur: .09, v: .5, type: 'lowpass', a: .002 });
       tone(k, { at: .16, f: 190, to: 330, dur: .3, v: .11, a: .06, type: 'sawtooth' }); hiss(k, { at: .16, f: 600, to: 1000, dur: .3, v: .2, q: 7, a: .08 });
       chord(k, .46, [392, 493.9, 587.3, 784], .57, .22); }],
+    // the wind for a run of right answers: quiet, since the English voice speaks over it
+    breeze: [1100, .8, k => { hiss(k, { f: 380, to: 900, dur: 1.05, v: .2, a: .45, q: .9 }); }],
+    wind: [1900, .8, k => { hiss(k, { f: 320, to: 1100, dur: 1.6, v: .24, a: .6, q: .9 }); [784, 880, 1174.7].forEach((f, i) => tone(k, { at: .5 + i * .3, f, dur: .7, v: .07, a: .03 })); }],
     drop: [200, 1.6, k => { tone(k, { f: 190, to: 95, dur: .18, v: .65, a: .005 }); tone(k, { f: 380, to: 200, dur: .09, v: .18 }); hiss(k, { f: 500, dur: .07, v: .25, type: 'lowpass', a: .003 }); }]
   };
 

@@ -184,22 +184,25 @@
     if (!ok) ses.sub = tipOf(ses.cid);       // and why
     const lit = ok && !['do', 'free'].includes(ses.mode);
     if (lit) L.light(S, FINDS, Math.random, hides);
+    // the end of a lesson is not a part of the row, and a word he has never met does not end one
+    const row = ses.mode === 'do' || (ses.mode === 'first' && !ok) ? 0 : L.inRow(D, ok);
     tick(); save(); render();
-    Audio.speak(I.say, ok ? cheer(I, stack, up, lit) : 0);
+    Audio.speak(I.say, ok ? cheer(I, stack, up, lit, row) : 0);
   }
   // a right answer is seen and heard: the thing asked about moves, a lamp in the net lights, a card that floated up shows it.
   // Nothing here is waited for: the next tap always works. Returns how long the voice holds back.
-  function cheer(I, stack, up, lit) {
+  function cheer(I, stack, up, lit, row) {
     const mine = ses, q = s => $app.querySelector(s);
     const swim = (I.kind === 'word' || I.kind === 'shape') && ses.mode !== 'retry';
     const el = I.room ? find(I.asked || ses.selId || I.ans) : q('.mini.yes, .sonar, .pic, .line') || q('.scene');
     // one sound, not two: a card that floats up has its own. The voice comes soon after, whatever happened
     const len = SOUND.play(up ? (up === L.TOP ? 'surface' : up === L.READY ? 'reef' : 'rise') : stack === 'shoal' ? 'shoal' : stack === 'sonar' ? 'ping' : 'place');
     if (stack === 'sonar') FX.ring(el); else if (!swim) { if (I.ans !== 'wall') FX.hop(el); FX.bubbles(el); }
-    const after = () => { if (up) FX.rise(q('.float'), up >= L.READY); if (lit) netLight(el); };
+    const after = () => { if (up) FX.rise(q('.float'), up >= L.READY); if (lit) netLight(el); gust(row); };
     if (swim) shoal(I, () => { if (ses === mine) after(); }); else after();
     return Math.min(len, 700);
   }
+  const gust = row => { if (row) { FX.gust(row === 10); SOUND.play(row === 10 ? 'wind' : 'breeze'); } };      // five or ten in a row: the wind brings blossom
   function netLight(from) {                       // the lamp lights when the spark gets there
     const on = $app.querySelectorAll('.net .on'), to = on[on.length - 1], mine = ses; if (!to) return;
     to.classList.remove('on'); FX.light(from, to);
@@ -340,7 +343,7 @@
     if (!ok && ses.sel === 'near' && L.factsOf(R, B.room, [{ thing: ses.asked, slot: D.moved.to }]).some(q => q.prep === 'near' && q.refs.every(r => ses.f.refs.includes(r)))) { ses.say = enIn(T.nearToo); ses.sel = null; return render(); }
     ses.done = true; ses.ok = ok; ses.say = ok ? T.movedRight : T.missPick; if (!ok) ses.sub = tipOf('gap:' + ses.ans);
     if (ok && !D.moved.lit) { D.moved.lit = true; L.light(S, FINDS, Math.random, hides); }
-    tick(); save(); render(); let w = 0; if (ok) { const el = find(ses.asked); w = SOUND.play('place'); FX.hop(el); FX.bubbles(el); netLight(el); } Audio.speak(ses.full, w);
+    const row = L.inRow(D, ok); tick(); save(); render(); let w = 0; if (ok) { const el = find(ses.asked); w = SOUND.play('place'); FX.hop(el); FX.bubbles(el); netLight(el); gust(row); } Audio.speak(ses.full, w);
   }
   function startMine() {
     const D = day(), B = mine();
@@ -393,9 +396,10 @@
     S.rung = Math.max(S.rung, L.rungEarned(day()));
     ses.say = r.v === 'right' ? one(T.logRight) : r.v === 'unsure' ? T.logUnsure : T.why[r.why];
     if (r.v === 'right') L.light(S, FINDS, Math.random, hides);
+    const row = r.v === 'unsure' ? 0 : L.inRow(day(), r.v === 'right');
     tick(); save(); render();
     let wait = 0;
-    if (r.v === 'right') { const el = ses.rung < 4 && find(G.hid[ses.i]) || $app.querySelector('.line'); wait = SOUND.play('place'); FX.hop(el); FX.bubbles(el); netLight(el); }
+    if (r.v === 'right') { const el = ses.rung < 4 && find(G.hid[ses.i]) || $app.querySelector('.line'); wait = SOUND.play('place'); FX.hop(el); FX.bubbles(el); netLight(el); gust(row); }
     if (r.v !== 'unsure') Audio.speak(r.fix || text, wait);
   }
 

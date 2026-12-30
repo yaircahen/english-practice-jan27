@@ -32,7 +32,7 @@ JS, no build step, no backend. State is in `localStorage`. The UI copy is Hebrew
   `shape|there:<pattern>`, `art:<a|an|some|mass>`.
 - `logic.js` has no screen code, `rooms.js` and `ink.js` build strings only; keep it so, the tests load them in Node.
 - `R.finds` are rewards. They never go into `R.things` or a slot's `fits`, or they would turn up in the card questions.
-- A miss makes no sound and takes nothing from the net.
+- A miss makes no sound and takes nothing from the net. The run of right answers (`L.inRow`) is never shown or mentioned, only its fifth and tenth.
 - In `rooms.js` a slot's `prep` is the one best answer; `also` lists what else is true there. A true sentence missing
   from `also` could be marked wrong: be generous. The same goes for `fixed`, the facts about the furniture. `row` holds
   three loose things side by side, for questions only.

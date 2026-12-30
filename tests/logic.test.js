@@ -148,6 +148,11 @@ test('a rung: both of the log, or four right with his cabin, and one step a day 
   A.equal(L.rungEarned(D([0, 2], [1, 1, 1, 1, 1, 1])), 2, 'one step, however many are right');
   A.equal(L.rungEarned(D([1, 1], [1, 1], 4)), 4);
 });
+test('right answers in a row: the fifth and the tenth, then again, and a miss starts over', () => {
+  const D = sit(L.fresh(), 1), go = s => [...s].map(c => L.inRow(D, c === '+'));
+  A.deepEqual(go('++++++++++'), [0, 0, 0, 0, 5, 0, 0, 0, 0, 10]); A.deepEqual(go('+++++'), [0, 0, 0, 0, 5]);
+  A.deepEqual(go('-++++'), [0, 0, 0, 0, 0]); A.deepEqual(go('+'), [5]); delete D.row; A.equal(L.inRow(D, true), 0, 'a day saved before this');
+});
 test('a miss leaves the net alone', () => {
   const S = L.fresh(); L.light(S, ['a'], () => 0); L.firstLook(S, sit(S, 1), 'gap:in', false, 'a'); L.settle(S, sit(S, 2), 'gap:in', false, 'b'); A.equal(S.net, 1);
 });

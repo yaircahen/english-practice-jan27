@@ -84,6 +84,14 @@
     return got;
   }
 
+  // right answers in a row: the fifth and the tenth stir the wind, then it starts over. -> 5, 10 or 0
+  // Nothing on the screen counts them, and a run that ends says nothing.
+  function inRow(D, ok) {
+    if (!ok) { D.row = 0; return 0; }
+    D.row = (D.row || 0) + 1; const n = D.row; if (n >= 10) D.row = 0;
+    return n === 5 || n === 10 ? n : 0;
+  }
+
   // ---------- the five scores, 0 to 100. A card counts in full from Box 3, where it is ready ----------
   function score(S, t) {
     if (t === 'write') {                             // three rungs passed are 75; the last four sentences at the rung he is on fill the next quarter
@@ -265,6 +273,6 @@
     return { v: 'right' };
   }
 
-  const X = { PREPS, GAPS, TOP, READY, LEECH, ROUND, TOPICS, PER, topicOf, cardsOf, count, score, scores, mean, record, finished, finish, suggest, practice, NET, RETRY_MAX, CLIMB, PLAN, SOON, ALL, kindOf, nameOf, stackOf, isPrep, fresh, freshDay, isDue, firstLook, settle, rungEarned, light, nextFind, waiting, ready, leeches, newCards, dueCards, next, norm, same, litMask, changed, factsOf, refText, art, sentence, check, dist };
+  const X = { PREPS, GAPS, TOP, READY, LEECH, ROUND, TOPICS, PER, topicOf, cardsOf, count, score, scores, mean, record, finished, finish, suggest, practice, NET, RETRY_MAX, CLIMB, PLAN, SOON, ALL, kindOf, nameOf, stackOf, isPrep, fresh, freshDay, isDue, firstLook, settle, rungEarned, light, inRow, nextFind, waiting, ready, leeches, newCards, dueCards, next, norm, same, litMask, changed, factsOf, refText, art, sentence, check, dist };
   if (typeof module !== 'undefined') module.exports = X; else root.LOGIC = X;
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -113,7 +113,10 @@ Boxes count sittings, not dates, so a missed day breaks nothing.
 - **At once:** a sound, and the thing asked about moves. A card that floats up shows it. The next tap never waits.
 - **The net:** each right answer, but not the one that ends a lesson, lights one lamp. Twelve bring up a find: one of 24, his own plural words each in a ring of ink.
   That a find comes is certain, which one is a surprise, and none comes twice. The count carries over to the next sitting.
-- **A miss** has no sound and takes nothing away. No streaks, points or countdowns: a broken streak punishes a miss.
+- **A miss** has no sound and takes nothing away. No points or countdowns.
+- **Right answers in a row** (the owner, 30 Dec): at five the wind takes blossom across the screen, at ten there is more of it, with birds, and the
+  count starts over. Nothing shows the count and nothing marks its end, since a broken streak punishes a miss. A first look at a new word that
+  is not right does not end it; neither does a sentence the checker cannot judge. It starts over each day.
 - The bell turns the sounds off. The English voice stays.
 
 ### 4.3b Choosing the order

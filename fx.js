@@ -84,6 +84,27 @@
       const W = root.innerWidth, H = root.innerHeight;
       for (let i = 0; i < 18; i++) bubble(W * (i + rand(.1, .9)) / 18, H - rand(10, H * .35), rand(-20, 20), -rand(40, 110), rand(120, H * .45), rand(8, 22), rand(750, 950), rand(0, 180));
     },
+    // the wind takes blossom from the branch across the screen; the big one brings birds too
+    gust(big) {
+      const W = root.innerWidth, H = root.innerHeight;
+      if (still() || !doc().body.animate) { const l = add('fx-lamp', 0, 0, undefined, undefined, 1240); move(l, [{ opacity: 0 }, { opacity: 1, offset: .4 }, { opacity: 0 }], { duration: 1200, fill: 'both' }); return; }
+      for (let i = 0, n = big ? 34 : 14; i < n; i++) {
+        const x = rand(-.12, .3) * W, y = rand(-.08, .3) * H, s = rand(9, big ? 20 : 16), ms = rand(1900, 2900), wait = rand(0, big ? 1100 : 600), dx = rand(.6, 1.05) * W, dy = rand(.3, .75) * H, a = rand(0, 360), t = rand(200, 520);
+        const d = add('fx-bubble', x, y, s, s, ms + wait + 60);
+        move(d, [
+          { transform: `translate(0, 0) rotate(${a}deg)`, opacity: 0 },
+          { transform: `translate(${dx * .3}px, ${dy * .18}px) rotate(${a + t * .3}deg)`, opacity: .85, offset: .25 },
+          { transform: `translate(${dx * .65}px, ${dy * .72}px) rotate(${a + t * .7}deg)`, opacity: .8, offset: .65 },
+          { transform: `translate(${dx}px, ${dy}px) rotate(${a + t}deg)`, opacity: 0 }
+        ], { duration: ms, delay: wait, fill: 'both', easing: 'linear' });
+      }
+      if (big) for (let i = 0; i < 7; i++) {
+        const s = rand(24, 40), x = -40 - Math.abs(i - 3) * 34, y = H * .3 + (i - 3) * 26, ms = 3000 + rand(0, 200);
+        const d = add('fx-bird', x, y, s, s * .5, ms + 60);
+        d.innerHTML = '<svg viewBox="0 0 34 17" width="100%" height="100%"><path d="M1 5Q10 1 16 11Q22 0 33 2Q23 5 16 16Q10 6 1 5Z" fill="#23292c"/></svg>';
+        move(d, [{ transform: 'translate(0, 0)', opacity: 0 }, { opacity: .75, offset: .12 }, { transform: `translate(${W * .5}px, ${-H * .12}px)`, opacity: .75, offset: .5 }, { transform: `translate(${W + 240}px, ${-H * .2}px)`, opacity: .5 }], { duration: ms, fill: 'both', easing: 'linear' });
+      }
+    },
     light(fromEl, toEl) {
       const to = box(toEl); if (!to) return;
       if (still()) return glow(to, 500);
