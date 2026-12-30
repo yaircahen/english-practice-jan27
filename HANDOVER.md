@@ -35,6 +35,9 @@ what those do not. **This repo is public: nothing from the child's results, answ
 - Released on 30 Dec, version 2.2.1, at the owner's word: no topic on the home page is marked as the one to begin with.
 - Released on 30 Dec, version 2.2.2, at the owner's word. *Irregular plurals* opened in the first two rounds asked mouse five times; now a topic with fewer than
   five cards out brings its next ones forward, and practice leaves what was already asked in the round for last. Cards, ids and save are the same.
+- Version 2.4.1, on a branch, not released: fixes from an outside review of 2.4.0. "Next round" opens Plurals before the irregular ones; never two irregular in a row
+  (`odd` in the day); the summary counts every answer; four lines for the branch; all eight paintings together after the last part (`finale` in the save, shown once);
+  *a / an / some* leaves out plurals of words he has not met. Older versions ignore the new fields.
 - Version 2.4.0, on a branch, not released, at the owner's word: *Plurals* mixes in irregular ones he has already met (`among` in the day; older versions ignore it).
   Card ids and scores are the same. It holds 2.3.0 and 2.2.3 too.
 - Version 2.3.0, on a branch, not released, at the owner's word: a topic with no new part to uncover ends with a branch where the words he got right open

@@ -44,18 +44,18 @@ wind moves things about. The octopus and the ship are gone, at his request.
 | a / an / some | 4, each with a new noun every time | By box |
 
 - **The home page** shows the six, each with its score and its line, and the chart of them all together. None is marked as
-  the one to begin with (the owner, 30 Dec). "Next round" opens the first in this order: place words, irregular, plurals, There is / are, a / an / some, writing. He may open any of them, in any order.
+  the one to begin with (the owner, 30 Dec). "Next round" opens the first in this order: place words, plurals, irregular, There is / are, a / an / some, writing. He may open any of them, in any order.
 - **The chart** has a point for each day. It starts at 0 the day before the first sitting. Days before 29 Dec were not
   written down: that part is dotted. *a / an / some* has no score of its own before 30 Dec, and the total of those days is of the other five. A score can go down after a miss. Nothing is said about it.
 - **The paintings** follow what he has conquered (the owner, 30 Dec), so they last exactly as long as the game. Eight, five parts each: The Great
   Wave, The Starry Night, Girl with a Pearl Earring, The Scream, Water Lilies, The Creation of Adam (the hands), Mona Lisa, Sunflowers. Dalí's is
   still under copyright. The parts still covered are spread over the way he has left: every card ready, and the writing on its last rung. They come
-  out when a topic is done. The last one comes with the last step. Nothing covers a part again. Whoever starts with almost nothing left goes on
+  out when a topic is done. The last one comes with the last step, and then, once, all eight are shown together, with the wind and the birds. Nothing covers a part again. Whoever starts with almost nothing left goes on
   to the top box. A finished round gives no part of its own: rounds have no end, paintings do. One exception: the first
   topic he ever closes brings the first part, borrowed from those to come, so he sees early that something is under the ink.
 - **The end of a topic** (the owner, 30 Dec): when a part comes out, the painting, and only then. Any other time a branch in blossom, where the words he got
   right in that topic open one by one, up to twelve. With none, the branch sways in the wind, and nothing is said. Under both, the topic's name and its score, bare.
-- **The end of a round** shows it in numbers: right answers, new cards, cards that bloomed, parts uncovered, and each score before and after. Bare.
+- **The end of a round** shows it in numbers: right answers out of all he answered, practice too, new cards, cards that bloomed, parts uncovered, and each score before and after. Bare.
 - The boxes are a branch, a bud, a blossom and a tree in bloom. The blossom, Box 3, is ready.
 - His room and everything he found stay as they were.
 
@@ -102,9 +102,10 @@ is the log, his room, and sentences about it. A topic asks at least five questio
 A topic already closed can be played again for fun, and moves nothing either.
 
 **Plurals asks irregular ones too** (the owner, 30 Dec): the test does not say which is which. About every third question there is an irregular plural he has
-already met, up to four a round, on top of the topic's own five. Nothing marks it: same question, same name at the top. One that is due is asked for real and moves its
+already met, up to four a round, never two in a row, on top of the topic's own five. Nothing marks it: same question, same name at the top. One that is due is asked for real and moves its
 card, so it is not asked again as due in its own topic; the others are practice. The score stays with *Irregular plurals*, which goes on as a topic, where new ones are met,
-and asks up to two questions less when some were asked here. A missed one comes round again in whichever of the two topics is open.
+and asks up to two questions less when some were asked here. One that was due and
+missed comes round again in whichever of the two topics is open; practice, as always, does not. "Next round" opens Plurals first, so what is due turns up here, unmarked.
 
 There is no time limit (the owner, 30 Dec): every topic asks all that is new or due that day, however long it has been. He may stop anywhere
 and go on later the same day. The minutes are still counted, for the parent's screen only.

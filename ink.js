@@ -94,7 +94,7 @@
 
   // ---------- the branch at the end of a topic: every word he got right there opens on it as a blossom ----------
   // words: up to WORDS of them; | parts a long one into lines. A place with no word draws nothing, so nothing on the branch looks missing
-  const SPOTS = [[330, 196, 1], [640, 382, 0], [790, 190, 1], [190, 392, 0], [560, 96, 1], [410, 474, 0], [900, 372, 0], [130, 178, 1], [965, 92, 1], [745, 488, 0], [250, 84, 1], [62, 492, 0]];
+  const SPOTS = [[330, 196, 1], [640, 382, 0], [790, 190, 1], [190, 392, 0], [560, 96, 1], [410, 474, 0], [900, 372, 0], [778, 504, 0], [965, 92, 1], [130, 178, 1], [250, 84, 1], [62, 492, 0]];
   const WORDS = SPOTS.length;
   function branch(words) {
     const Y = x => 306 - x * .05 + Math.sin(x / 150) * 13, q = dice(412), esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;');

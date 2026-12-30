@@ -114,6 +114,8 @@
 
   // ---------- one question for a card ----------
   const SHAPE_OF = cid => (L.kindOf(cid) === 'word' ? K.words[L.nameOf(cid)].shape : L.nameOf(cid));
+  // a / an / some never prints the plural of a word he has not met yet: it would give the answer away
+  const artOf = name => K.art[name].filter(x => !Object.keys(K.words).some(w => !S.cards['word:' + w] && L.ALL.includes('word:' + w) && x.t === '___ ' + K.words[w].pl));
   function freshest(cid, list, key) {           // something this card has not shown lately
     const seen = (S.cards[cid] || {}).seen || [], keep = Math.max(1, Math.min(8, Math.floor(list.length * .7)));
     const last = seen.slice(-keep), pool = list.filter(x => !last.includes(key(x)));
@@ -149,7 +151,7 @@
     }
     if (kind === 'word') { const w = K.words[name]; return { kind, en: name, ans: w.pl, he: w.he, e: w.e, key: name, say: w.pl, blanks: help }; }
     if (kind === 'shape') { const w = freshest(cid, K.shapes[name].filter(o => !S.finds.some(id => R.finds[id].word === o.pl)), o => o.en); return { kind, en: w.en, ans: w.pl, he: w.he, e: w.e, key: w.en, say: w.pl, blanks: help }; }
-    if (kind === 'art') { const x = freshest(cid, K.art[name], o => o.t); return { kind, t: x.t, he: x.he, e: x.e, ans: x.ans, key: x.t, say: x.t.replace('___', x.ans), opts: ['a', 'an', 'some'].filter(o => !help || o === x.ans || o === C.artFoe[name]) }; }
+    if (kind === 'art') { const x = freshest(cid, artOf(name), o => o.t); return { kind, t: x.t, he: x.he, e: x.e, ans: x.ans, key: x.t, say: x.t.replace('___', x.ans), opts: ['a', 'an', 'some'].filter(o => !help || o === x.ans || o === C.artFoe[name]) }; }
     const x = freshest(cid, K.there[name], o => o.t), ans = x.be === 'is' ? 'There is' : 'There are';
     return { kind, t: x.t, he: x.he, e: x.e, n: x.n, ans, key: x.t, say: x.t.replace('___', ans), typed: box >= 2 && !help, sonarFirst: box === 1 || help, opts: ['There is', 'There are'] };
   }
@@ -190,7 +192,7 @@
     else if (ses.mode === 'free') { if (!extra) L.count(D, ses.cid); }
     else { D.pending = null; if (!ok && !D.misses.includes(ses.cid)) D.misses.push(ses.cid); }   // the "do" that ends a lesson moves nothing; missed, it comes round once more
     if (ok && ses.mode !== 'do' && !extra) won(L.askedIn(D, ses.cid), wonOf(I));
-    if (!['do', 'free'].includes(ses.mode)) tally(ok, ses.mode === 'first', up === L.READY);
+    tally(ok, ses.mode === 'first', up === L.READY);
     const c = S.cards[ses.cid]; if (c) c.seen = (c.seen || []).concat(I.key).slice(-12);
     if (ok) ses.say = one(T.right[stack]);
     else if (N && his.replace(/ /g, '').toLowerCase() === I.ans.replace(/ /g, '').toLowerCase()) ses.say = T.missSpace;
@@ -204,7 +206,7 @@
     tick(); save(); render();
     Audio.speak(I.say, ok ? cheer(I, stack, up, lit, row) : 0);
   }
-  // what the end of a round shows. A round begun before this was counted has no tally
+  // what the end of a round shows: every question he answered, practice too. A round begun before this was counted has no tally
   function tally(ok, isNew, bloomed) { const D = day(); if (!D.tally) return; D.tally.n++; if (ok) D.tally.ok++; if (isNew) D.tally.fresh++; if (bloomed) D.tally.bloom++; }
   // the words he got right in each topic of this round, for the branch at its end
   function won(t, w) { const D = day(), a = (D.won = D.won || {})[t] = D.won[t] || []; if (!a.includes(w)) a.push(w); }
@@ -255,7 +257,7 @@
     if (kind === 'noun') ses.I = makeItem(cid, 'first');
     else if (L.isPrep(cid)) { ses.k = 0; ses.spot = { ans: name, k: 1 + Math.floor(Math.random() * 2), opts: shuffle([name, other]) }; }
     else if (kind === 'there') { const p = shuffle(K.there[name]); ses.three = p.slice(0, 3); ses.spot = { x: p[3], ans: p[3].be, opts: ['is', 'are'] }; }
-    else if (kind === 'art') { const p = shuffle(K.art[name]); ses.three = p.slice(0, 3); ses.spot = { x: p[3], ans: p[3].ans, opts: ['a', 'an', 'some'].filter(o => o === p[3].ans || o === C.artFoe[name]) }; }
+    else if (kind === 'art') { const p = shuffle(artOf(name)); ses.three = p.slice(0, 3); ses.spot = { x: p[3], ans: p[3].ans, opts: ['a', 'an', 'some'].filter(o => o === p[3].ans || o === C.artFoe[name]) }; }
     else {
       const sh = SHAPE_OF(cid); ses.shape = sh;
       if (!ses.short) {
@@ -311,9 +313,11 @@
   function piece() {
     const D = day(); if (D.sitting == null) return ACT.home();        // the day turned while a painting was on the screen: the parts still due wait for the next topic
     const got = L.uncover(S, INK.ART.length, true); if (D.tally) D.tally.parts += got;
-    if (!got && ['piece', 'branch'].includes(ses.view)) return D.done ? endRound() : ACT.home();
+    // the last part of the last painting: all of them together, once
+    if (!got && !S.finale && S.parts >= INK.ART.length * L.PER) { S.finale = true; save(); ses = { view: 'finale' }; render(); FX.gust(true); return SOUND.play('wind'); }
+    if (!got && ['piece', 'branch', 'finale'].includes(ses.view)) return D.done ? endRound() : ACT.home();
     // the painting shows only when a part of it comes out. Any other time, the words he got right open on a branch
-    save(); ses = got ? { view: 'piece', t: D.at, got } : { view: 'branch', t: D.at, words: ((D.won || {})[D.at] || []).slice(-INK.WORDS) }; render(); SOUND.play(got ? 'crate' : 'breeze');
+    save(); ses = got ? { view: 'piece', t: D.at, got } : { view: 'branch', t: D.at, words: ((D.won || {})[D.at] || []).slice(-INK.WORDS), line: (S.sittings + D.fin.length) % T.branch.length }; render(); SOUND.play(got ? 'crate' : 'breeze');
   }
   function endRound() { save(); ses = { view: 'round' }; render(); }
 
@@ -571,6 +575,7 @@
   // the line of one topic. Days from before it had a score of its own are skipped, and the way over them is dotted
   const lineOf = (p, i) => p.map((x, j) => Object.assign({}, x, { v: x.all[i], gap: x.gap || (j > 0 && p[j - 1].all[i] == null) })).filter(x => x.v != null);
 
+  const works = () => `<div class="gallery">${INK.ART.map((a, k) => { const n = Math.max(0, Math.min(L.PER, S.parts - k * L.PER)); return `<div class="work">${INK.painting(k, n)}${n >= L.PER ? artName(a) : n ? `<div class="gloss">${fill(T.parts, { n })}</div>` : ''}</div>`; }).join('')}</div>`;
   const topicScore = () => `<div class="closed">${INK.ring(L.score(S, ses.t))}<span><bdi>${C.topics[ses.t][0]}</bdi></span></div>`;
   const VIEWS = {
     story: () => `<div class="center"><h1>${C.title}</h1><div class="say big">${T.story}</div>${btn('story', T.storyBtn, 'go')}</div>`,
@@ -643,7 +648,7 @@
       const k = Math.min(INK.ART.length - 1, Math.floor((S.parts - ses.got) / L.PER)), n = S.parts - k * L.PER, a = INK.ART[k], whole = n >= L.PER;
       return `<div class="center piece"><div class="say big">${whole ? T.whole : T.piece[S.parts % T.piece.length]}</div>${INK.painting(k, n, ses.got)}${whole ? artName(a) : ''}${topicScore()}${btn('more', T.next)}</div>`;
     },
-    branch: () => `<div class="center piece"><div class="say big">${ses.words.length ? T.branch : ''}</div>${INK.branch(ses.words)}${topicScore()}${btn('more', T.next)}</div>`,
+    branch: () => `<div class="center piece"><div class="say big">${ses.words.length ? T.branch[ses.line] : ''}</div>${INK.branch(ses.words)}${topicScore()}${btn('more', T.next)}</div>`,
     // the round in numbers, bare: nothing is said about them, up or down
     round() {
       const t = day().tally, now = L.scores(S), box = (n, label) => `<div class="stat"><b dir="ltr">${n}</b><span>${label}</span></div>`;
@@ -651,7 +656,8 @@
         <div class="turns">${L.TOPICS.map((k, i) => `<div>${INK.ring(now[i])}<b><bdi>${C.topics[k][0]}</bdi></b>${t ? `<span dir="ltr">${t.from[i]} → ${now[i]}</span>` : ''}</div>`).join('')}</div>
         <div class="row">${btn('again', T.roundNext, 'go')}${btn('home', T.toHome, 'ghost')}</div></div>`;
     },
-    gallery: () => `<div class="top"><div class="where">${homeBtn()}<b>${T.gallery}</b></div></div><div class="gallery">${INK.ART.map((a, k) => { const n = Math.max(0, Math.min(L.PER, S.parts - k * L.PER)); return `<div class="work">${INK.painting(k, n)}${n >= L.PER ? artName(a) : n ? `<div class="gloss">${fill(T.parts, { n })}</div>` : ''}</div>`; }).join('')}</div>`,
+    gallery: () => `<div class="top"><div class="where">${homeBtn()}<b>${T.gallery}</b></div></div>${works()}`,
+    finale: () => `<div class="say big">${T.finale}</div>${works()}<div class="row">${btn('more', T.next)}</div>`,
     chart() {
       const p = days(), rows = p.filter(x => x.label).reverse();
       return `<div class="top"><div class="where">${homeBtn()}<b>${T.chart}</b></div></div><div class="center wide chartpage">${INK.chart(p.map(x => Object.assign({ v: L.mean(x.all) }, x)), T.total)}

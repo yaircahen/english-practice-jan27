@@ -32,7 +32,7 @@
   const stackOf = cid => STACK[kindOf(cid)];
   // the six topics of the home page, in his order. S.hist keeps the scores by this order, so a new topic goes at the end
   const TOPICS = ['plural', 'write', 'irregular', 'there', 'place', 'art'];
-  const SEAL = ['place', 'irregular', 'plural', 'there', 'art', 'write'];      // the order in which "next round" opens a topic: place words first. The home page marks none
+  const SEAL = ['place', 'plural', 'irregular', 'there', 'art', 'write'];      // the order in which "next round" opens a topic: place words first, and plurals ahead of the irregular ones, so those that are due turn up among the regular. The home page marks none
   const IRREGULAR = ids('word', ['foot', 'mouse', 'woman', 'child', 'goose', 'man', 'tooth', 'sheep', 'deer', 'fish']);
   const topicOf = cid => (IRREGULAR.includes(cid) ? 'irregular' : kindOf(cid) === 'art' ? 'art' : { cabin: 'place', shoal: 'plural', sonar: 'there' }[stackOf(cid)]);
   const cardsOf = t => ALL.filter(cid => topicOf(cid) === t);
@@ -50,7 +50,7 @@
   const rose = c => { c.best = Math.max(c.best || 0, c.box); };      // the highest box a card has reached. The paintings go by it
   // the topic a card is asked in. The test does not say which plurals follow a rule, so Plurals asks irregular ones too (among: which, in this round)
   const askedIn = (D, cid) => (D.at === 'plural' && topicOf(cid) === 'irregular' ? 'plural' : topicOf(cid));
-  const count = (D, cid) => { const t = askedIn(D, cid); D.n = D.n || {}; D.n[t] = (D.n[t] || 0) + 1; if (t !== topicOf(cid)) (D.among = D.among || []).push(cid); };   // questions of a topic today
+  const count = (D, cid) => { const t = askedIn(D, cid); D.n = D.n || {}; D.n[t] = (D.n[t] || 0) + 1; if (t === 'plural') D.odd = t !== topicOf(cid); if (t !== topicOf(cid)) (D.among = D.among || []).push(cid); };   // questions of a topic today
   function firstLook(S, D, cid, ok, date) {
     S.first[cid] = ok; count(D, cid);
     S.cards[cid] = { box: ok ? 2 : 1, last: D.sitting, up: date, miss: 0, seen: (S.cards[cid] || {}).seen || [] };
@@ -165,7 +165,7 @@
   const AMONG = 4;
   function among(S, D, regs) {
     const had = [...new Set(D.among || [])], k = had.length, dice = n => (n * 7919 + D.sitting * 104729) % 1009;
-    if (k >= AMONG || regs < 1 + 2 * k + dice(k + 1) % 2) return null;
+    if (D.odd || k >= AMONG || regs < 1 + 2 * k + dice(k + 1) % 2) return null;
     const c = IRREGULAR.filter(x => S.cards[x] && !had.includes(x)), due = x => isDue(S.cards[x], D.sitting, D.date), now = x => S.cards[x].last === D.sitting;
     const x = c.sort((a, b) => due(b) - due(a) || now(a) - now(b) || S.cards[a].box - S.cards[b].box || dice(ALL.indexOf(a)) - dice(ALL.indexOf(b)))[0];
     return x ? { kind: 'card', cid: x, mode: due(x) ? 'due' : 'free' } : null;
@@ -202,7 +202,10 @@
     if (late.length) return { kind: 'card', cid: late[0][1], mode: 'due' };
     if (fr.length) return { kind: 'card', cid: fr[0], mode: 'first' };
     if (due.length) return { kind: 'card', cid: due[0], mode: 'due' };
-    const r = D.misses.find(x => (here(x) || (t === 'plural' && mix.includes(x))) && !D.retried.includes(x)); if (r) return { kind: 'card', cid: r, mode: 'retry' };
+    const again = D.misses.filter(x => (here(x) || (t === 'plural' && mix.includes(x))) && !D.retried.includes(x)), r = again.find(x => here(x) !== !D.odd) || again[0];
+    // two irregular plurals never follow each other here, second goes too: a regular one comes between them
+    if (r && t === 'plural' && D.odd && !here(r)) { const reg = practice(S, t, n, D.sitting); if (reg) return { kind: 'card', cid: reg, mode: 'free' }; }
+    if (r) return { kind: 'card', cid: r, mode: 'retry' };
     if (n < leastOf(t)) return { kind: 'card', cid: practice(S, t, t === 'irregular' ? (D.n || {})[t] || 0 : n, D.sitting, mix), mode: 'free' };
     return { kind: 'done' };
   }

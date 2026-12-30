@@ -1,7 +1,7 @@
 const test = require('node:test'), A = require('node:assert');
 const L = require('../logic.js');
 const sit = (S, n) => Object.assign(L.freshDay(), { sitting: n });
-const SEALED = ['place', 'irregular', 'plural', 'there', 'art', 'write'];
+const SEALED = ['place', 'plural', 'irregular', 'there', 'art', 'write'];
 // plays sittings with a chance of a right answer; sec per card is a guess
 function play(sittings, known, p, seed = 1, slow = 1, short = 0, order = () => SEALED) {      // short: how many of the first sittings had the old limit of 10.5 minutes
   let r = seed; const rnd = () => (r = (r * 48271) % 2147483647) / 2147483647;
@@ -130,6 +130,24 @@ test('plurals: irregular ones he has met come among the regular ones, never two 
   const M = L.fresh(); run(M, sit(M, 1), 'irregular'); const D = sit(M, 2), first = run(M, D, 'plural', x => !odd(x)), bad = first.filter(x => odd(x) && x.mode === 'due').map(x => x.cid);
   A.ok(bad.length); bad.forEach(c => A.equal(first.filter(x => x.cid === c && x.mode === 'retry').length, 1, 'missed here, it comes round here')); A.ok(!D.misses.some(c => !D.retried.includes(c)));
 });
+test('plurals: never two irregular ones in a row, whatever he misses and however he moves between the topics, and those due come here', () => {
+  let due = 0, free = 0;
+  for (let s = 1; s <= 60; s++) {
+    let r = s * 7919; const rnd = () => (r = (r * 48271) % 2147483647) / 2147483647, S = L.fresh();
+    for (let n = 1; n <= 9; n++) {
+      const D = sit(S, n); let last = false, asked = 0; D.at = 'plural';
+      while (!(L.finished(D, 'plural') && L.finished(D, 'irregular'))) {
+        A.ok(++asked < 200, 'it ends'); if (s % 2 && rnd() < .15) D.at = D.at === 'plural' ? 'irregular' : 'plural';
+        if (L.finished(D, D.at)) D.at = D.at === 'plural' ? 'irregular' : 'plural';
+        const x = L.next(S, D, D.at); if (x.kind === 'done') { L.finish(D, D.at); continue; }
+        const ok = rnd() < .5; if (D.at === 'plural') { const odd = L.topicOf(x.cid) === 'irregular'; A.ok(!(odd && last), `${s} ${n} ${x.cid}`); last = odd; if (odd && s % 2 === 0) { if (x.mode === 'due') due++; else if (x.mode === 'free') free++; } }
+        if (x.mode === 'first') { L.firstLook(S, D, x.cid, ok, 'a'); D.pending = null; } else if (x.mode === 'due') L.settle(S, D, x.cid, ok, 'a'); else { if (x.mode === 'retry') D.retried.push(x.cid); L.count(D, x.cid); }
+      }
+      A.ok(!D.misses.some(c => !D.retried.includes(c)), 'every miss came round');
+    }
+  }
+  A.ok(due > free * 4, `${due} ${free}`);
+});
 test('plurals played again for fun are mixed too, and move nothing', () => {
   const S = L.fresh(); S.sittings = 3; ['word:bag', 'word:box', 'word:mouse', 'word:child'].forEach(c => { S.cards[c] = { box: 2, last: 1, up: 'a', miss: 0 }; }); const b = JSON.stringify(S);
   const t = [0, 1, 2, 3, 4].map(i => L.topicOf(L.replay(S, 'plural', i))); A.deepEqual(t, ['plural', 'irregular', 'plural', 'plural', 'irregular']); A.equal(JSON.stringify(S), b);
@@ -143,7 +161,7 @@ test('a / an / some: a topic of its own from the first round, eight questions, e
   A.equal(L.PER, 5, 'a painting keeps its five parts');
 });
 test('topics: each is done once a round, and all six close it', () => {
-  const D = sit(L.fresh(), 1); A.equal(L.suggest(D), 'place'); L.finish(D, 'place'); L.finish(D, 'place'); A.deepEqual(D.fin, ['place']); A.equal(L.suggest(D), 'irregular'); A.ok(!D.done);
+  const D = sit(L.fresh(), 1); A.equal(L.suggest(D), 'place'); L.finish(D, 'place'); L.finish(D, 'place'); A.deepEqual(D.fin, ['place']); A.equal(L.suggest(D), 'plural'); A.ok(!D.done);
   SEALED.slice(1).forEach(t => L.finish(D, t)); A.ok(D.done); A.equal(L.suggest(D), null);
 });
 test('paintings: spread over the whole way, whatever was uncovered before, and the last part comes with the last step', () => {

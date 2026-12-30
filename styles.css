@@ -87,6 +87,8 @@ h1 { margin: 0; font-size: 40px; font-weight: 800; }
 .lines { display: flex; flex-wrap: wrap; gap: 12px 26px; justify-content: center; font-size: 15px; } .lines > div { display: grid; justify-items: center; gap: 2px; } .lines .num { font: 700 17px var(--en); }
 .chartpage table { border-collapse: collapse; font-size: 15px; width: 100%; } .chartpage th, .chartpage td { padding: 7px 8px; text-align: center; border-bottom: 1px solid var(--faint); } .chartpage th { font-weight: 600; color: var(--soft); }
 .gallery { flex: 1; min-height: 0; width: 100%; max-width: 1080px; overflow-y: auto; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 26px 22px; align-content: safe center; padding: 6px; }
+[data-view="finale"] .say { padding-top: 10px; } [data-view="finale"] .work .painting { max-height: 25dvh; }
+@media (max-aspect-ratio: 1/1) { [data-view="finale"] .work .painting { max-height: 14dvh; } [data-view="finale"] .gallery { gap: 16px 22px; } }
 .work { display: grid; gap: 10px; justify-items: center; align-content: center; } .work .painting { max-height: 29dvh; }
 .artname { display: grid; gap: 2px; text-align: center; font-size: 15px; } .artname b { font-size: 16px; }
 .piece { gap: 16px; max-width: 900px; } .piece .say { text-shadow: 0 0 5px var(--paper), 0 0 5px var(--paper), 0 0 9px var(--paper), 0 0 14px var(--paper); font-weight: 600; } .piece .painting { max-height: 54dvh; } .piece .artname { font-size: 18px; } .piece .artname b { font-size: 21px; }
