@@ -280,7 +280,7 @@
       const owed = Object.values(S.days).find(d => d !== D && d.pending);       // a lesson left open when the day turned
       const left = Object.values(S.days).find(d => d !== D && d.moved && !d.moved.done);       // never answered: the thing goes home
       if (left) { left.moved.done = true; const at = S.cabin.at[S.cabin.room], p = at.find(x => x.thing === left.moved.thing); if (p && !at.some(x => x.slot === left.moved.from)) p.slot = left.moved.from; }
-      if (!S.cabin || !mine().placement.length) D.moved = { done: true };       // nothing there this morning, so nothing was moved in the night
+      if (!S.cabin || !mine().placement.length) D.moved = { done: true };       // nothing there when the round began, so nothing was moved
       if (owed) { D.pending = owed.pending; owed.pending = null; S.cards[D.pending].last = D.sitting; }
     }
     D.at = t; lastTick = Date.now(); Audio.pick();
@@ -303,7 +303,8 @@
     L.finish(D, D.at); piece();
   }
   function piece() {
-    const D = day(), got = L.uncover(S, INK.ART.length); if (D.tally) D.tally.parts += got;
+    const D = day(); if (D.sitting == null) return ACT.home();        // the day turned while a painting was on the screen: the parts still due wait for the next topic
+    const got = L.uncover(S, INK.ART.length); if (D.tally) D.tally.parts += got;
     if (!got && ses.view === 'piece') return D.done ? endRound() : ACT.home();
     save(); ses = { view: 'piece', t: D.at, got }; render(); if (got) SOUND.play('crate');
   }
@@ -344,7 +345,7 @@
     const w = SOUND.play('drop'); FX.bubbles(find(thing), 6); if (!quiet) Audio.speak(ses.line, w);
   }
   const showPlace = (thing, slot, room) => { ses.f = factOf(room, { thing, slot }); ses.line = L.sentence(ses.f, 'the'); };
-  // overnight the wind moved one of his things. He finds the word for where it is; the thing goes back if he wants it back
+  // between rounds the wind moved one of his things. He finds the word for where it is; the thing goes back if he wants it back
   function startMoved() {
     const D = day(), B = mine();
     if (!D.moved) {

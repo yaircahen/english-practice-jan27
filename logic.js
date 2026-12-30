@@ -57,9 +57,14 @@
   }
   function settle(S, D, cid, ok, date) {
     const c = S.cards[cid], from = c.box; rose(c);
-    if (c.check !== date) c.check = null;             // it was asked after a night: checked, whichever way it went
-    if (ok) { if (c.last !== D.sitting) { c.box = Math.min(TOP, c.box + 1); if (from < READY && c.box >= READY && c.up === date) c.check = date; c.up = date; rose(c); } }      // up once a round
-    else { c.box = Math.max(1, c.box - 1); c.miss++; if (!D.misses.includes(cid)) D.misses.push(cid); if (isPrep(cid)) D.pending = cid; }   // a place word that slipped is taught again at once
+    const checked = !!c.check && c.check !== date; if (checked) c.check = null;             // it was asked after a night: checked, whichever way it went
+    if (ok) {
+      if (c.last !== D.sitting && !(checked && from >= READY)) {       // up once a round. A check that went right leaves a ready card where it is
+        c.box = Math.min(TOP, c.box + 1);
+        if (c.box >= READY && ((from < READY && c.up === date) || c.slip === date)) c.check = date;       // ready within a day, or again on the day it slipped: asked after a night
+        c.up = date; rose(c);
+      }
+    } else { c.box = Math.max(1, c.box - 1); c.miss++; c.slip = date; if (!D.misses.includes(cid)) D.misses.push(cid); if (isPrep(cid)) D.pending = cid; }   // a place word that slipped is taught again at once
     c.last = D.sitting; count(D, cid);
     return { from, to: c.box };
   }

@@ -136,6 +136,18 @@ test('rounds on one day: a card goes up once in each, and one that got ready wit
   const M = L.fresh(); L.firstLook(M, at(1, 'a'), c, true, 'a'); L.settle(M, at(2, 'a'), c, true, 'a'); L.settle(M, at(3, 'b'), c, false, 'b'); A.equal(M.cards[c].box, 2); A.ok(!M.cards[c].check); A.equal(M.cards[c].best, 3);
   const N = L.fresh(); L.firstLook(N, at(1, 'a'), c, true, 'a'); L.settle(N, at(2, 'b'), c, true, 'b'); A.ok(!N.cards[c].check, 'a night lay between: no check');
 });
+test('the check after a night: right leaves the card in its box, and a slip mended on the same day is checked too', () => {
+  const c = 'word:bag', go = (S, n, ok, date) => L.settle(S, sit(S, n), c, ok, date), due = (S, n, date) => L.dueCards(S, Object.assign(sit(S, n), { date })).includes(c);
+  const quick = n => { const S = L.fresh(); L.firstLook(S, sit(S, 1), c, true, 'a'); go(S, 2, true, 'a'); if (n === 4) go(S, 4, true, 'a'); A.equal(S.cards[c].box, n); A.equal(S.cards[c].check, 'a'); return S; };
+  [3, 4].forEach(n => { const S = quick(n); go(S, 5, true, 'b'); A.equal(S.cards[c].box, n, 'right: it stays'); A.ok(!S.cards[c].check); });
+  const U = quick(3); go(U, 5, true, 'b'); go(U, 7, true, 'b'); A.equal(U.cards[c].box, 4, 'after the check it goes up as before'); A.ok(!U.cards[c].check);
+  const W = quick(4); go(W, 5, false, 'b'); A.equal(W.cards[c].box, 3); A.ok(!W.cards[c].check, 'missed: down one');
+  [3, 4].forEach(box => {
+    const S = L.fresh(); S.cards[c] = { box, last: 5, up: 'a', miss: 0 }; go(S, 8, false, 'c'); A.equal(S.cards[c].box, box - 1);
+    go(S, 10, true, 'c'); A.equal(S.cards[c].box, box); A.ok(!due(S, 11, 'c')); A.ok(due(S, 11, 'd'), 'mended on the day it slipped');
+    const N = L.fresh(); N.cards[c] = { box, last: 5, up: 'a', miss: 0 }; go(N, 8, false, 'c'); go(N, 10, true, 'd'); A.ok(!N.cards[c].check, 'a night lay between');
+  });
+});
 test('the whole game in one day: every card gets ready and every painting comes out', () => {
   for (let k = 1; k <= 20; k++) {
     let r = k * 7919, n = 0; const rnd = () => (r = (r * 48271) % 2147483647) / 2147483647, S = L.fresh(); S.parts = 0; L.setOut(S);

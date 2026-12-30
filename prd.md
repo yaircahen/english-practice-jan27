@@ -94,7 +94,7 @@ Nothing runs out and nothing chases.
 ### 4.3 A round, or sitting
 
 He opens the topics one by one. In a topic: cards that waited past their turn, new ones, those that are due, then the second goes. Among the
-place words the new ones lead, and if his room has things in it, the wind has moved one overnight and that comes first. Writing
+place words the new ones lead, and if his room has things in it, the wind has moved one since the last round and that comes first. Writing
 is the log, his room, and sentences about it. A topic asks at least five questions, and *a / an / some* eight, so each of its four cards comes twice, in a changing order: when fewer cards wait, practice fills it up and moves nothing.
 A topic already closed can be played again for fun, and moves nothing either.
 
@@ -104,7 +104,7 @@ and go on later the same day. The minutes are still counted, for the parent's sc
 **No daily quota** (the owner, 30 Dec): when the six topics are done the next round opens at once, with the next new cards and those that are due
 again, so he can play the whole game in one day. The gap a card waits is counted in rounds. Remembering after a round is easier than after a
 night, so a card that got ready within one day is asked once more in the first round of a later day, place words first. Right, it stays; missed, it
-goes down one, like any other.
+goes down one, like any other. A ready card that slips and gets ready again on the same day is asked after a night too.
 
 | Sitting | New |
 |---|---|
