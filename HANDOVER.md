@@ -21,7 +21,7 @@ what those do not. **This repo is public: nothing from the child's results, answ
 - Released on 30 Dec, version 2.0.0, at the owner's word, after his comments: the ink look, five topics, scores and chart, paintings.
   The save key and card ids are the same. On the first open an old save gets `parts` (one for each day closed) and its first chart
   point, and today's topics are open again. To go back, revert the merge: the older version ignores the new fields.
-- Version 2.0.1, prepared on 30 Dec after an outside review of 2.0.0, waits for the owner's word: no octopus or ship in the questions, a stronger
+- Released on 30 Dec, version 2.0.1, at the owner's word, after an outside review of 2.0.0: no octopus or ship in the questions, a stronger
   landscape with the house in it, and an owed lesson opens under its own topic's name. Cards, rules and save are untouched. Left for after
   the test: the right answer turns red even when he chose another; some movement stays with "reduce motion" on.
 - Not tested by us: a real iPad (voice, touch, keyboard, the home-screen icon). The owner checks it.
