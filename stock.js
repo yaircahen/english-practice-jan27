@@ -37,7 +37,7 @@
     shapes: {
       s: list([
         ['cat', 'cats', 'חתול', '🐱'], ['dog', 'dogs', 'כלב', '🐶'], ['crab', 'crabs', 'סרטן', '🦀'],
-        ['ship', 'ships', 'ספינה', '🚢'], ['shell', 'shells', 'צדף', '🐚'], ['lamp', 'lamps', 'מנורה', '💡'],
+        ['moon', 'moons', 'ירח', '🌙'], ['shell', 'shells', 'צדף', '🐚'], ['lamp', 'lamps', 'מנורה', '💡'],
         ['chair', 'chairs', 'כיסא', '🪑'], ['door', 'doors', 'דלת', '🚪'], ['hat', 'hats', 'כובע', '🎩'],
         ['cup', 'cups', 'ספל', '☕'], ['star', 'stars', 'כוכב', '⭐'], ['flag', 'flags', 'דגל', '🚩'],
         ['ball', 'balls', 'כדור', '⚽'], ['book', 'books', 'ספר', '📕'], ['clock', 'clocks', 'שעון קיר', '🕰️'],
@@ -93,7 +93,7 @@
         ['___ a turtle in the bath.', '🐢', 1, 'יש צב באמבטיה.'],
         ['___ a spoon in my shoe.', '🥄', 1, 'יש כפית בתוך הנעל שלי.'],
         ['___ a frog on the pillow.', '🐸', 1, 'יש צפרדע על הכרית.'],
-        ['___ a whale behind the ship.', '🐳', 1, 'יש לווייתן מאחורי הספינה.'],
+        ['___ a whale behind the house.', '🐳', 1, 'יש לווייתן מאחורי הבית.'],
         ['___ a cake under the chair.', '🎂', 1, 'יש עוגה מתחת לכיסא.'],
         ['___ a lamp near the map.', '💡', 1, 'יש מנורה ליד המפה.']
       ]),
@@ -101,14 +101,14 @@
         ['___ an egg in the hat.', '🥚', 1, 'יש ביצה בתוך הכובע.'],
         ['___ an apple on the clock.', '🍎', 1, 'יש תפוח על השעון.'],
         ['___ an anchor under the table.', '⚓', 1, 'יש עוגן מתחת לשולחן.'],
-        ['___ an octopus behind the door.', '🐙', 1, 'יש תמנון מאחורי הדלת.'],
+        ['___ an insect behind the door.', '🐞', 1, 'יש חרק מאחורי הדלת.'],
         ['___ an orange in the sock.', '🍊', 1, 'יש תפוז בתוך הגרב.'],
         ['___ an old map on the wall.', '🗺️', 1, 'יש מפה ישנה על הקיר.'],
         ['___ an umbrella near the bath.', '☂️', 1, 'יש מטרייה ליד האמבטיה.'],
         ['___ an owl on the chair.', '🦉', 1, 'יש ינשוף על הכיסא.'],
         ['___ an ant in the cup.', '🐜', 1, 'יש נמלה בתוך הספל.'],
         ['___ an envelope on the pillow.', '✉️', 1, 'יש מעטפה על הכרית.'],
-        ['___ an elephant in front of the ship.', '🐘', 1, 'יש פיל לפני הספינה.'],
+        ['___ an elephant in front of the house.', '🐘', 1, 'יש פיל לפני הבית.'],
         ['___ an onion between the pillows.', '🧅', 1, 'יש בצל בין הכריות.'],
         ['___ an empty bottle under the mat.', '', 1, 'יש בקבוק ריק מתחת לשטיחון.'],
         ['___ an orange hat on the map.', '', 1, 'יש כובע כתום על המפה.']
@@ -135,7 +135,7 @@
         ['___ a deer behind the door.', '🦌', 1, 'יש אייל מאחורי הדלת.'],
         ['___ one sheep in the bath.', '🐑', 1, 'יש כבשה אחת באמבטיה.'],
         ['___ one fish in my boot.', '🐟', 1, 'יש דג אחד בתוך המגף שלי.'],
-        ['___ one deer on the ship.', '🦌', 1, 'יש אייל אחד על הספינה.'],
+        ['___ one deer on the bridge.', '🦌', 1, 'יש אייל אחד על הגשר.'],
         ['___ a sheep under the table.', '🐑', 1, 'יש כבשה מתחת לשולחן.'],
         ['___ a fish on the chair.', '🐟', 1, 'יש דג על הכיסא.'],
         ['___ a deer near the lamp.', '🦌', 1, 'יש אייל ליד המנורה.'],
@@ -149,7 +149,7 @@
         ['___ some crabs in my bed.', '🦀', 3, 'יש כמה סרטנים במיטה שלי.'],
         ['___ some shells on the table.', '🐚', 4, 'יש כמה צדפים על השולחן.'],
         ['___ some socks under the chair.', '🧦', 2, 'יש כמה גרביים מתחת לכיסא.'],
-        ['___ some stars behind the ship.', '⭐', 5, 'יש כמה כוכבים מאחורי הספינה.'],
+        ['___ some stars behind the house.', '⭐', 5, 'יש כמה כוכבים מאחורי הבית.'],
         ['___ some cookies in the hat.', '🍪', 3, 'יש כמה עוגיות בתוך הכובע.'],
         ['___ some keys near the box.', '🔑', 3, 'יש כמה מפתחות ליד הקופסה.'],
         ['___ some frogs in the bath.', '🐸', 3, 'יש כמה צפרדעים באמבטיה.'],
@@ -162,7 +162,7 @@
         ['___ some snails on the map.', '🐌', 4, 'יש כמה חלזונות על המפה.']
       ]),
       manyS: say('are', [
-        ['___ three boats near the ship.', '⛵', 3, 'יש שלוש סירות ליד הספינה.'],
+        ['___ three boats near the bridge.', '⛵', 3, 'יש שלוש סירות ליד הגשר.'],
         ['___ books on the bed.', '📕', 3, 'יש ספרים על המיטה.'],
         ['___ two crabs in the box.', '🦀', 2, 'יש שני סרטנים בתוך הקופסה.'],
         ['___ hats under the table.', '🎩', 3, 'יש כובעים מתחת לשולחן.'],
@@ -175,10 +175,10 @@
         ['___ seven candles near the map.', '🕯️', 7, 'יש שבעה נרות ליד המפה.'],
         ['___ two keys on the clock.', '🔑', 2, 'יש שני מפתחות על השעון.'],
         ['___ frogs under the pillow.', '🐸', 3, 'יש צפרדעים מתחת לכרית.'],
-        ['___ eight socks on the octopus.', '🧦', 4, 'יש שמונה גרביים על התמנון.']
+        ['___ eight socks on the elephant.', '🧦', 4, 'יש שמונה גרביים על הפיל.']
       ]),
       noS: say('are', [
-        ['___ two men on the ship.', '👨', 2, 'יש שני גברים על הספינה.'],
+        ['___ two men on the bridge.', '👨', 2, 'יש שני גברים על הגשר.'],
         ['___ women near the door.', '👩', 3, 'יש נשים ליד הדלת.'],
         ['___ three children under the table.', '🧒', 3, 'יש שלושה ילדים מתחת לשולחן.'],
         ['___ mice in my boot.', '🐭', 3, 'יש עכברים בתוך המגף שלי.'],
@@ -189,7 +189,7 @@
         ['___ men in the bath.', '👨', 3, 'יש גברים באמבטיה.'],
         ['___ two women between the chairs.', '👩', 2, 'יש שתי נשים בין הכיסאות.'],
         ['___ children in front of the window.', '🧒', 3, 'יש ילדים לפני החלון.'],
-        ['___ five geese behind the ship.', 'goose', 5, 'יש חמישה אווזים מאחורי הספינה.'],
+        ['___ five geese behind the house.', 'goose', 5, 'יש חמישה אווזים מאחורי הבית.'],
         ['___ three teeth under the pillow.', '🦷', 3, 'יש שלוש שיניים מתחת לכרית.'],
         ['___ feet under the mat.', '🦶', 2, 'יש כפות רגליים מתחת לשטיחון.']
       ]),
@@ -200,12 +200,12 @@
         ['___ many fish behind the window.', '🐟', 8, 'יש הרבה דגים מאחורי החלון.'],
         ['___ five sheep under the table.', '🐑', 5, 'יש חמש כבשים מתחת לשולחן.'],
         ['___ two deer in the box.', '🦌', 2, 'יש שני איילים בתוך הקופסה.'],
-        ['___ many sheep on the ship.', '🐑', 8, 'יש הרבה כבשים על הספינה.'],
+        ['___ many sheep on the bridge.', '🐑', 8, 'יש הרבה כבשים על הגשר.'],
         ['___ six fish in my bed.', '🐟', 6, 'יש שישה דגים במיטה שלי.'],
         ['___ three deer behind the lamp.', '🦌', 3, 'יש שלושה איילים מאחורי המנורה.'],
         ['___ two fish in my shoes.', '🐟', 2, 'יש שני דגים בתוך הנעליים שלי.'],
         ['___ four sheep in front of the clock.', '🐑', 4, 'יש ארבע כבשים לפני השעון.'],
-        ['___ many deer near the ship.', '🦌', 8, 'יש הרבה איילים ליד הספינה.'],
+        ['___ many deer near the house.', '🦌', 8, 'יש הרבה איילים ליד הבית.'],
         ['___ seven fish between the pillows.', '🐟', 7, 'יש שבעה דגים בין הכריות.'],
         ['___ three sheep in the kitchen.', '🐑', 3, 'יש שלוש כבשים במטבח.']
       ])
@@ -215,10 +215,10 @@
     // Nothing here is true with two answers, so no fish, sheep, deer or coffee, and no single food that also comes as some.
     art: {
       a: art('a', [
-        ['door', 'דלת', '🚪'], ['hat', 'כובע', '🎩'], ['robot', 'רובוט', '🤖'], ['ship', 'ספינה', '🚢'],
+        ['door', 'דלת', '🚪'], ['hat', 'כובע', '🎩'], ['robot', 'רובוט', '🤖'], ['bridge', 'גשר', '🌉'],
         ['key', 'מפתח', '🔑'], ['whale', 'לווייתן', '🐳'], ['spoon', 'כפית', '🥄'], ['drum', 'תוף', '🥁'],
         ['mouse', 'עכבר', '🐭'], ['goose', 'אווז', 'goose'], ['boat', 'סירה', '⛵'], ['big egg', 'ביצה גדולה', '🥚'],
-        ['red apple', 'תפוח אדום', '🍎'], ['small octopus', 'תמנון קטן', '🐙'], ['wet umbrella', 'מטרייה רטובה', '☂️']
+        ['red apple', 'תפוח אדום', '🍎'], ['small owl', 'ינשוף קטן', '🦉'], ['wet umbrella', 'מטרייה רטובה', '☂️']
       ]),
       an: art('an', [
         ['orange', 'תפוז', '🍊'], ['arm', 'זרוע', '💪'], ['anchor', 'עוגן', '⚓'], ['elephant', 'פיל', '🐘'],

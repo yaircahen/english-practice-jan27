@@ -6,25 +6,42 @@
   const dice = seed => () => (seed = (seed * 48271) % 2147483647) / 2147483647;      // the same picture every time
 
   // ---------- the landscape behind everything ----------
+  // the house by the water: two dark roofs over a red one, on a rock, with its posts standing in the water
+  function house() {
+    const DARK = '#1d2326', ROOF = '#8f3038', b = (d, w, c, op) => `<path d="${d}" fill="none" stroke="${c || DARK}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" opacity="${op || 1}"/>`;
+    return `<g class="house"><path d="M-20 720Q20 738 60 762Q150 756 220 776Q290 788 350 804Q160 816 -20 812Z" fill="#3b4346" opacity=".85" filter="url(#inkEdge)"/>
+      <rect x="66" y="726" width="136" height="42" fill="#e2e1dd" opacity=".75"/>
+      ${b('M62 728V770M96 728V772M170 728V774M206 728V778', 5, ROOF)}${b('M120 730V772M146 730V773', 3)}${b('M98 756H168M172 760H206M98 764H168M108 756V771M134 756V771M158 756V771', 2)}
+      <path d="M84 696Q66 720 28 716Q60 734 134 734Q212 734 246 712Q206 720 186 696Z" fill="${ROOF}"/>${b('M70 722L88 702M100 726L110 702M134 728V702M168 726L160 702M198 722L182 702', 1.4, DARK, .45)}
+      ${b('M26 713Q58 734 134 734Q214 734 248 708', 4.5)}
+      <rect x="88" y="674" width="94" height="16" fill="#e9e7e1"/>${b('M94 676V690M104 676V690M114 676V690M124 676V690M134 676V690M144 676V690M154 676V690M164 676V690M174 676V690', 2)}${b('M88 674H182', 3, ROOF)}
+      ${b('M62 684Q84 698 134 697Q188 698 208 680', 5)}
+      <path d="M132 638Q112 662 56 660Q84 674 134 674Q186 674 212 656Q158 662 136 638Z" fill="#8d9394"/>${b('M54 657Q84 674 134 674Q188 674 214 652', 4.5)}${b('M132 640Q116 658 90 662M136 640Q152 658 178 660', 2.5)}
+      ${b('M112 645Q134 650 156 645', 4)}${b('M134 645V626', 4)}<circle cx="134" cy="632" r="4.5" fill="${DARK}"/>
+      ${b('M62 812V832M96 814V838M134 814V830M170 814V836M206 814V828M40 818H250M70 826H300', 2, '#3b4346', .4)}</g>`;
+  }
   function landscape() {
     const rnd = dice(77), B = [];
     const ridge = (y, h, n, c, op, seed) => { const q = dice(seed); let d = `M-20 900L-20 ${y}`; for (let i = 0; i <= n; i++) d += `Q${r1((i + .5) * 1240 / n - 20)} ${r1(y - h * q())} ${r1((i + 1) * 1240 / n - 20)} ${r1(y - h * .35 * q())}`; return `<path d="${d}V900Z" fill="${c}" opacity="${op}" filter="url(#inkEdge)"/>`; };
     // a cloud of blossom along the branch
-    const bloom = (x, y, w, n) => { for (let i = 0; i < n; i++) { const a = rnd() * 6.28, k = Math.sqrt(rnd()) * w; B.push(`<circle cx="${r1(x + Math.cos(a) * k * 1.5)}" cy="${r1(y + Math.sin(a) * k * .72)}" r="${r1(4 + rnd() * 11)}" fill="${['#d9a9ae', '#c98f99', '#e6c2c2', '#b57c8b', '#dfb3b4'][Math.floor(rnd() * 5)]}" opacity="${r1(.35 + rnd() * .45)}"/>`); } };
-    [[40, 110, 70, 90], [150, 70, 74, 110], [270, 96, 66, 90], [370, 60, 52, 60], [452, 104, 38, 36], [80, 214, 50, 44], [196, 190, 44, 40]].forEach(q => bloom(...q));
+    const bloom = (x, y, w, n) => { for (let i = 0; i < n; i++) { const a = rnd() * 6.28, k = Math.sqrt(rnd()) * w; B.push(`<circle cx="${r1(x + Math.cos(a) * k * 1.5)}" cy="${r1(y + Math.sin(a) * k * .72)}" r="${r1(4 + rnd() * 11)}" fill="${['#d3969f', '#bf7c8a', '#e2b4b7', '#a4667a', '#d8a3a8'][Math.floor(rnd() * 5)]}" opacity="${r1(.45 + rnd() * .45)}"/>`); } };
+    [[40, 110, 70, 90], [150, 70, 74, 110], [270, 96, 66, 90], [370, 60, 52, 60], [452, 104, 38, 36], [80, 214, 60, 70], [196, 190, 50, 60]].forEach(q => bloom(...q));
     const bird = (x, y, k) => `<path d="M${x - 15 * k} ${y - 5 * k}Q${x - 6 * k} ${y - 7 * k} ${x} ${y}Q${x + 7 * k} ${y - 9 * k} ${x + 17 * k} ${y - 8 * k}Q${x + 7 * k} ${y - 4 * k} ${x} ${y + 3 * k}Q${x - 6 * k} ${y - 3 * k} ${x - 15 * k} ${y - 5 * k}Z" fill="${INK}" opacity=".62"/>`;
-    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 840" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs>
+    // each part keeps to its own side, so an iPad held upright loses neither the sun nor the house
+    const side = (at, s) => `<svg viewBox="0 0 1200 840" preserveAspectRatio="${at}YMid slice" width="100%" height="100%">${s}</svg>`;
+    return `<svg xmlns="http://www.w3.org/2000/svg" width="100%" height="100%" aria-hidden="true"><defs>
       <filter id="inkEdge" x="-5%" y="-10%" width="110%" height="120%"><feTurbulence type="fractalNoise" baseFrequency=".018 .05" numOctaves="3" seed="4"/><feDisplacementMap in="SourceGraphic" scale="26"/><feGaussianBlur stdDeviation="1.1"/></filter>
       <filter id="inkLeaf" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency=".09" numOctaves="2" seed="9"/><feDisplacementMap in="SourceGraphic" scale="13"/></filter>
       <linearGradient id="inkSky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c9c9c7"/><stop offset=".5" stop-color="#e2e1dd"/><stop offset="1" stop-color="#efede7"/></linearGradient>
       <linearGradient id="inkSun" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b8402f"/><stop offset="1" stop-color="#d8a99c" stop-opacity=".25"/></linearGradient>
       <linearGradient id="inkMist" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#efede7" stop-opacity="0"/><stop offset="1" stop-color="#efede7"/></linearGradient></defs>
-      <rect width="1200" height="840" fill="url(#inkSky)"/>
-      <circle cx="985" cy="196" r="98" fill="url(#inkSun)" opacity=".82"/>
-      ${bird(1010, 236, 1)}${bird(1060, 214, .8)}${bird(1092, 250, 1.15)}${bird(964, 262, .75)}${bird(1040, 276, .7)}
-      ${ridge(650, 190, 7, '#a9adad', .5, 31)}${ridge(716, 150, 6, '#7f8688', .5, 58)}<rect y="560" width="1200" height="280" fill="url(#inkMist)"/>
-      <path d="M-20 806Q180 730 330 770Q430 792 520 806Q330 818 -20 812Z" fill="#3b4346" opacity=".6" filter="url(#inkEdge)"/><path d="M700 806Q900 786 1220 792V804Q900 810 700 806Z" fill="#3b4346" opacity=".45" filter="url(#inkEdge)"/><path d="M40 824H330M120 833H420M820 820H1100" stroke="#3b4346" stroke-width="1.6" opacity=".25"/>
-      <path d="M-10 296Q18 236 60 206Q120 158 210 132Q300 104 430 106Q340 113 262 136Q180 164 130 200Q64 242 22 312Z" fill="${INK}" opacity=".82"/><path d="M96 190Q130 206 214 196M170 146Q190 110 232 84M300 112Q340 80 396 66" fill="none" stroke="${INK}" stroke-width="4" stroke-linecap="round" opacity=".75"/><g filter="url(#inkLeaf)">${B.join('')}</g></svg>`;
+      <rect width="100%" height="100%" fill="url(#inkSky)"/>
+      ${side('xMax', `<circle cx="985" cy="196" r="98" fill="url(#inkSun)"/>
+      ${bird(1010, 236, 1)}${bird(1060, 214, .8)}${bird(1092, 250, 1.15)}${bird(964, 262, .75)}${bird(1040, 276, .7)}`)}
+      ${side('xMid', `${ridge(650, 190, 7, '#9da2a3', .6, 31)}${ridge(716, 150, 6, '#737b7e', .6, 58)}<rect y="560" width="1200" height="280" fill="url(#inkMist)"/>
+      <path d="M700 806Q900 786 1220 792V804Q900 810 700 806Z" fill="#3b4346" opacity=".7" filter="url(#inkEdge)"/><path d="M820 820H1100" stroke="#3b4346" stroke-width="1.6" opacity=".25"/>`)}
+      ${side('xMin', `${house()}
+      <path d="M-10 296Q18 236 60 206Q120 158 210 132Q300 104 430 106Q340 113 262 136Q180 164 130 200Q64 242 22 312Z" fill="${INK}" opacity=".82"/><path d="M96 190Q130 206 214 196M170 146Q190 110 232 84M300 112Q340 80 396 66" fill="none" stroke="${INK}" stroke-width="4" stroke-linecap="round" opacity=".75"/><g filter="url(#inkLeaf)">${B.join('')}</g>`)}</svg>`;
   }
 
   // ---------- a score, as a ring of one brush stroke ----------

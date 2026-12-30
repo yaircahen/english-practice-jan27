@@ -15,8 +15,12 @@ button { font: inherit; color: inherit; }
 
 /* the landscape, and the mist that covers it while he works */
 #land { position: fixed; inset: 0; pointer-events: none; } #land svg { width: 100%; height: 100%; display: block; }
-#land::after { content: ""; position: absolute; inset: 0; background: var(--paper); opacity: .8; transition: opacity .6s; }
-[data-view="home"] #land::after { opacity: .3; } [data-view="story"] #land::after, [data-view="piece"] #land::after { opacity: .12; }
+#land::after { content: ""; position: absolute; inset: 0; background: var(--paper); opacity: .7; transition: opacity .6s; }
+[data-view="home"] #land::after { opacity: .06; } [data-view="story"] #land::after, [data-view="piece"] #land::after { opacity: 0; }
+/* the house shows where nothing is asked, so it never stands behind his answers */
+#land .house { transform-origin: 0 812px; opacity: 0; transition: opacity .6s; } [data-view="home"] #land .house, [data-view="story"] #land .house, [data-view="piece"] #land .house { opacity: 1; }
+[data-view="story"] #land .house { transform: scale(1.7); }
+@media (max-aspect-ratio: 1/1) { #land .house { transform: scale(.68); } [data-view="story"] #land .house { transform: scale(1.35); } }
 
 .app { position: relative; height: 100dvh; display: flex; flex-direction: column; align-items: center; gap: 8px; padding: max(14px, env(safe-area-inset-top)) 16px max(12px, env(safe-area-inset-bottom)); }
 
@@ -58,7 +62,7 @@ h1 { margin: 0; font-size: 40px; font-weight: 800; }
 .net { display: flex; gap: 5px; align-items: center; flex: none; }
 .net i { width: 10px; height: 10px; border-radius: 70% 0 70% 70%; transform: rotate(-45deg); box-shadow: inset 0 0 0 1.5px var(--soft); } .net i.on { background: var(--ink); box-shadow: none; }
 .mute { flex: none; width: 44px; height: 44px; padding: 0; border: 0; background: transparent; font-size: 21px; display: grid; place-items: center; cursor: pointer; filter: grayscale(1); } .mute[aria-pressed="false"] { opacity: .6; }
-.secret { color: var(--soft); font-size: 18px; padding: 10px 16px; opacity: .55; touch-action: none; -webkit-touch-callout: none; }
+.secret { color: var(--soft); font-size: 18px; padding: 10px 16px; opacity: .7; touch-action: none; -webkit-touch-callout: none; }
 .scene { flex: 1; width: 100%; max-width: 980px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; min-height: 0; }
 
 /* ---------- the home page ---------- */
@@ -77,7 +81,7 @@ h1 { margin: 0; font-size: 40px; font-weight: 800; }
 .now .painting { max-height: 30dvh; }
 .days { background: rgba(249, 247, 242, .72) !important; padding: 8px 10px 4px !important; } .days > span { font-weight: 700; justify-self: start; }
 .chart { width: 100%; height: auto; max-height: 27dvh; display: block; } .chart .ax { font: 14px var(--en); fill: var(--soft); } .chart .now { font: 700 19px var(--en); fill: var(--ink); }
-.rest { font-size: 18px; line-height: 1.5; text-align: center; font-weight: 500; }
+.rest { font-size: 18px; line-height: 1.5; text-align: center; font-weight: 500; } [data-view="home"] .rest, .secret { background: rgba(249, 247, 242, .72); border-radius: var(--brush); } [data-view="home"] .rest { padding: 2px 16px; }
 
 /* the chart up close, the gallery, and a part uncovered */
 .chartpage { justify-content: flex-start; overflow-y: auto; gap: 18px; } .chartpage .chart { max-height: 38dvh; flex: none; background: rgba(249, 247, 242, .72); }

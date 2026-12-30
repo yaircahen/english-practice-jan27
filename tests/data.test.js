@@ -60,4 +60,5 @@ test('ink: the landscape, the lines and every painting draw, and a closed painti
 });
 test('nothing he reads mentions the old world', () => {
   const s = JSON.stringify(require('../content.js')); A.ok(!/תמנון|ספינה|ארגז|סונאר|קרקעית|שונית|להקה/.test(s));
+  const K2 = JSON.stringify([K.words, K.shapes, K.there, K.art, R.things, R.finds]); A.ok(!/\b(octopus(es)?|ships?)\b|תמנון|ספינה|🐙|🚢/i.test(K2));      // his questions and the things in his rooms too
 });

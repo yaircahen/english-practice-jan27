@@ -31,7 +31,7 @@ Sunday 3 Jan 2027. From the teacher's example, which has these four tasks and no
 
 ## 3. The world
 
-A Japanese ink painting: a house by the water, a branch in blossom, a red sun. The rooms are the rooms of the house. The
+A Japanese ink painting: a red-roofed house by the water, a branch in blossom, a red sun. The rooms are the rooms of the house. The
 wind moves things about. The octopus and the ship are gone, at his request.
 
 | Topic (his order) | Cards | Score, 0 to 100 |

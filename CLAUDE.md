@@ -14,7 +14,7 @@ JS, no build step, no backend. State is in `localStorage`. The UI copy is Hebrew
   He asked for scores and a chart (29 Dec): the numbers are shown bare, with no remark on them, up or down.
 - **Nothing rewards speed.** No timers. Never say anything to him about pace.
 - **The world is a Japanese ink painting** (`prd.md` §3), at his request: grey wash, black brush, blossom, one red sun. No ship,
-  no octopus. Red is for the seal and for what he chose. The paintings are public domain only (`art/SOURCES.md`).
+  no octopus. Red is for the seal and for what he chose; in the landscape, for the sun and the roof of the house. The paintings are public domain only (`art/SOURCES.md`).
 - **The print copies are not part of the game.** They live in `print/`, for the parent. The game never mentions them,
   loads nothing from there, and never asks for a pen.
 - **Progress comes only from recall after a gap.** Free practice never moves a card.

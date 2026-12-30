@@ -504,7 +504,7 @@
   const keyboard = (caps, stop) => `<div class="kb" dir="ltr">${['qwertyuiop', 'asdfghjkl', 'zxcvbnm'].map((row, r) => `<div class="r">${r === 2 && caps ? '<button class="key side" data-key="shift">⇧</button>' : ''}${[...row].map(k => `<button class="key let" data-key="${k}">${k}</button>`).join('')}${r === 2 ? `<button class="key del" data-key="del" aria-label="${T.del}">⌫</button>` : ''}</div>`).join('')}<div class="r"><button class="key wide" data-key=" ">${T.space}</button>${stop ? '<button class="key side" data-key=".">.</button>' : ''}</div></div>`;
   const homeBtn = () => btn('home', `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 11Q8 9 12 3Q16 9 22 11M5 11V20H19V11M10 20V14H14V20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>`, 'house', `aria-label="${T.toHome}"`);
   function top() {
-    const c = S.cards[ses.cid], box = c ? c.box : 0, t = extra ? extra.t : day().at;
+    const c = S.cards[ses.cid], box = c ? c.box : 0, t = ses.cid ? L.topicOf(ses.cid) : extra ? extra.t : day().at;      // a lesson still owed opens under its own topic's name
     return `<div class="top"><div class="where">${homeBtn()}<b><bdi>${(ses.view === 'cabin' && !ses.go) ? T.cabin : t ? C.topics[t][0] : ''}</bdi></b></div><div class="topside">${ses.cid && ses.mode !== 'first' && ses.view === 'card' ? `<div class="float card" aria-hidden="true">${box ? `<span>${C.boxIcons[box - 1]}</span>` : ''}${[1, 2, 3, 4].map(i => `<i class="${i <= box ? 'on' : ''}"></i>`).join('')}</div>` : ''}${net()}${mute()}</div></div>`;
   }
   // the lamp that completes the net stays lit until its find is shown
