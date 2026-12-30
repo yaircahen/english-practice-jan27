@@ -24,7 +24,7 @@ what those do not. **This repo is public: nothing from the child's results, answ
 - Released on 30 Dec, version 2.0.1, at the owner's word, after an outside review of 2.0.0: no octopus or ship in the questions, a stronger
   landscape with the house in it, and an owed lesson opens under its own topic's name. Cards, rules and save are untouched. Left for after
   the test: the right answer turns red even when he chose another; some movement stays with "reduce motion" on.
-- Version 2.1.0, prepared on 30 Dec at the owner's request, waits for the owner's word: no time limit on a sitting. The stop for cards, the
+- Released on 30 Dec, version 2.1.0, at the owner's word: no time limit on a sitting. The stop for cards, the
   minutes kept for the place words and the stop for sentences about his room are gone. Five and ten right in a row bring wind and blossom;
   the count is `row` in the day, and older versions ignore it. Rounds instead of days: `S.days[date]` is the round he is in, `round` and `before` say
   what came before it that day. `S.goal` is where the paintings start from, set on the first open. Eight paintings, a summary after each round.
