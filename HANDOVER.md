@@ -1,4 +1,4 @@
-# Handover, 28 Dec 2026
+# Handover, 30 Dec 2026
 
 For whoever picks this up next. The design is in `prd.md` and the working rules in `CLAUDE.md`; this file holds only
 what those do not. **This repo is public: nothing from the child's results, answers or saves goes in it.**
@@ -18,11 +18,14 @@ what those do not. **This repo is public: nothing from the child's results, answ
 - Released on 28 Dec, 1.2.1: *many* is right for two things too, one instead of many is explained as a matter of number, and each lamp has its own note.
 - Released on 29 Dec, 1.2.2, at the owner's word: right sentences about his cabin count towards the next rung of the
   log (four right in a day, or both of the log). A day already in the save counts too, from the first open.
+- Released on 30 Dec, version 2.0.0, at the owner's word, after his comments: the ink look, five topics, scores and chart, paintings.
+  The save key and card ids are the same. On the first open an old save gets `parts` (one for each day closed) and its first chart
+  point, and today's topics are open again. To go back, revert the merge: the older version ignores the new fields.
 - Not tested by us: a real iPad (voice, touch, keyboard, the home-screen icon). The owner checks it.
 
 ## Changing it while it is in use
 
-- The parent's screen has no link: hold the small anchor at the bottom of the home screen for two seconds.
+- The parent's screen has no link: hold the small 墨 at the bottom of the home screen for two seconds.
 - His progress is one `localStorage` save on the iPad's icon, with no reset button. "Copy results"
   on the parent's screen copies the whole save, so it is also the only backup; there is no button to put it back. **Do not change** the
   key `hey1-cargo-v1`, `version: 1`, the card ids, or the site's address: any of them loses it.

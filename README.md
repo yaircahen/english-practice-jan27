@@ -1,4 +1,4 @@
-# The octopus tidied up: the January test game
+# Ink: the January test game
 
 A small game for one child, to prepare for an English test on 3 Jan 2027: prepositions of place first, then plurals,
 There is / There are, and sentences about a picture. Static, no build step. `prd.md` is the design, `CLAUDE.md` the
@@ -9,7 +9,9 @@ rules for working on it.
 | `index.html`, `styles.css`, `manifest.webmanifest`, `icons/` | The shell and the look |
 | `app.js` | The screens and the save |
 | `logic.js` | The rules: boxes, what comes next, marking, the sentence checker |
-| `rooms.js` | The pictures: rooms, things, octopus, crates, finds |
+| `rooms.js` | The pictures: rooms, things, finds |
+| `ink.js` | The landscape, the score rings, the chart, the paintings under their ink |
+| `art/` | Six public-domain paintings, with their sources |
 | `sound.js`, `fx.js` | The sounds, made in code, and the movement of a right answer |
 | `stock.js` | English words and sentences |
 | `content.js` | Every Hebrew line |
