@@ -33,10 +33,12 @@ what those do not. **This repo is public: nothing from the child's results, answ
   same. On the first open the scores of the last day written down are worked out again with six; earlier days keep five (`S.hist` goes by the
   order of `L.TOPICS`, so a new topic is added at the end). Because the four cards left *There is / There are*, that score can move once.
 - Released on 30 Dec, version 2.2.1, at the owner's word: no topic on the home page is marked as the one to begin with.
-- Version 2.2.2, on a branch, not released: fixes from an outside review of 2.1.0. A card asked after a night stays in its box when right; a ready card
+- Released on 30 Dec, version 2.2.2, at the owner's word. *Irregular plurals* opened in the first two rounds asked mouse five times; now a topic with fewer than
+  five cards out brings its next ones forward, and practice leaves what was already asked in the round for last. Cards, ids and save are the same.
+- Version 2.2.3, on a branch, not released: fixes from an outside review of 2.1.0. A card asked after a night stays in its box when right; a ready card
   that slips and recovers on the same day is asked after a night too (`slip` in the card, which older versions ignore); "next" on a painting that was
   left open past four in the morning goes home, and the parts still due come out with the next topic.
-- To go back from 2.1.0 or later: go back to 2.2.1, or to 2.2.0. The cards have the same ids and shape in every version (read in the code, not tried), but 2.0.x knows only six paintings and shows a wrong count
+- To go back from 2.1.0 or later: go back to 2.2.2, 2.2.1 or 2.2.0. The cards have the same ids and shape in every version (read in the code, not tried), but 2.0.x knows only six paintings and shows a wrong count
   once more than 30 parts are out, and anything before 2.2.0 keeps the chart by five topics.
 - Not tested by us: a real iPad (voice, touch, keyboard, the home-screen icon). The owner checks it.
 

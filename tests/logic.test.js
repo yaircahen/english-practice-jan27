@@ -105,6 +105,12 @@ test('a topic with nothing waiting is filled up with practice, which moves nothi
   A.equal(new Set(seen).size, L.ROUND); A.equal(JSON.stringify(S.cards), before);
   A.equal(L.topicOf(L.next(L.fresh(), sit(S, 1), 'irregular').cid), 'irregular', 'opened early, it still has something');
 });
+test('a topic opened early asks different words, not one of them over and over', () => {
+  const round = (S, n) => { const D = sit(S, n), seen = []; for (let x; (x = L.next(S, D, 'irregular')).kind === 'card';) { seen.push(x.cid); if (x.mode === 'first') L.firstLook(S, D, x.cid, true, 'a'); else if (x.mode === 'due') L.settle(S, D, x.cid, true, 'a'); else L.count(D, x.cid); } return seen; };
+  const S = L.fresh(); for (let n = 1; n <= 6; n++) { const seen = round(S, n); A.ok(seen.length >= L.ROUND); A.equal(new Set(seen).size, seen.length, `round ${n}: ${seen}`); }
+  const M = L.fresh(); M.cards['word:mouse'] = { box: 2, last: 1, up: 'a', miss: 0 };          // a save from before, with mouse alone in it
+  const seen = round(M, 2); A.equal(seen.length, L.ROUND); A.equal(new Set(seen).size, L.ROUND);
+});
 test('a / an / some: a topic of its own from the first round, eight questions, every answer in it, and not in one fixed order', () => {
   const S = L.fresh(), D = sit(S, 1), seen = []; S.sittings = 1;
   for (let x; (x = L.next(S, D, 'art')).kind === 'card';) { seen.push(x.cid); if (x.mode === 'first') L.firstLook(S, D, x.cid, true, 'a'); else { A.equal(x.mode, 'free'); L.count(D, x.cid); } }
