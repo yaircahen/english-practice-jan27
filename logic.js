@@ -140,13 +140,14 @@
     return Object.keys(S.cards).filter(cid => isDue(S.cards[cid], D.sitting, D.date))
       .sort((a, b) => prepFirst(a) - prepFirst(b) || S.cards[b].box - S.cards[a].box || order(a) % ALL.length - order(b) % ALL.length);
   }
-  // practice: the lowest boxes first, a different one each time
-  function practice(S, t, i) {
+  // practice: the lowest boxes first, a different one each time. sitting: the cards already asked in this round go last
+  function practice(S, t, i, sitting) {
     if (t === 'art') {                               // a / an / some: all of them in turn, in another order each time, so the order never gives the answer
       const b = cardsOf(t).filter(c => S.cards[c]), k = S.sittings + Math.floor(i / b.length), mix = c => { const n = ALL.indexOf(c); return (n * 31 + k * 17) * (k * 7 + n * 13 + 5) % 101; };
       return b.length ? b.sort((x, y) => mix(x) - mix(y))[i % b.length] : null;
     }
-    const a = cardsOf(t).filter(c => S.cards[c]).sort((x, y) => S.cards[x].box - S.cards[y].box || isPrep(y) - isPrep(x) || ALL.indexOf(x) - ALL.indexOf(y));
+    const had = c => S.cards[c].last === sitting, all = cardsOf(t).filter(c => S.cards[c]), k = all.filter(had).length; if (i >= k) i -= k;     // i counts them too, unless the count was lost
+    const a = all.sort((x, y) => had(x) - had(y) || S.cards[x].box - S.cards[y].box || isPrep(y) - isPrep(x) || ALL.indexOf(x) - ALL.indexOf(y));
     return a.length ? a[i % a.length] : null;
   }
   // What comes next in the topic he chose. Worked out from the save each time, so a reload in the middle carries on.
@@ -167,14 +168,15 @@
     const n = (D.n || {})[t] || 0, here = c => topicOf(c) === t;
     // no clock: everything new for this sitting and everything due is asked
     let fr = newCards(S, D).filter(here); const due = dueCards(S, D).filter(here);
-    if (!fr.length && n < leastOf(t) && !cardsOf(t).some(c => S.cards[c])) fr = cardsOf(t);        // a topic whose cards come later opens when he opens it
+    // a topic with fewer cards out than a round asks brings its next ones forward, or practice would ask the same one again and again
+    if (!fr.length && n < leastOf(t) && cardsOf(t).filter(c => S.cards[c]).length < ROUND) fr = cardsOf(t).filter(c => !S.cards[c]);
     // a card that has waited too long goes first, so nothing starves behind the new ones; among place words the new ones lead
     const late = t === 'place' ? [] : due.map(x => [D.sitting - S.cards[x].last - GAPS[S.cards[x].box], x]).filter(x => x[0] > 0).sort((p, q) => q[0] - p[0]);
     if (late.length) return { kind: 'card', cid: late[0][1], mode: 'due' };
     if (fr.length) return { kind: 'card', cid: fr[0], mode: 'first' };
     if (due.length) return { kind: 'card', cid: due[0], mode: 'due' };
     const r = D.misses.find(x => here(x) && !D.retried.includes(x)); if (r) return { kind: 'card', cid: r, mode: 'retry' };
-    if (n < leastOf(t)) return { kind: 'card', cid: practice(S, t, n), mode: 'free' };
+    if (n < leastOf(t)) return { kind: 'card', cid: practice(S, t, n, D.sitting), mode: 'free' };
     return { kind: 'done' };
   }
 

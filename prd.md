@@ -95,7 +95,7 @@ Nothing runs out and nothing chases.
 
 He opens the topics one by one. In a topic: cards that waited past their turn, new ones, those that are due, then the second goes. Among the
 place words the new ones lead, and if his room has things in it, the wind has moved one overnight and that comes first. Writing
-is the log, his room, and sentences about it. A topic asks at least five questions, and *a / an / some* eight, so each of its four cards comes twice, in a changing order: when fewer cards wait, practice fills it up and moves nothing.
+is the log, his room, and sentences about it. A topic asks at least five questions, and *a / an / some* eight, so each of its four cards comes twice, in a changing order: when fewer cards wait, practice fills it up and moves nothing. A topic with fewer than five cards out brings its next ones forward first, so opening it early never asks one word over and over.
 A topic already closed can be played again for fun, and moves nothing either.
 
 There is no time limit (the owner, 30 Dec): every topic asks all that is new or due that day, however long it has been. He may stop anywhere
