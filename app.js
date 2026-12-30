@@ -189,6 +189,7 @@
     else if (ses.mode === 'retry') { D.retried.push(ses.cid); L.count(D, ses.cid); }
     else if (ses.mode === 'free') { if (!extra) L.count(D, ses.cid); }
     else { D.pending = null; if (!ok && !D.misses.includes(ses.cid)) D.misses.push(ses.cid); }   // the "do" that ends a lesson moves nothing; missed, it comes round once more
+    if (ok && ses.mode !== 'do' && !extra) won(L.topicOf(ses.cid), wonOf(I));
     if (!['do', 'free'].includes(ses.mode)) tally(ok, ses.mode === 'first', up === L.READY);
     const c = S.cards[ses.cid]; if (c) c.seen = (c.seen || []).concat(I.key).slice(-12);
     if (ok) ses.say = one(T.right[stack]);
@@ -205,6 +206,11 @@
   }
   // what the end of a round shows. A round begun before this was counted has no tally
   function tally(ok, isNew, bloomed) { const D = day(); if (!D.tally) return; D.tally.n++; if (ok) D.tally.ok++; if (isNew) D.tally.fresh++; if (bloomed) D.tally.bloom++; }
+  // the words he got right in each topic of this round, for the branch at its end
+  function won(t, w) { const D = day(), a = (D.won = D.won || {})[t] = D.won[t] || []; if (!a.includes(w)) a.push(w); }
+  const PLACE = new RegExp(` (?=(${L.PREPS.slice().sort((a, b) => b.length - a.length).join('|')}) )`);
+  const lines = s => s.replace(/[.!?]$/, '').replace(PLACE, '|').replace(' and ', '|and ');
+  const wonOf = I => (I.kind === 'there' ? lines(I.say).split('|')[0].replace(/^(There (is|are)) /, '$1|') : I.kind === 'art' ? I.say : I.ans);
   // a right answer is seen and heard: the thing asked about moves, a lamp in the net lights, a card that floated up shows it.
   // Nothing here is waited for: the next tap always works. Returns how long the voice holds back.
   function cheer(I, stack, up, lit, row) {
@@ -304,9 +310,10 @@
   }
   function piece() {
     const D = day(); if (D.sitting == null) return ACT.home();        // the day turned while a painting was on the screen: the parts still due wait for the next topic
-    const got = L.uncover(S, INK.ART.length); if (D.tally) D.tally.parts += got;
-    if (!got && ses.view === 'piece') return D.done ? endRound() : ACT.home();
-    save(); ses = { view: 'piece', t: D.at, got }; render(); if (got) SOUND.play('crate');
+    const got = L.uncover(S, INK.ART.length, true); if (D.tally) D.tally.parts += got;
+    if (!got && ['piece', 'branch'].includes(ses.view)) return D.done ? endRound() : ACT.home();
+    // the painting shows only when a part of it comes out. Any other time, the words he got right open on a branch
+    save(); ses = got ? { view: 'piece', t: D.at, got } : { view: 'branch', t: D.at, words: ((D.won || {})[D.at] || []).slice(-INK.WORDS) }; render(); SOUND.play(got ? 'crate' : 'breeze');
   }
   function endRound() { save(); ses = { view: 'round' }; render(); }
 
@@ -365,7 +372,7 @@
     if (!ok && ses.sel === 'near' && L.factsOf(R, B.room, [{ thing: ses.asked, slot: D.moved.to }]).some(q => q.prep === 'near' && q.refs.every(r => ses.f.refs.includes(r)))) { ses.say = enIn(T.nearToo); ses.sel = null; return render(); }
     ses.done = true; ses.ok = ok; ses.say = ok ? T.movedRight : T.missPick; if (!ok) ses.sub = tipOf('gap:' + ses.ans);
     if (ok && !D.moved.lit) { D.moved.lit = true; L.light(S, FINDS, Math.random, hides); }
-    const row = L.inRow(D, ok); tally(ok); tick(); save(); render(); let w = 0; if (ok) { const el = find(ses.asked); w = SOUND.play('place'); FX.hop(el); FX.bubbles(el); netLight(el); gust(row); } Audio.speak(ses.full, w);
+    if (ok) won('place', ses.ans); const row = L.inRow(D, ok); tally(ok); tick(); save(); render(); let w = 0; if (ok) { const el = find(ses.asked); w = SOUND.play('place'); FX.hop(el); FX.bubbles(el); netLight(el); gust(row); } Audio.speak(ses.full, w);
   }
   function startMine() {
     const D = day(), B = mine();
@@ -417,7 +424,7 @@
     if (r.v === 'unsure') { S.look.push({ d: today(), t: text }); const F = L.factsOf(R, G.room, G.placement).filter(x => x.best); ses.model = L.sentence(one(F.filter(x => !text.toLowerCase().includes(x.word)).concat(ses.rung < 4 ? [f] : []).slice(ses.rung < 4 ? -1 : 0)) || F[0], 'the'); }
     S.rung = Math.max(S.rung, L.rungEarned(day()));
     ses.say = r.v === 'right' ? one(T.logRight) : r.v === 'unsure' ? T.logUnsure : T.why[r.why];
-    if (r.v === 'right') L.light(S, FINDS, Math.random, hides);
+    if (r.v === 'right') { L.light(S, FINDS, Math.random, hides); won('write', lines(cap(text))); }
     const row = r.v === 'unsure' ? 0 : L.inRow(day(), r.v === 'right'); if (r.v !== 'unsure') tally(r.v === 'right');
     tick(); save(); render();
     let wait = 0;
@@ -564,6 +571,7 @@
   // the line of one topic. Days from before it had a score of its own are skipped, and the way over them is dotted
   const lineOf = (p, i) => p.map((x, j) => Object.assign({}, x, { v: x.all[i], gap: x.gap || (j > 0 && p[j - 1].all[i] == null) })).filter(x => x.v != null);
 
+  const topicScore = () => `<div class="closed">${INK.ring(L.score(S, ses.t))}<span><bdi>${C.topics[ses.t][0]}</bdi></span></div>`;
   const VIEWS = {
     story: () => `<div class="center"><h1>${C.title}</h1><div class="say big">${T.story}</div>${btn('story', T.storyBtn, 'go')}</div>`,
     home() {
@@ -632,10 +640,10 @@
       return html;
     },
     piece() {
-      const k = Math.min(INK.ART.length - 1, Math.floor((S.parts - (ses.got || 0)) / L.PER)), n = S.parts - k * L.PER, a = INK.ART[k], whole = n >= L.PER;
-      return `<div class="center piece"><div class="say big">${ses.got ? (whole ? T.whole : T.piece[S.parts % T.piece.length]) : ''}</div>${INK.painting(k, n, ses.got)}${whole ? artName(a) : ''}
-        <div class="closed">${INK.ring(L.score(S, ses.t))}<span>${fill(T.closedNow, { topic: `<bdi>${C.topics[ses.t][0]}</bdi>` })}</span></div>${btn('more', T.next)}</div>`;
+      const k = Math.min(INK.ART.length - 1, Math.floor((S.parts - ses.got) / L.PER)), n = S.parts - k * L.PER, a = INK.ART[k], whole = n >= L.PER;
+      return `<div class="center piece"><div class="say big">${whole ? T.whole : T.piece[S.parts % T.piece.length]}</div>${INK.painting(k, n, ses.got)}${whole ? artName(a) : ''}${topicScore()}${btn('more', T.next)}</div>`;
     },
+    branch: () => `<div class="center piece"><div class="say big">${ses.words.length ? T.branch : ''}</div>${INK.branch(ses.words)}${topicScore()}${btn('more', T.next)}</div>`,
     // the round in numbers, bare: nothing is said about them, up or down
     round() {
       const t = day().tally, now = L.scores(S), box = (n, label) => `<div class="stat"><b dir="ltr">${n}</b><span>${label}</span></div>`;

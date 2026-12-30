@@ -58,6 +58,11 @@ test('ink: the landscape, the lines and every painting draw, and a closed painti
   const p = [{ x: 1, v: 0 }, { x: 5, v: 40, gap: true, label: '28.12' }, { x: 6, v: 55, label: '29.12' }]; A.ok(!bad.test(I.spark(p) + I.chart(p, 'x') + I.spark(p.slice(0, 1))));
   I.ART.forEach((a, k) => { A.ok(fs.existsSync(path.join(__dirname, '..', 'art', a.id + '.jpg'))); for (let n = 0; n <= 5; n++) [false, n > 0].forEach(f => A.ok(!bad.test(I.painting(k, n, f)))); const s = I.painting(k, 0); A.ok(!s.includes('.jpg') && !s.includes(a.en)); });
 });
+test('ink: the branch opens a blossom for each word, and nothing looks missing without them', () => {
+  const I = require('../ink.js'), n = s => (s.match(/class="opens"/g) || []).length;
+  for (let k = 0; k <= I.WORDS + 3; k++) { const s = I.branch(Array.from({ length: k }, (_, i) => (i % 3 ? 'mice' : 'There are|three sheep'))); A.ok(!/NaN|undefined/.test(s)); A.equal(n(s), Math.min(k, I.WORDS)); A.equal((s.match(/class="twig"/g) || []).length, n(s)); }
+  A.ok(I.branch(['a<b']).includes('a&lt;b'));
+});
 test('nothing he reads mentions the old world', () => {
   const s = JSON.stringify(require('../content.js')); A.ok(!/תמנון|ספינה|ארגז|סונאר|קרקעית|שונית|להקה/.test(s));
   const K2 = JSON.stringify([K.words, K.shapes, K.there, K.art, R.things, R.finds]); A.ok(!/\b(octopus(es)?|ships?)\b|תמנון|ספינה|🐙|🚢/i.test(K2));      // his questions and the things in his rooms too

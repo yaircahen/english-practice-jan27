@@ -142,6 +142,11 @@ test('rounds on one day: a card goes up once in each, and one that got ready wit
   const M = L.fresh(); L.firstLook(M, at(1, 'a'), c, true, 'a'); L.settle(M, at(2, 'a'), c, true, 'a'); L.settle(M, at(3, 'b'), c, false, 'b'); A.equal(M.cards[c].box, 2); A.ok(!M.cards[c].check); A.equal(M.cards[c].best, 3);
   const N = L.fresh(); L.firstLook(N, at(1, 'a'), c, true, 'a'); L.settle(N, at(2, 'b'), c, true, 'b'); A.ok(!N.cards[c].check, 'a night lay between: no check');
 });
+test('the first topic ever closed brings one part, and it is borrowed: the rest come no sooner', () => {
+  const S = L.fresh(); S.parts = 0; L.setOut(S); A.equal(L.uncover(S, 8), 0); A.equal(L.uncover(S, 8, true), 1); A.equal(L.uncover(S, 8, true), 0, 'once');
+  const F = L.fresh(); F.parts = 0; L.setOut(F); L.ALL.forEach(c => { [S, F].forEach(x => { x.cards[c] = { box: 3, last: 1, up: 'a', miss: 0 }; while (L.uncover(x, 8, x === S)); }); A.equal(S.parts, Math.max(1, F.parts)); });
+  const P = L.fresh(); P.parts = 3; L.setOut(P); A.equal(L.uncover(P, 8, true), 0, 'a save with parts gets nothing extra');
+});
 test('the check after a night: right leaves the card in its box, and a slip mended on the same day is checked too', () => {
   const c = 'word:bag', go = (S, n, ok, date) => L.settle(S, sit(S, n), c, ok, date), due = (S, n, date) => L.dueCards(S, Object.assign(sit(S, n), { date })).includes(c);
   const quick = n => { const S = L.fresh(); L.firstLook(S, sit(S, 1), c, true, 'a'); go(S, 2, true, 'a'); if (n === 4) go(S, 4, true, 'a'); A.equal(S.cards[c].box, n); A.equal(S.cards[c].check, 'a'); return S; };

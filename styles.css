@@ -16,9 +16,9 @@ button { font: inherit; color: inherit; }
 /* the landscape, and the mist that covers it while he works */
 #land { position: fixed; inset: 0; pointer-events: none; } #land svg { width: 100%; height: 100%; display: block; }
 #land::after { content: ""; position: absolute; inset: 0; background: var(--paper); opacity: .7; transition: opacity .6s; }
-[data-view="home"] #land::after { opacity: .06; } [data-view="story"] #land::after, [data-view="piece"] #land::after { opacity: 0; } [data-view="round"] #land::after { opacity: .2; }
+[data-view="home"] #land::after { opacity: .06; } [data-view="story"] #land::after, [data-view="piece"] #land::after, [data-view="branch"] #land::after { opacity: 0; } [data-view="round"] #land::after { opacity: .2; }
 /* the house shows where nothing is asked, so it never stands behind his answers */
-#land .house { transform-origin: 0 812px; opacity: 0; transition: opacity .6s; } [data-view="home"] #land .house, [data-view="story"] #land .house, [data-view="piece"] #land .house, [data-view="round"] #land .house { opacity: 1; }
+#land .house { transform-origin: 0 812px; opacity: 0; transition: opacity .6s; } [data-view="home"] #land .house, [data-view="story"] #land .house, [data-view="piece"] #land .house, [data-view="branch"] #land .house, [data-view="round"] #land .house { opacity: 1; }
 [data-view="story"] #land .house { transform: scale(1.7); }
 @media (max-aspect-ratio: 1/1) { #land .house { transform: scale(.68); } [data-view="story"] #land .house { transform: scale(1.35); } }
 
@@ -89,12 +89,15 @@ h1 { margin: 0; font-size: 40px; font-weight: 800; }
 .gallery { flex: 1; min-height: 0; width: 100%; max-width: 1080px; overflow-y: auto; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 26px 22px; align-content: safe center; padding: 6px; }
 .work { display: grid; gap: 10px; justify-items: center; align-content: center; } .work .painting { max-height: 29dvh; }
 .artname { display: grid; gap: 2px; text-align: center; font-size: 15px; } .artname b { font-size: 16px; }
-.piece { gap: 16px; max-width: 900px; } .piece .painting { max-height: 54dvh; } .piece .artname { font-size: 18px; } .piece .artname b { font-size: 21px; }
+.piece { gap: 16px; max-width: 900px; } .piece .say { text-shadow: 0 0 5px var(--paper), 0 0 5px var(--paper), 0 0 9px var(--paper), 0 0 14px var(--paper); font-weight: 600; } .piece .painting { max-height: 54dvh; } .piece .artname { font-size: 18px; } .piece .artname b { font-size: 21px; }
 .closed { display: flex; align-items: center; gap: 12px; font-size: 19px; font-weight: 600; } .closed .ring { width: 64px; height: 64px; }
 /* the end of a round, in numbers */
 .round { gap: 26px; } .stats, .turns { display: flex; flex-wrap: wrap; justify-content: center; gap: 14px; }
 .stat { display: grid; gap: 4px; justify-items: center; min-width: 142px; padding: 14px 16px; background: rgba(249, 247, 242, .8); border-bottom: 3px solid var(--ink); } .stat b { font: 700 30px var(--en); } .stat span { font-size: 15px; color: var(--soft); }
 .turns { gap: 14px 26px; } .turns > div { display: grid; justify-items: center; gap: 5px; min-width: 118px; font-size: 15px; } .turns span { font: 600 15px var(--en); color: var(--soft); }
+.branch { width: 100%; max-height: 58dvh; overflow: visible; } .branch text { font-family: var(--en); font-weight: 600; paint-order: stroke; stroke: #e6e5e1; stroke-width: 7px; stroke-linejoin: round; }
+.sway { transform-origin: 0 306px; animation: sway 7s ease-in-out infinite; } @keyframes sway { 50% { transform: rotate(1.1deg); } }
+.opens { animation: opens .7s cubic-bezier(.2, .8, .3, 1.2) both; } @keyframes opens { from { transform: scale(0) rotate(-50deg); } } .named { animation: named .6s ease-out both; } @keyframes named { from { opacity: 0; } }
 .lift { animation: lift 1.6s ease-in .5s both; } @keyframes lift { to { opacity: 0; } }
 
 /* ---------- questions ---------- */
@@ -156,4 +159,4 @@ h1 { margin: 0; font-size: 40px; font-weight: 800; }
 @media (max-width: 900px) { .home { grid-template-columns: 1fr; gap: 16px; align-content: center; } .side { order: -1; grid-template-columns: 1fr 1fr; align-items: center; } .now .painting { max-height: 20dvh; } .gallery { grid-template-columns: 1fr 1fr; } }
 @media (max-width: 560px) { .app { overflow-y: auto; } .home { flex: none; } .slot { width: 30px; font-size: 22px; height: 44px; } .beam { gap: 4px; padding: 10px; } .key { font-size: 18px; } .kb .r { gap: 4px; } .minis { grid-template-columns: 1fr 1fr; } .line { font-size: 19px; padding: 9px 12px; } .pick { font-size: 18px; padding: 9px 13px; } .topic { grid-template-columns: 58px minmax(0, 1fr) 76px; gap: 10px; min-height: 72px; } .topic .spark { display: none; } .topic .name { font-size: 19px; } .ring { width: 58px; height: 58px; } }
 @media (min-height: 1000px) and (min-width: 700px) { .say { font-size: 24px; } .tip { font-size: 22px; } .gloss { font-size: 19px; } .key { height: 60px; } .line { font-size: 29px; } }
-@media (prefers-reduced-motion: reduce) { .slot, .caret, .findpic svg { animation: none; } .lift { animation-duration: .01s; } }
+@media (prefers-reduced-motion: reduce) { .slot, .caret, .findpic svg, .sway, .opens, .named { animation: none; } .lift { animation-duration: .01s; } }

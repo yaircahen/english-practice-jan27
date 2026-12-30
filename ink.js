@@ -91,6 +91,23 @@
     // a closed painting does not load its picture, so nothing gives it away
     return `<svg class="painting" viewBox="0 0 ${a.w} ${a.h}" role="img" aria-label="${shown >= n ? a.en : ''}">${shown ? `<image href="art/${a.id}.jpg" width="${a.w}" height="${a.h}"/>` : ''}${Array.from({ length: n }, (_, i) => (i >= from ? strip(i) : '')).join('')}</svg>`;
   }
-  const X = { landscape, ring, spark, chart, painting, ART };
+
+  // ---------- the branch at the end of a topic: every word he got right there opens on it as a blossom ----------
+  // words: up to WORDS of them; | parts a long one into lines. A place with no word draws nothing, so nothing on the branch looks missing
+  const SPOTS = [[330, 196, 1], [640, 382, 0], [790, 190, 1], [190, 392, 0], [560, 96, 1], [410, 474, 0], [900, 372, 0], [130, 178, 1], [965, 92, 1], [745, 488, 0], [250, 84, 1], [62, 492, 0]];
+  const WORDS = SPOTS.length;
+  function branch(words) {
+    const Y = x => 306 - x * .05 + Math.sin(x / 150) * 13, q = dice(412), esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;');
+    const flower = (r, turn) => `${[0, 72, 144, 216, 288].map((a, i) => `<ellipse cx="0" cy="${r1(-r * .62)}" rx="${r1(r * .46)}" ry="${r1(r * .6)}" fill="${['#d3969f', '#e2b4b7', '#d8a3a8'][i % 3]}" transform="rotate(${a + turn})"/>`).join('')}<circle r="${r1(r * .2)}" fill="#a4667a"/>`;
+    const buds = Array.from({ length: 15 }, (_, i) => { const x = 60 + i * 63 + q() * 24; return `<g transform="translate(${r1(x)} ${r1(Y(x) + (i % 2 ? 11 : -11))}) scale(${r1(.8 + q() * .5)})" opacity=".85">${flower(11, Math.floor(q() * 72))}</g>`; }).join('');
+    const own = words.slice(0, WORDS).map((w, i) => {
+      const [x, y, up] = SPOTS[i], from = x - 70, a = w.split('|'), size = Math.max(...a.map(s => s.length)) > 13 ? 25 : 31, wait = `style="animation-delay:${r1(.3 + i * .28)}s"`;
+      const at = j => (up ? y - 34 - (a.length - 1 - j) * size * 1.1 : y + 34 + size * .75 + j * size * 1.1);
+      return `<path class="twig" d="M${from} ${r1(Y(from))}Q${from + 18} ${r1((Y(from) + y) / 2)} ${x} ${y}" fill="none" stroke="${INK}" stroke-width="4" stroke-linecap="round" opacity=".7"/><g transform="translate(${x} ${y})"><g class="opens" ${wait}>${flower(28, i * 31 % 72)}</g></g><text class="named" ${wait} x="${x}" text-anchor="middle" direction="ltr" font-size="${size}" fill="${INK}">${a.map((s, j) => `<tspan x="${x}" y="${r1(at(j))}">${esc(s)}</tspan>`).join('')}</text>`;
+    }).join('');
+    const xs = Array.from({ length: 17 }, (_, i) => i * 92 - 480)       /* from beyond the edge of the screen */, top = xs.map(x => `${x} ${r1(Y(x) - 9 + x * .006)}`), low = xs.slice().reverse().map(x => `${x} ${r1(Y(x) + 9 - x * .006)}`);
+    return `<svg class="branch" viewBox="0 0 1040 570" aria-hidden="true"><g class="sway"><path d="M${top.join('L')}L${low.join('L')}Z" fill="${INK}" opacity=".85" stroke="${INK}" stroke-width="3" stroke-linejoin="round"/>${buds}${own}</g></svg>`;
+  }
+  const X = { landscape, ring, spark, chart, painting, branch, WORDS, ART };
   if (typeof module !== 'undefined') module.exports = X; else root.INK = X;
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -51,7 +51,10 @@ wind moves things about. The octopus and the ship are gone, at his request.
   Wave, The Starry Night, Girl with a Pearl Earring, The Scream, Water Lilies, The Creation of Adam (the hands), Mona Lisa, Sunflowers. Dalí's is
   still under copyright. The parts still covered are spread over the way he has left: every card ready, and the writing on its last rung. They come
   out when a topic is done. The last one comes with the last step. Nothing covers a part again. Whoever starts with almost nothing left goes on
-  to the top box. A finished round gives no part of its own: rounds have no end, paintings do.
+  to the top box. A finished round gives no part of its own: rounds have no end, paintings do. One exception: the first
+  topic he ever closes brings the first part, borrowed from those to come, so he sees early that something is under the ink.
+- **The end of a topic** (the owner, 30 Dec): when a part comes out, the painting, and only then. Any other time a branch in blossom, where the words he got
+  right in that topic open one by one, up to twelve. With none, the branch sways in the wind, and nothing is said. Under both, the topic's name and its score, bare.
 - **The end of a round** shows it in numbers: right answers, new cards, cards that bloomed, parts uncovered, and each score before and after. Bare.
 - The boxes are a branch, a bud, a blossom and a tree in bloom. The blossom, Box 3, is ready.
 - His room and everything he found stay as they were.

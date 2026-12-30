@@ -18,7 +18,7 @@ JS, no build step, no backend. State is in `localStorage`. The UI copy is Hebrew
 - **The print copies are not part of the game.** They live in `print/`, for the parent. The game never mentions them,
   loads nothing from there, and never asks for a pen.
 - **Progress comes only from recall after a gap.** Free practice never moves a card. The gap is counted in rounds, any number a day; what got ready
-  within one day is asked again after a night (`check`). A round gives no painting part: those follow what he has conquered (`L.uncover`).
+  within one day is asked again after a night (`check`). A round gives no painting part: those follow what he has conquered (`L.uncover`); only the very first topic brings one ahead of its time.
 - **No publisher or teacher material in the repo** beyond single vocabulary words. Never quote
   the sentences of the teacher's example; describe the shape. No photos of it.
 - **Deployment is manual and is the owner's.** Work on branches. Do not merge or publish on your

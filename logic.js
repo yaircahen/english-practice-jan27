@@ -128,9 +128,10 @@
   const way = (S, cap) => ALL.reduce((n, c) => n + (S.cards[c] ? Math.min(cap, Math.max(S.cards[c].box, S.cards[c].best || 0)) : 0), 0) + (S.rung - 1) * RUNG_STEPS;
   const setOut = S => { if (S.goal) return; const cap = wayTo(READY) - way(S, READY) < SHORT_WAY ? TOP : READY; S.goal = { parts: S.parts, cap, way: way(S, cap) }; };
   // -> how many parts come out now: up to the end of the painting he is on, so each painting has its own moment. Ask again for the next one
-  function uncover(S, paintings) {
+  // closed: a topic has just been done. The first one ever brings the first part, ahead of its time, so he sees that something is under the ink
+  function uncover(S, paintings, closed) {
     const all = paintings * PER, g = S.goal, left = wayTo(g.cap) - g.way, due = left > 0 ? g.parts + Math.floor((all - g.parts) * Math.pow((way(S, g.cap) - g.way) / left, PACE) + 1e-9) : all;
-    const n = Math.max(0, Math.min(due - S.parts, PER - S.parts % PER, all - S.parts)); S.parts += n; return n;
+    const n = Math.max(0, Math.min((closed ? Math.max(due, 1) : due) - S.parts, PER - S.parts % PER, all - S.parts)); S.parts += n; return n;
   }
   const suggest = D => SEAL.find(t => !finished(D, t)) || null;
 
