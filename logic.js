@@ -128,7 +128,8 @@
   const RUNG_STEPS = 9, SHORT_WAY = 60, PACE = 1.5;
   const wayTo = cap => ALL.length * cap + 3 * RUNG_STEPS;
   const way = (S, cap) => ALL.reduce((n, c) => n + (S.cards[c] ? Math.min(cap, Math.max(S.cards[c].box, S.cards[c].best || 0)) : 0), 0) + (S.rung - 1) * RUNG_STEPS;
-  const setOut = S => { if (S.goal) return; const cap = wayTo(READY) - way(S, READY) < SHORT_WAY ? TOP : READY; S.goal = { parts: S.parts, cap, way: way(S, cap) }; };
+  // More paintings than when he set out (a save without `of` had eight): the way starts again from here, so the new parts do not all come out at once.
+  const setOut = (S, paintings) => { if (S.goal && (S.goal.of || 8) === paintings) return; if (S.parts < paintings * PER) S.finale = false; const cap = wayTo(READY) - way(S, READY) < SHORT_WAY ? TOP : READY; S.goal = { parts: S.parts, cap, way: way(S, cap), of: paintings }; };
   // -> how many parts come out now: up to the end of the painting he is on, so each painting has its own moment. Ask again for the next one
   // closed: a topic has just been done. The first one ever brings the first part, ahead of its time, so he sees that something is under the ink
   function uncover(S, paintings, closed) {

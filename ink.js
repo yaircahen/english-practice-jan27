@@ -71,7 +71,8 @@
     return `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="${label}" direction="ltr">${grid}${days}<path d="${l.dots}" fill="none" stroke="${INK}" stroke-width="3" stroke-dasharray="1 8" stroke-linecap="round" opacity=".5"/><path d="${l.solid}" fill="none" stroke="${INK}" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>${pts.slice(0, -1).filter(p => p.label).map(p => `<circle cx="${r1(X(p.x))}" cy="${r1(Y(p.v))}" r="4" fill="${INK}"/>`).join('')}<circle cx="${r1(X(e.x))}" cy="${r1(Y(e.v))}" r="7" fill="${RED}"/><text class="now" x="${r1(X(e.x))}" y="${r1(Y(e.v) - 14)}" text-anchor="middle">${e.v}</text></svg>`;
   }
 
-  // ---------- the paintings, all in the public domain. Their sources are in art/SOURCES.md ----------
+  // ---------- the paintings. Their sources are in art/SOURCES.md ----------
+  // the order is the order they come out in, and a save counts parts by it: a new painting goes at the end
   const ART = [
     { id: 'wave', w: 1100, h: 739, en: 'The Great Wave off Kanagawa', by: 'Katsushika Hokusai', he: 'הגל הגדול של קנגאווה', year: '1831' },
     { id: 'starry', w: 1100, h: 871, en: 'The Starry Night', by: 'Vincent van Gogh', he: 'ליל כוכבים', year: '1889' },
@@ -81,6 +82,16 @@
     { id: 'adam', w: 1100, h: 634, en: 'The Creation of Adam', by: 'Michelangelo', he: 'בריאת אדם', year: '1512' },
     { id: 'mona', w: 671, h: 1000, en: 'Mona Lisa', by: 'Leonardo da Vinci', he: 'מונה ליזה', year: '1503' },
     { id: 'sunflowers', w: 793, h: 1000, en: 'Sunflowers', by: 'Vincent van Gogh', he: 'חמניות', year: '1888' },
+    { id: 'nighthawks', w: 1100, h: 600, en: 'Nighthawks', by: 'Edward Hopper', he: 'ציפורי לילה', year: '1942' },
+    { id: 'judgment', w: 908, h: 1000, en: 'The Last Judgment', by: 'Michelangelo', he: 'יום הדין האחרון', year: '1541' },
+    { id: 'babel', w: 1100, h: 805, en: 'The Tower of Babel', by: 'Pieter Bruegel', he: 'מגדל בבל', year: '1563' },
+    { id: 'garden', w: 1100, h: 626, en: 'The Garden of Earthly Delights', by: 'Hieronymus Bosch', he: 'גן התענוגות הארציים', year: '1500' },
+    { id: 'arnolfini', w: 731, h: 1000, en: 'The Arnolfini Portrait', by: 'Jan van Eyck', he: 'דיוקן ארנולפיני', year: '1434' },
+    { id: 'gothic', w: 828, h: 1000, en: 'American Gothic', by: 'Grant Wood', he: 'גותיקה אמריקאית', year: '1930' },
+    { id: 'sunrise', w: 1100, h: 853, en: 'Impression, Sunrise', by: 'Claude Monet', he: 'רושם, זריחה', year: '1872' },
+    { id: 'blind', w: 1100, h: 624, en: 'The Parable of the Blind', by: 'Pieter Bruegel', he: 'משל העיוורים', year: '1568' },
+    { id: 'march', w: 619, h: 1000, en: 'March, Très Riches Heures', by: 'Limbourg brothers', he: 'מרץ, מתוך ״השעות העשירות מאוד״', year: '1416' },
+    { id: 'april', w: 625, h: 1000, en: 'April, Très Riches Heures', by: 'Limbourg brothers', he: 'אפריל, מתוך ״השעות העשירות מאוד״', year: '1416' },
   ];
   // shown: how many of its five parts are uncovered. fresh: how many of them lift off now
   function painting(k, shown, fresh) {

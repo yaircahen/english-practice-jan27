@@ -47,6 +47,9 @@ what those do not. **This repo is public: nothing from the child's results, answ
 - Version 2.2.3, released with 2.4.1: fixes from an outside review of 2.1.0. A card asked after a night stays in its box when right; a ready card
   that slips and recovers on the same day is asked after a night too (`slip` in the card, which older versions ignore); "next" on a painting that was
   left open past four in the morning goes home, and the parts still due come out with the next topic.
+- Version 2.5.0, on its branch, **not released**: ten more paintings at the owner's word, eighteen in all. On the first open `S.goal` starts again from the parts he has
+  (`of` in it is the number of paintings), so the new parts are spread over the way left, and `finale` can be shown once more. Cards and ids are the same. To go back, revert to 2.4.2:
+  it knows eight paintings, so with more than 40 parts out the home page shows a wrong count; the cards are not touched.
 - To go back from 2.4.1, or from any version since 2.1.0: go back to 2.2.2, 2.2.1 or 2.2.0. The cards have the same ids and shape in every version (read in the code, not tried), but 2.0.x knows only six paintings and shows a wrong count
   once more than 30 parts are out, and anything before 2.2.0 keeps the chart by five topics.
 - Not tested by us: a real iPad (voice, touch, keyboard, the home-screen icon). The owner checks it.

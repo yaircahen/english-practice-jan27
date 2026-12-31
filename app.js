@@ -20,7 +20,7 @@
 
   // ---------- the save ----------
   // a save from before the paintings: each day he closed is a part already uncovered, and the scores of the last day he played open the chart
-  function carry(s) { opened(s); sixth(s); L.setOut(s); return s; }
+  function carry(s) { opened(s); sixth(s); L.setOut(s, INK.ART.length); return s; }
   // a save from before a / an / some had a topic of its own. Nothing moved since the last day written down, so its scores can be worked out again;
   // the days before it stay as they were, without the new one
   function sixth(s) {

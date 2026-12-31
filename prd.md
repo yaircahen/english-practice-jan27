@@ -47,10 +47,12 @@ wind moves things about. The octopus and the ship are gone, at his request.
   the one to begin with (the owner, 30 Dec). "Next round" opens the first in this order: place words, plurals, irregular, There is / are, a / an / some, writing. He may open any of them, in any order.
 - **The chart** has a point for each day. It starts at 0 the day before the first sitting. Days before 29 Dec were not
   written down: that part is dotted. *a / an / some* has no score of its own before 30 Dec, and the total of those days is of the other five. A score can go down after a miss. Nothing is said about it.
-- **The paintings** follow what he has conquered (the owner, 30 Dec), so they last exactly as long as the game. Eight, five parts each: The Great
-  Wave, The Starry Night, Girl with a Pearl Earring, The Scream, Water Lilies, The Creation of Adam (the hands), Mona Lisa, Sunflowers. Dalí's is
+- **The paintings** follow what he has conquered (the owner, 30 Dec), so they last exactly as long as the game. Eighteen, five parts each: The Great
+  Wave, The Starry Night, Girl with a Pearl Earring, The Scream, Water Lilies, The Creation of Adam (the hands), Mona Lisa, Sunflowers, and ten the owner
+  added on 31 Dec: Nighthawks, The Last Judgment, The Tower of Babel, The Garden of Earthly Delights, The Arnolfini Portrait, American Gothic, Impression, Sunrise, The Parable of the Blind,
+  March and April from the Très Riches Heures. A save from before them starts the spread again from where it is. Dalí's is
   still under copyright. The parts still covered are spread over the way he has left: every card ready, and the writing on its last rung. They come
-  out when a topic is done. The last one comes with the last step, and then, once, all eight are shown together, with the wind and the birds. Nothing covers a part again. Whoever starts with almost nothing left goes on
+  out when a topic is done. The last one comes with the last step, and then, once, all eighteen are shown together, with the wind and the birds. Nothing covers a part again. Whoever starts with almost nothing left goes on
   to the top box. A finished round gives no part of its own: rounds have no end, paintings do. One exception: the first
   topic he ever closes brings the first part, borrowed from those to come, so he sees early that something is under the ink.
 - **The end of a topic** (the owner, 30 Dec): when a part comes out, the painting, and only then. Any other time a branch in blossom, where the words he got
