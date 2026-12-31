@@ -56,6 +56,7 @@ wind moves things about. The octopus and the ship are gone, at his request.
 - **The end of a topic** (the owner, 30 Dec): when a part comes out, the painting, and only then. Any other time a branch in blossom, where the words he got
   right in that topic open one by one, up to twelve. With none, the branch sways in the wind, and nothing is said. Under both, the topic's name and its score, bare.
 - **The end of a round** shows it in numbers: right answers out of all he answered, practice too, new cards, cards that bloomed, parts uncovered, and each score before and after. Bare.
+  It stays until he leaves it: if the iPad reloads the game the same day, it opens there again.
 - The boxes are a branch, a bud, a blossom and a tree in bloom. The blossom, Box 3, is ready.
 - His room and everything he found stay as they were.
 

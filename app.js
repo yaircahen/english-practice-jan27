@@ -52,8 +52,10 @@
   const FINDS = Object.keys(R.finds);
   // a find that spells the plural of a card still waiting today, or never shown yet, would give the answer away
   const hides = id => { const D = S.days[today()] || {}; return L.waiting(S, D.done ? null : D.sitting, 'word:' + R.finds[id].noun, D.date); };
-  roll(); SOUND.mute = S.mute; L.nextFind(S, FINDS, Math.random, hides);
-  let ses = { view: S.started ? 'home' : 'story' };
+  // the first screen. A round that ended today and was not left yet opens on its numbers: the iPad drops a page in the background. Leaving them (home, again) rolls
+  function opening() { const D = day(); if (D.done && D.tally) return { view: 'round' }; roll(); return { view: S.started ? 'home' : 'story' }; }
+  let ses = opening();
+  SOUND.mute = S.mute; L.nextFind(S, FINDS, Math.random, hides);
   let extra = null;                              // { t, i }: a topic already done in this round, played again for fun. It moves nothing
   let lastTick = Date.now();
   const PLAY = ['card', 'teach', 'hide', 'log', 'moved', 'found'];
@@ -769,7 +771,7 @@
   render();
   // for test.html and for checking by hand
   window.__game = { get S() { return S; }, set S(v) { S = v; }, get ses() { return ses; }, L, R, K, C, ACT, SOUND, FX, FINDS, save, render, step, start, day, press, Audio, startCard, startTeach, today, makeItem, ctxOf, KEY,
-    reload() { S = load(); SOUND.mute = S.mute; L.nextFind(S, FINDS, Math.random, hides); extra = null; roll(); ses = { view: S.started ? 'home' : 'story' }; render(); },
+    reload() { S = load(); SOUND.mute = S.mute; extra = null; ses = opening(); L.nextFind(S, FINDS, Math.random, hides); render(); },
     // the next day: every date in the save moves back
     nextDay(n = 1) { localStorage.setItem(KEY, JSON.stringify(S).replace(/\d{4}-\d{2}-\d{2}/g, d => addDays(d, -n))); this.reload(); } };
 })();
